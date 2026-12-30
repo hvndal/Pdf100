@@ -51,6 +51,17 @@ struct OCRRunner: ToolRunner {
             let total = wanted.count
             let added = try await OCR.makeSearchable(document, pages: wanted, file: source, language: language) { report($0, total) }
             if added == 0, wanted.count == count {
+                // Pages with real text gain nothing from reading. That's good news, not a failure.
+                let reader = try PDFSource.document(source)
+                var alreadyReadable = false
+                for i in 0..<count where !alreadyReadable {
+                    if let p = reader.page(at: i) { alreadyReadable = PageText.isReadable(p, in: document, index: i) }
+                }
+                if alreadyReadable {
+                    let url = job.output("\(file.name) searchable", "pdf")
+                    try document.write(to: url)
+                    return Made(url: url, added: 0, had: count, empty: 0, notes: notes)
+                }
                 throw ToolError("No text found", "The pages may be blank, or the scan isn't sharp enough to read.")
             }
             if added < wanted.count { notes.append("\(Saved.pages(wanted.count - added)) in \(file.name) had no text to read.") }

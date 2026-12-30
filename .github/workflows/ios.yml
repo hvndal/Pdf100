@@ -11,7 +11,8 @@ permissions:
   contents: read
 jobs:
   engine:
-    runs-on: xcode-27
+    # The macos-26 pool is larger than xcode-27, and the engine doesn't need the newest SDK.
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

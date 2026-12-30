@@ -20,7 +20,7 @@ struct PartsView: View {
                 FileChip(file: file, facts: session.facts[file.url])
                 if plan.pageCount > 1 {
                     SectionLabel("Tap between two pages to cut there").padding(.top, 18).padding(.bottom, 8)
-                    PageStrip(file: file, plan: plan) { page in
+                    PartsStrip(file: file, plan: plan) { page in
                         withAnimation(Motion.settle) { plan.toggleCut(after: page) }
                         Haptics.tap()
                     }.padding(.horizontal, -Theme.gutter)
@@ -91,7 +91,7 @@ struct FileChip: View {
 }
 
 /// Pages side by side, tinted by part. The space between two pages is a button that cuts or joins.
-private struct PageStrip: View {
+private struct PartsStrip: View {
     let file: InputFile
     let plan: PartsPlan
     let onCut: (Int) -> Void

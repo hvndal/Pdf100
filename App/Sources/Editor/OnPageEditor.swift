@@ -60,7 +60,7 @@ struct OnPageEditor: View {
                 .overlay(alignment: barIsLow ? .bottom : .top) { selectionBar }
                 .padding(.horizontal, 12)
                 .frame(maxHeight: .infinity)
-            if !isTyping, model.pageCount > 1 { PageStrip(file: file, model: model).transition(.opacity) }
+            if !isTyping, model.pageCount > 1 { EditorPageStrip(file: file, model: model).transition(.opacity) }
             panel.padding(.top, 10)
         }
         .padding(.top, 6)
@@ -153,7 +153,7 @@ struct OnPageEditor: View {
 }
 
 /// All pages in a row. A dot shows where something was placed.
-struct PageStrip: View {
+private struct EditorPageStrip: View {
     let file: InputFile
     let model: EditorModel
     var body: some View {

@@ -53,7 +53,11 @@ struct CompoundFile {
         }
         if let root { miniStream = Array(chain(root.start).prefix(root.size)) }
         let miniTable = chain(Int(u32(60)))
-        mini = stride(from: 0, to: miniTable.count - 3, by: 4).map { UInt32(miniTable[$0]) | UInt32(miniTable[$0 + 1]) << 8 | UInt32(miniTable[$0 + 2]) << 16 | UInt32(miniTable[$0 + 3]) << 24 }
+        mini = stride(from: 0, to: miniTable.count - 3, by: 4).map { (i: Int) -> UInt32 in
+            let low: UInt32 = UInt32(miniTable[i]) | UInt32(miniTable[i + 1]) << 8
+            let high: UInt32 = UInt32(miniTable[i + 2]) | UInt32(miniTable[i + 3]) << 8
+            return low | high << 16
+        }
     }
 
     private func chain(_ start: Int) -> [UInt8] {

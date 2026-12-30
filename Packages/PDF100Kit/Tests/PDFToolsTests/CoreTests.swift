@@ -44,6 +44,10 @@ enum Fixture {
 }
 
 @Suite struct CoreTests {
+    @Test func everyToolHasExactlyOneRunner() {
+        let claimed = RunnerList.all.flatMap { $0.tools }
+        #expect(claimed.count == 100 && Set(claimed) == Set(Catalog.all.map(\.id)), "Missing: \(Set(Catalog.all.map(\.id)).subtracting(claimed)), extra: \(claimed.count)")
+    }
     @Test func overlayKeepsTextAndIsUprightOnTurnedPages() throws {
         let file = try Fixture.pdf(pages: 2)
         let doc = try PDFSource.structure(file)

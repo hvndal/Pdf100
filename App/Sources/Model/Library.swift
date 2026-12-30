@@ -62,13 +62,6 @@ struct LibraryItem: Identifiable, Hashable, Sendable {
         let to = Self.free(name, in: Self.folder)
         try data.write(to: to, options: .atomic); await refresh(); return InputFile(url: to)
     }
-    /// Takes files that arrived through the share menu.
-    func collectShared() async -> [InputFile] {
-        guard let inbox = Self.sharedInbox, let urls = try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil), !urls.isEmpty else { return [] }
-        let files = (try? await add(urls)) ?? []
-        for u in urls { try? FileManager.default.removeItem(at: u) }
-        return files
-    }
     func rename(_ item: LibraryItem, to name: String) throws {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "-")
         guard !clean.isEmpty, clean != item.name else { return }

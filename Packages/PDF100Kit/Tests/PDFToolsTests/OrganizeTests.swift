@@ -366,7 +366,10 @@ enum HandPDF {
         let r = try await Fixture.run("compare", [a, b])
         #expect(r.message == "2 pages changed, 1 page added." && r.report.first?.rows.count == 3)
         let report = try #require(PDFDocument(url: r.files[0]))
-        #expect(report.pageCount == 4 && report.page(at: 0)?.string?.contains("What changed") == true && report.page(at: 1)?.string?.contains("quick red fox") == true)
+        let words = (0..<report.pageCount).map { report.page(at: $0)?.string ?? "" }
+        #expect(words.count == 4)
+        #expect(words.first?.contains("What changed") == true)
+        #expect(words.dropFirst().first?.contains("quick red fox") == true, "\(words)")
     }
     @Test func aMovedPictureIsAChangeEvenWithTheSameWords() async throws {
         func page(_ x: Int) throws -> InputFile { try H.file(H.pages(1, content: [1: "BT /F1 24 Tf 72 700 Td (Three words here) Tj ET 0 0 1 rg \(x) 200 90 90 re f"])) }

@@ -141,7 +141,7 @@ enum Pixels {
     static func rgba(_ image: CGImage) -> [UInt8]? {
         let w = image.width, h = image.height
         guard w > 0, h > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
-        var out = [UInt8](repeating: 255, count: w * h * 4)
+        var out = [UInt8](repeating: 0, count: w * h * 4)
         let done = out.withUnsafeMutableBytes { raw -> Bool in
             guard let c = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
             c.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))

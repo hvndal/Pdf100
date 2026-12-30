@@ -187,7 +187,7 @@ struct NumberStepper: View {
         HStack(spacing: 2) {
             button("minus", "Less", by: -1, enabled: value > range.lowerBound)
             HStack(spacing: 4) {
-                TextField("", text: $text).keyboardType(NumberText.allowsFractions(range, unit: unit) ? .decimalPad : .numberPad)
+                TextField("", text: $text).keyboardType(NumberText.allowsFractions(range, unit: unit) ? .decimalPad : .numberPad).focusedValue(\.numberEntry, true)
                     .multilineTextAlignment(.center).focused($typing).monospacedDigit().font(.rowTitle).foregroundStyle(Theme.ink)
                     .frame(minWidth: 34, maxWidth: 74).fixedSize(horizontal: true, vertical: false).frame(minHeight: 44)
                     .accessibilityLabel(title).accessibilityIdentifier("number.\(title)")

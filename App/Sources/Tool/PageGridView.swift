@@ -151,7 +151,7 @@ private struct PageCollection: UIViewRepresentable {
             let columns = big ? 2 : 3, gap: CGFloat = 12, side: CGFloat = 20
             let width = (environment.container.effectiveContentSize.width - side * 2 - gap * CGFloat(columns - 1)) / CGFloat(columns)
             let height = max(60, width * 1.33 + (big ? 52 : 28))
-            let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
+            let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(max(40, width.rounded(.down))), heightDimension: .fractionalHeight(1)))
             let row = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(height)),
                                                          repeatingSubitem: item, count: columns)
             row.interItemSpacing = .fixed(gap)

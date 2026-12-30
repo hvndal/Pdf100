@@ -12,6 +12,7 @@ struct ToolScreenView: View {
     @State private var run = ToolRun()
     @State private var asking: Asking?
     @State private var scanning = false
+    @FocusedValue(\.numberEntry) private var numberEntry
     @State private var hasAsked = false
     @State private var isStarting = false
     @State private var shake = 0
@@ -48,7 +49,7 @@ struct ToolScreenView: View {
         .toolbar(showsBar ? .automatic : .hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         // Number keyboards have no key to close them.
-        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { Keyboard.hide() }.foregroundStyle(Theme.crimson) } }
+        .toolbar { if numberEntry == true { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { Keyboard.hide() }.foregroundStyle(Theme.crimson) } } }
         .sheet(item: $asking) { what in
             AddFileSheet(kinds: tool.input.kinds, allowsMany: allowsMany(what)) { files in took(files, what) }
         }

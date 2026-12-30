@@ -248,7 +248,9 @@ import ToolModel
         #expect(back.map(\.title) == ["Einführung 日本", "End"] && back.map(\.page) == [0, 3])
         #expect(back[0].children.map(\.title) == ["Part", "Page 4"] && back[0].children.map(\.page) == [1, 3] && r.notes.count == 1)
         let outline = try #require(PDFDocument(url: r.files[0])?.outlineRoot)
-        #expect(outline.numberOfChildren == 2 && outline.child(at: 0)?.numberOfChildren == 2 && outline.child(at: 0)?.label == "Einführung 日本")
+        #expect(outline.numberOfChildren == 2)
+        #expect(outline.child(at: 0)?.numberOfChildren == 2)
+        #expect(outline.child(at: 0)?.label == "Einführung 日本")
         let none = try await Fixture.run("bookmarks", [InputFile(url: r.files[0])], payload: .bookmarks([]))
         #expect(try BookmarkReader.read(InputFile(url: none.files[0])).isEmpty)
     }

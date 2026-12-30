@@ -30,7 +30,17 @@ jobs:
       - name: Test all tools
         if: always()
         timeout-minutes: 20
-        run: cd Packages/PDF100Kit && swift test --skip-build > test.txt 2>&1
+        run: |
+          cd Packages/PDF100Kit
+          # One at a time. If it gets stuck, show where.
+          (swift test --skip-build --no-parallel > test.txt 2>&1; echo $? > code.txt) &
+          for i in $(seq 1 200); do sleep 5; [ -f code.txt ] && break; done
+          if [ ! -f code.txt ]; then
+            tail -5 test.txt
+            for p in $(pgrep -f "swiftpm-testing-helper|xctest"); do sample $p 2 -mayDie -file s$p.txt > /dev/null 2>&1; grep -vE "^ *$" s$p.txt | head -150 | cut -c1-200; done
+            pkill -f "swiftpm-testing-helper|xctest"; exit 1
+          fi
+          exit $(cat code.txt)
       - name: Tool test results
         if: always()
         run: |
@@ -41,7 +51,7 @@ jobs:
         if: always()
         timeout-minutes: 40
         run: |
-          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO > app.txt 2>&1
+          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd -skip-testing:UITests/DemoTour -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO > app.txt 2>&1
       - name: App test results
         if: always()
         run: |

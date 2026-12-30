@@ -239,7 +239,7 @@ private struct OutputRow: View {
         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 11)
         .contextMenu { Button("Look at it", systemImage: "eye", action: onOpen); Button("Rename", systemImage: "pencil", action: onRename); Button("Share", systemImage: "square.and.arrow.up", action: onShare) }
     }
-    private var detail: String { file.facts.size == 0 ? " " : file.isImage || file.facts.pages == nil ? Bytes.text(file.facts.size) : file.facts.detail }
+    private var detail: String { file.facts.size == 0 ? " " : file.isImage || (file.facts.pages == nil && !file.facts.isLocked) ? Bytes.text(file.facts.size) : file.facts.detail }
     private var words: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(file.url.lastPathComponent).font(.rowTitle).foregroundStyle(Theme.ink).lineLimit(2).truncationMode(.middle)

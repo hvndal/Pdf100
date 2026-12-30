@@ -16,7 +16,7 @@ import XCTest
     func testMerge() {
         open("merge", in: "organize", files: [pdf(3), pdf(2)])
         shot("layout-file-list")
-        run("Merge 2 files")
+        runTool("Merge 2 files")
         expectResult(files: 1, detail: "5 pages")
         shot("result-merge")
     }
@@ -25,7 +25,7 @@ import XCTest
         app.buttons["choice.strong"].tap()
         XCTAssertTrue(app.buttons["choice.strong"].isSelected)
         shot("layout-form-compress")
-        run("Compress")
+        runTool("Compress")
         expectResult(files: 1, detail: "3 pages")
     }
     func testSplit() {
@@ -33,7 +33,7 @@ import XCTest
         XCTAssertTrue(app.buttons["part.2"].waitForExistence(timeout: 10))
         app.buttons["cut.1"].tap()
         shot("layout-parts")
-        run("Split into 3 files")
+        runTool("Split into 3 files")
         expectResult(files: 3, detail: "2 pages")
         shot("result-several-files")
     }
@@ -46,7 +46,7 @@ import XCTest
         app.buttons["Turn right"].tap()
         XCTAssertEqual(element("page.1").value as? String, "Turned 90 degrees")
         shot("layout-page-grid")
-        run()
+        runTool()
         expectResult(files: 1, detail: "3 pages")
     }
     func testEncrypt() {
@@ -59,14 +59,14 @@ import XCTest
         XCTAssertFalse(app.buttons["run"].isEnabled)
         second.typeText(" 9")
         shot("layout-form-password")
-        run("Lock file")
+        runTool("Lock file")
         expectResult(files: 1, detail: "Locked")
     }
     func testPageNumbers() {
         open("page-numbers", in: "layout", files: [pdf(3)])
         XCTAssertTrue(element("preview").waitForExistence(timeout: 10))
         shot("layout-form-page-numbers")
-        run("Add numbers")
+        runTool("Add numbers")
         expectResult(files: 1, detail: "3 pages")
     }
     func testPagesToPictures() {
@@ -76,7 +76,7 @@ import XCTest
         pages.tap(); pages.typeText("9\n")
         XCTAssertFalse(app.buttons["run"].isEnabled, "Page 9 doesn't exist")
         app.buttons["All"].tap()
-        run("Export 3 images")
+        runTool("Export 3 images")
         expectResult(files: 3, detail: "jpg")
         shot("result-pictures")
     }
@@ -86,7 +86,7 @@ import XCTest
     func testSaveUndoAndLeave() {
         open("rotate", in: "organize", files: [pdf(1)])
         app.buttons["Turn right"].tap()
-        run()
+        runTool()
         expectResult(files: 1, detail: "1 page")
         app.buttons["save"].tap()
         let undo = app.buttons["undo"]
@@ -185,7 +185,7 @@ import XCTest
         e.tap()
     }
     /// Presses the main button, checking that it says what will happen.
-    private func run(_ title: String? = nil, line: UInt = #line) {
+    private func runTool(_ title: String? = nil, line: UInt = #line) {
         let button = app.buttons["run"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 15), line: line)
         if let title { XCTAssertEqual(button.label, title, line: line) }
@@ -204,6 +204,7 @@ import XCTest
         XCTAssertEqual(rows.count, files, line: line)
     }
     private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.6)
         let a = XCTAttachment(screenshot: app.screenshot())
         a.name = name; a.lifetime = .keepAlways
         add(a)

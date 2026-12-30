@@ -384,8 +384,11 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         c.setFillColor(gray: 1, alpha: 1); c.fill(CGRect(x: 0, y: 0, width: image.width, height: image.height))
         c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         guard let data = c.data else { return -1 }
-        let bytes = UnsafeBufferPointer(start: data.assumingMemoryBound(to: UInt8.self), count: c.bytesPerRow * image.height)
-        return bytes.reduce(0) { $0 + ($1 < 100 ? 1 : 0) }
+        // Rows can end with padding, which isn't part of the picture.
+        let bytes = data.assumingMemoryBound(to: UInt8.self)
+        var dark = 0
+        for y in 0..<image.height { for x in 0..<image.width where bytes[y * c.bytesPerRow + x] < 100 { dark += 1 } }
+        return dark
     }
 }
 
@@ -479,7 +482,10 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         let before = try Data(contentsOf: file.url)
         var run: ToolRun? = ToolRun()
         run?.start(t, files: [file], options: OptionValues(defaultsFor: t), payload: .pages([PageSlot(source: 0, rotation: 90), PageSlot(source: 1), PageSlot(source: 2)]), pages: 3)
-        #expect(run?.isRunning == true && UIApplication.shared.isIdleTimerDisabled)
+        #expect(run?.isRunning == true)
+        // The job itself starts a moment later.
+        for _ in 0..<100 where !UIApplication.shared.isIdleTimerDisabled { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(UIApplication.shared.isIdleTimerDisabled)
         if let run { await settle(run) }
         guard case let .done(outcome)? = run?.phase else { Issue.record("The job didn't finish"); return }
         let url = try #require(outcome.result.files.first)

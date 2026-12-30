@@ -10,52 +10,71 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  # One job, because hosted Macs are scarce and a second one may never be assigned.
-  mac:
-    runs-on: xcode-27
-    timeout-minutes: 90
+  tools:
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
-        with: { path: Packages/PDF100Kit/.build, key: "kit-${{ github.run_id }}", restore-keys: "kit-" }
+        with: { path: Packages/PDF100Kit/.build, key: "kit26-${{ github.run_id }}", restore-keys: "kit26-" }
       - name: Build the engine and its tests
         run: |
           cd Packages/PDF100Kit
           swift build --build-tests > out.txt 2>&1 && echo "ENGINE BUILD OK" || { grep -A3 "error:" out.txt | sort -u | head -300; tail -5 out.txt; exit 1; }
-      - name: Build the app
-        if: always()
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -400; exit 1; }; echo TEST BUILD SUCCEEDED
       - name: Test all tools
-        if: always()
-        timeout-minutes: 20
+        timeout-minutes: 15
         run: |
           cd Packages/PDF100Kit
           # One at a time. If it gets stuck, show where.
-          (swift test --skip-build --no-parallel > test.txt 2>&1; echo $? > code.txt) &
-          for i in $(seq 1 200); do sleep 5; [ -f code.txt ] && break; done
+          (code=0; swift test --skip-build --no-parallel > test.txt 2>&1 || code=$?; echo $code > code.txt) &
+          for i in $(seq 1 120); do sleep 5; [ -f code.txt ] && break; done
           if [ ! -f code.txt ]; then
-            tail -5 test.txt
-            for p in $(pgrep -f "swiftpm-testing-helper|xctest"); do sample $p 2 -mayDie -file s$p.txt > /dev/null 2>&1; grep -vE "^ *$" s$p.txt | head -150 | cut -c1-200; done
-            pkill -f "swiftpm-testing-helper|xctest"; exit 1
+            for p in $(pgrep -f "swiftpm-testing-helper|xctest"); do sample $p 2 -mayDie -file s$p.txt > /dev/null 2>&1 || true; grep -vE "^ *$" s$p.txt | head -150 | cut -c1-200 || true; done
+            pkill -f "swiftpm-testing-helper|xctest" || true; exit 1
           fi
           exit $(cat code.txt)
       - name: Tool test results
         if: always()
         run: |
           cd Packages/PDF100Kit && [ -f test.txt ] || exit 0
-          grep -E "✘|↳|Test run with|Fatal|crash|signal|error:" test.txt | grep -v "Testing Library\|Target Platform" | head -400
-          echo "NEVER FINISHED:"; grep -oE "Test \S+ started" test.txt | awk '{print $2}' | sort -u > a.txt; grep -oE "Test \S+ (passed|failed)" test.txt | awk '{print $2}' | sort -u > b.txt; comm -23 a.txt b.txt | sed 's/^/error: hung /'
-      - name: Test the app
-        if: always()
-        timeout-minutes: 40
+          grep -E "✘|↳|Test run with|Fatal|crash|signal|error:|PROBE" test.txt | grep -v "Testing Library\|Target Platform" | head -400
+          grep -oE "Test \S+ started" test.txt | awk '{print $2}' | sort -u > a.txt; grep -oE "Test \S+ (with [0-9]+ test cases? )?(passed|failed)" test.txt | awk '{print $2}' | sort -u > b.txt; comm -23 a.txt b.txt | grep -v "^run$" | sed 's/^/error: hung /' || true
+  app:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose an iPhone
         run: |
-          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd -skip-testing:UITests/DemoTour -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO > app.txt 2>&1
-      - name: App test results
-        if: always()
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          best=None
+          for r,ds in json.load(sys.stdin)['devices'].items():
+              m=re.search(r'iOS-(\d+)-(\d+)$',r)
+              if not m: continue
+              for d in ds:
+                  if re.fullmatch(r'iPhone \d+ Pro',d['name']): best=max(best or ((0,),),((int(m[1]),int(m[2])),d['name'],d['udid']))
+          print(best[2]); print(best[:2],file=sys.stderr)")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+      - name: Build the app
         run: |
-          [ -f app.txt ] && grep -E "error:|failed|TEST |✘|↳|Test run with|Executed|Fatal|crash" app.txt | grep -vE "commcenter|IDELaunch|CoreData|\[Client\]" | sort -u | head -300 || true
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -400; exit 1; }; echo TEST BUILD SUCCEEDED
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+      - name: Test the app's logic
+        if: always()
+        timeout-minutes: 12
+        run: xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:AppTests CODE_SIGNING_ALLOWED=NO > logic.txt 2>&1
+      - name: Logic test results
+        if: always()
+        run: grep -E "error:|✘|↳|Test run with|Fatal|crash|PROBE" logic.txt | grep -vE "commcenter|IDELaunch|CoreData|\[Client\]|Target Platform" | awk '!s[$0]++' | cut -c1-600 | head -200 || true
+      - name: Test the app's screens
+        if: always()
+        timeout-minutes: 35
+        run: xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests -skip-testing:UITests/DemoTour -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO > app.txt 2>&1
+      - name: Screen test results
+        if: always()
+        run: grep -E "error:|Test Case .*(passed|failed)|TEST |Executed|Fatal|crash" app.txt | grep -vE "commcenter|IDELaunch|CoreData|\[Client\]" | awk '!s[$0]++' | cut -c1-600 | head -200 || true
       - name: Screens
         if: always()
         run: mkdir -p shots && xcrun xcresulttool export attachments --path r.xcresult --output-path shots || true

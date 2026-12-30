@@ -3,7 +3,7 @@ name: Demo video
 on:
   push:
     branches: ["claude/**"]
-    paths: ["App/**", "Packages/**", "Tests/**", ".github/workflows/demo.yml"]
+    paths: ["Tests/UITests/DemoTour.swift", ".github/workflows/demo.yml"]
   workflow_dispatch:
 concurrency:
   group: demo-${{ github.ref }}

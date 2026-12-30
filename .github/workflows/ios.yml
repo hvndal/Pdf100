@@ -1,0 +1,33 @@
+name: iOS
+on:
+  push:
+    branches: ["claude/**"]
+  workflow_dispatch:
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun simctl list devices available | head -40
+          which xcodegen xcbeautify || true
+      - name: SDK facts
+        run: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          echo "PDFA:"; grep -rhoE "kCGPDF(ContextCreatePDFA|ContextCreateLinearizedPDF|XOutputIntent|ContextOutputIntent)[A-Za-z]*" $SDK/System/Library/Frameworks/CoreGraphics.framework/Headers | sort -u
+          echo "PDFKit options:"; grep -rhoE "PDFDocument[A-Za-z]*Option" $SDK/System/Library/Frameworks/PDFKit.framework/Headers | sort -u
+          cat > /tmp/t.swift <<'S'
+          import ImageIO
+          import UniformTypeIdentifiers
+          print((CGImageDestinationCopyTypeIdentifiers() as! [String]).sorted().joined(separator: "\n"))
+          S
+          swift /tmp/t.swift

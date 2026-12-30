@@ -88,7 +88,7 @@ struct DocumentsToPDF: ToolRunner {
 
     private func lay(_ bundle: HTMLBundle, _ paper: CGSize, _ margins: WebPrinter.Margins, _ printer: WebPrinter, textPoints: Double? = nil, isSheet: Bool = false) async throws -> Output {
         let data = try await printer.pdf(bundle, paper: paper, margins: margins, textPoints: textPoints, repeatsFirstRow: isSheet)
-        var output = Output(data: data, title: bundle.title)
+        var output = Output(data: data, title: bundle.title, notes: bundle.notes)
         let scale = await printer.smallestScale
         if isSheet, scale < 0.5 { output.notes.append("A wide sheet was shrunk to \(Int((scale * 100).rounded()))% to fit. Landscape or larger paper makes it easier to read.") }
         if PageSource.needsInternet(bundle.html) { output.notes.append("Pictures and styles from the internet were left out, because files are converted offline.") }
@@ -114,14 +114,17 @@ struct DocumentsToPDF: ToolRunner {
 
     // MARK: Office
 
-    private enum Container { case zip, old, rtf, html, other }
+    private enum Container { case zip, old, rtf, html, xml, webArchive, other }
     /// Old programs often saved one format under another's name, so the content decides.
     private static func container(_ data: Data) -> Container {
         if data.starts(with: Data("PK".utf8)) { return .zip }
         if CompoundFile.looksLikeOne(data) { return .old }
         let head = TextDecoding.string(Data(data.prefix(1024))).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if head.hasPrefix("{\\rtf") { return .rtf }
+        // The web archive comes first, because it has a page inside.
+        if head.hasPrefix("mime-version:") || head.contains("\nmime-version:") { return .webArchive }
         if head.contains("<html") || head.hasPrefix("<!doctype html") || head.hasPrefix("<table") { return .html }
+        if head.hasPrefix("<?xml") { return .xml }
         return .other
     }
     private static func checkPassword(_ data: Data) throws {
@@ -143,7 +146,7 @@ struct DocumentsToPDF: ToolRunner {
         case .zip: return try await read(file, paper, .normal, printer) { try WordReader.read(data, name: name) }
         case .rtf: return try await lay(RTFReader.read(data, name: name), paper, .normal, printer)
         case .html: return try await lay(PageSource.savedPage(file.url), paper, .normal, printer)
-        case .old, .other:
+        case .old, .xml, .webArchive, .other:
             try Self.checkPassword(data)
             return Output(data: try await printer.pdf(fileAt: file.url, paper: paper), notes: ["\(name) is in the old Word format. Headers, footers and some spacing can differ from Word."])
         }
@@ -159,6 +162,9 @@ struct DocumentsToPDF: ToolRunner {
             output.notes.append("\(file.url.lastPathComponent) is in the old Excel format. Its cells are all there, but charts and pictures are left out.")
             return output
         case .html: return try await lay(PageSource.savedPage(file.url), paper, .narrow, printer, isSheet: true)
+        // Read as plain text, these would print their own source code.
+        case .xml: throw FormatError(.unsupported, "It's saved in Excel's old XML format. Save it as .xlsx first.")
+        case .webArchive: throw FormatError(.unsupported, "It's a web archive. Save it as .xlsx first.")
         case .rtf, .other: return try await lay(SheetReader.read(data, name: name + ".csv"), paper, .narrow, printer, isSheet: true)
         }
     }

@@ -1,3 +1,4 @@
+import FormatKit
 import Foundation
 #if canImport(PDFKit)
 import PDFKit
@@ -222,11 +223,18 @@ enum HandPDF {
         #expect(try r.files.map(H.texts) == [["P 1"], ["P 2", "P 3"], ["P 4", "P 5"]])
         await #expect { try await Fixture.run("split-bookmarks", [H.file(2)]) } throws: { ($0 as? ToolError)?.fix == "bookmarks" }
     }
+    @Test func copiesOfAPageTurnOnTheirOwn() async throws {
+        let turns = [PageSlot(source: 0, rotation: 90), PageSlot(source: 0), PageSlot(source: 1), PageSlot(source: 1, rotation: 180), PageSlot(source: 1)]
+        let d = try H.open(await Fixture.run("reorder", [H.file(H.pages(2, extra: [2: "/Rotate 90"]))], payload: .pages(turns)).files[0])
+        #expect((0..<d.pageCount).map { d.geometry(ofPage: $0).rotation } == [90, 0, 90, 270, 90])
+    }
     @Test func splitSingleMakesAZipOrFiles() async throws {
         let f = try H.file(3, name: "Report")
         let z = try await Fixture.run("split-single", [f])
         #expect(z.files.count == 1 && z.files[0].pathExtension == "zip")
-        #expect(String(decoding: try Data(contentsOf: z.files[0]), as: UTF8.self).contains("Report 02.pdf"))
+        let zip = try ZipReader(url: z.files[0])
+        #expect(zip.paths == ["Report 01.pdf", "Report 02.pdf", "Report 03.pdf"])
+        #expect(try H.texts(QPDFDocument(data: zip.data("Report 02.pdf"))) == ["Page 2"])
         #expect(try await Fixture.run("split-single", [f], ["zip": .bool(false)]).files.count == 3)
     }
     @Test func insertedPaperMatchesTheNeighbour() async throws {
@@ -245,7 +253,10 @@ enum HandPDF {
         var f = try H.file(QPDFDocument(data: H.pages(2)).write(o))
         await #expect(throws: ToolError.locked) { try await Fixture.run("reverse", [f]) }
         f.password = "open"
-        #expect(try H.texts(await Fixture.run("reverse", [f]).files[0]) == ["Page 2", "Page 1"])
+        let r = try await Fixture.run("reverse", [f])
+        #expect(try H.texts(r.files[0]) == ["Page 2", "Page 1"] && r.notes == [EditSupport.unlockedNote])
+        #expect(try await Fixture.run("rotate", [f], payload: .pages([PageSlot(source: 0, rotation: 90), PageSlot(source: 1)])).notes == [EditSupport.unlockedNote])
+        #expect(try await Fixture.run("scale", [f]).notes.contains(EditSupport.unlockedNote))
     }
 
     // MARK: Blank pages

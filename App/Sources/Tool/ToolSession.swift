@@ -62,19 +62,31 @@ final class JobFolder: Sendable {
     /// Pictures and certificates picked for this job.
     @ObservationIgnored lazy var picks = JobFolder()
     @ObservationIgnored private var didPrefill = false
+    /// Files over the tool's limit that nobody has been told about yet.
+    @ObservationIgnored private var overLimit = 0
 
     init(tool: Tool, files: [InputFile]) {
         self.tool = tool
         var state = ToolFormState(tool)
         state.values = Preferences.options(for: tool)
         form = state
-        self.files = Self.usable(files, tool)
+        self.files = []
+        self.files = limited(Self.usable(files, tool))
     }
     private static func usable(_ files: [InputFile], _ tool: Tool) -> [InputFile] {
         var seen: Set<URL> = []
         let fitting = files.filter { f in f.kind.map { tool.input.kinds.contains($0) } ?? false }
         // Merging a file with itself is fine when asked for on the list, but not by accident on the way in.
-        return Array(fitting.filter { seen.insert($0.url).inserted }.prefix(tool.input.max))
+        return fitting.filter { seen.insert($0.url).inserted }
+    }
+    private func limited(_ files: [InputFile]) -> [InputFile] {
+        overLimit += max(0, files.count - tool.input.max)
+        return Array(files.prefix(tool.input.max))
+    }
+    /// What to say about files that went over the limit. Nil if there were none, or if it was said already.
+    func takeLimitNote() -> String? {
+        defer { overLimit = 0 }
+        return Wording.overLimit(overLimit, max: tool.input.max)
     }
 
     var hasEnoughFiles: Bool { files.count >= tool.input.min }
@@ -98,10 +110,10 @@ final class JobFolder: Sendable {
         await prefill()
     }
     func add(_ more: [InputFile]) async {
-        files = Array((files + more.filter { f in f.kind.map { tool.input.kinds.contains($0) } ?? false }).prefix(tool.input.max))
+        files = limited(files + more.filter { f in f.kind.map { tool.input.kinds.contains($0) } ?? false })
         await load()
     }
-    func replace(_ new: [InputFile]) async { files = Self.usable(new, tool); facts = [:]; didPrefill = false; await load() }
+    func replace(_ new: [InputFile]) async { files = limited(Self.usable(new, tool)); facts = [:]; didPrefill = false; await load() }
     /// Pages from the camera. The scan tool takes nothing else, so they skip the check for file kinds.
     func takeScans(_ scans: [InputFile]) async { files += scans; await load() }
     func remove(at i: Int) { if files.indices.contains(i) { files.remove(at: i) } }

@@ -203,7 +203,7 @@ func lineTexts(_ doc: QPDFDocument, page: Int = 0) throws -> [String] { try Page
         doc.setInfo("Title", "Invoice 4471902"); doc.setInfo("Subject", "Invoice")
         doc.root["/Outlines"] = doc.makeIndirect(try doc.parse("<< /First << /Title (Jones, Mary Jones) >> >>"))
         let removed = RemovedText(["Mary Jones 4471902"])
-        #expect(DocumentRedaction.annotations(doc, page: 0, boxes: [ContentRect(left: 70, bottom: 698, right: 300, top: 712)]).annotations == 1)
+        #expect(DocumentRedaction.annotations(doc, page: 0, boxes: [ContentRect(left: 70, bottom: 698, right: 300, top: 712)]).counts.annotations == 1)
         let n = DocumentRedaction.document(doc, pages: [0], removed: removed)
         #expect(n.links == 1 && n.bookmarks == 1 && n.properties == 1)
         let out = try reopened(doc)

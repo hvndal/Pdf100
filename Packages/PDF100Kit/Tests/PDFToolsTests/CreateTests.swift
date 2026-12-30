@@ -298,6 +298,12 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         let inches = try #require(PageSource.drawingSize("<svg width='1in' height='2in'>")), box = try #require(PageSource.drawingSize("<svg width='100%' viewBox='0 0 20,10'>"))
         #expect(inches.width == 96 && inches.height == 192 && box.width == 20 && box.height == 10)
         #expect(PageSource.drawingSize("<html>") == nil)
+        let huge = try #require(PageSource.drawingSize("<svg viewBox='0 0 4000000 1000000'>")), line = try #require(PageSource.drawingSize("<svg width='1e300' height='1'>"))
+        #expect(huge.width == 14_400 && huge.height == 3600 && line.width == 14_400 && line.height == 1)
+        for odd in ["<svg width='1e999' height='5'>", "<svg viewBox='0 0 inf 10'>", "<svg viewBox='0 0 1e-300 1e300' width='1e300'>"] {
+            let size = try #require(PageSource.drawingSize(odd))
+            #expect(size.width >= 1 && size.width <= 14_400 && size.height >= 1 && size.height <= 14_400, "\(odd)")
+        }
     }
     @Test func filesStayInTheirFolder() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -313,6 +319,17 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         let bundle = try PageSource.webArchive(try PropertyListSerialization.data(fromPropertyList: ["WebMainResource": main, "WebSubresources": parts], format: .binary, options: 0))
         #expect(bundle.html.contains("src=\"parts/0.png\"") && bundle.html.contains("src=\"parts/1.png\"") && bundle.html.contains("http://h/other"))
         #expect(bundle.resources["parts/1.png"] == Data([8]) && bundle.title == "T")
+    }
+    @Test func oldExcelTextFormatsAreNamed() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for (text, word) in [("<?xml version=\"1.0\"?>\n<?mso-application progid=\"Excel.Sheet\"?>\n<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\"></Workbook>", "XML"), ("MIME-Version: 1.0\nContent-Type: multipart/related\n\n<html></html>", "web archive")] {
+            let url = folder.appendingPathComponent("Old.xls")
+            try Data(text.utf8).write(to: url)
+            let job = ToolJob(tool: "from-excel", files: [InputFile(url: url)], options: OptionValues(), directory: folder)
+            do { _ = try await DocumentsToPDF().run(job); Issue.record("read as text") } catch let e as ToolError { #expect(e.message.contains(word) && e.message.contains(".xlsx"), "\(e.message)") }
+        }
     }
     @Test func comicOrder() {
         #expect(ComicPages.pages(["b/1.jpg", "a/10.png", "a/2.PNG", "__MACOSX/a/._2.png", "a/.hidden.jpg", "a/info.txt", "a/"]) == ["a/2.PNG", "a/10.png", "b/1.jpg"])

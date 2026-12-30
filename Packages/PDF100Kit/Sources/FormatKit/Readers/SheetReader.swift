@@ -21,6 +21,8 @@ enum CSVPage {
         let title = (name as NSString).deletingPathExtension
         let columns = rows.map(\.count).max() ?? 0
         guard columns > 0 else { throw FormatError(.damaged, "\(name.isEmpty ? "The file" : name) is empty.") }
+        // Every row becomes as wide as the widest one, so a single long row can make a small file enormous.
+        guard rows.count * columns <= SheetReader.cellLimit else { throw FormatError(.tooLarge, "The table has \(rows.count) rows and \(columns) columns, which is too large to lay out. Split it into smaller files first.") }
         // The first row is a header if it names every column and holds no numbers.
         let first = rows[0], header = rows.count > 1 && first.count == columns && first.allSatisfy { !$0.isEmpty && !isNumber($0) }
         var out = "<table>"
@@ -69,7 +71,8 @@ enum CSVPage {
         if !field.isEmpty || !row.isEmpty { row.append(String(decoding: field, as: UTF8.self)); rows.append(row) }
         while let last = rows.last, last.allSatisfy(\.isEmpty) { rows.removeLast() }
         // Columns that are empty all the way down come from trailing separators.
-        while let width = rows.map(\.count).max(), width > 1, rows.allSatisfy({ $0.count < width || $0[width - 1].isEmpty }) { for i in rows.indices where rows[i].count == width { rows[i].removeLast() } }
+        let used = max(rows.map { ($0.lastIndex { !$0.isEmpty } ?? 0) + 1 }.max() ?? 1, 1)
+        for i in rows.indices where rows[i].count > used { rows[i].removeLast(rows[i].count - used) }
         return rows
     }
     /// The separator that splits the first lines most evenly.
@@ -198,8 +201,9 @@ final class Workbook {
     }
 
     private func readStrings() throws {
-        guard let path = package.target(of: part, type: "sharedStrings"), let data = package.zip.optional(path) else { return }
-        var scan = XMLScanner(data), depth = 0
+        // Without this part every text in the workbook would silently be gone, so damage must not pass for "has none".
+        guard let path = package.target(of: part, type: "sharedStrings"), package.zip.contains(path) else { return }
+        var scan = XMLScanner(try package.zip.data(path)), depth = 0
         var plain = "", html = "", inText = false, inPhonetic = false, rich: XNode?
         while true {
             switch try scan.next() {
@@ -264,6 +268,7 @@ final class Workbook {
         let shown = all.enumerated().filter { ($0.element["state"] ?? "visible") == "visible" }
         for (i, s) in shown.isEmpty ? Array(all.enumerated()) : shown {
             guard let id = s["r:id"], let link = links[id] else { continue }
+            guard package.zip.contains(link.target) else { throw FormatError.damaged(name) }
             let title = s["name"] ?? "Sheet \(i + 1)"
             let html = link.type == "chartsheet" ? chartSheet(link.target) : try sheet(link.target, titles: titles[i])
             if html.isEmpty { continue }
@@ -273,7 +278,7 @@ final class Workbook {
         let title = package.coreTitle.isEmpty ? (name as NSString).deletingPathExtension : package.coreTitle
         let standard = fontList.first ?? Font()
         let css = "body{\(standard.css.text);line-height:1.2}\nh2{font:bold 13pt/1.3 -apple-system,Helvetica,Arial,sans-serif;color:#1b1a1c;margin:0 0 8pt;break-after:avoid;page-break-after:avoid}\nh2.b{break-before:page;page-break-before:always}\ntable{border-collapse:collapse;table-layout:fixed;border-spacing:0}\ntd{position:relative;padding:1pt 2pt;vertical-align:bottom;white-space:pre;overflow-wrap:anywhere;box-sizing:border-box}\ntable.g td{border:.5pt solid #d9d9dd}\np{white-space:pre-wrap}\na{color:inherit;text-decoration:inherit}\n" + classCSS
-        return HTMLBundle(html: HTML.document(title: title, css: css, body: body), resources: drawing.store.files.files, title: title)
+        return HTMLBundle(html: HTML.document(title: title, css: css, body: body), resources: drawing.store.files.files, title: title, notes: package.zip.damageNotes())
     }
 
     private func chartSheet(_ path: String) -> String {
@@ -308,9 +313,7 @@ final class Workbook {
 
     private func content(_ path: String) throws -> Content {
         if let known = contents[path] { return known }
-        let x = Content()
-        contents[path] = x
-        guard let data = package.zip.optional(path) else { return x }
+        let x = Content(), data = try package.zip.data(path)
         var links: [(area: String, id: String?, location: String?)] = []
         var rowIndex = -1, columnIndex = -1, cell = Cell(style: 0), type = "", value = "", inline = "", inValue = false, inInline = false, formula = "", inFormula = false, sawValue = false
         var stack: [XNode] = []
@@ -319,6 +322,7 @@ final class Workbook {
         var scan = XMLScanner(data)
         func attribute(_ key: String) -> String? { scan.attributes.first { $0.name == key }?.value }
         func number(_ key: String) -> Int? { attribute(key).flatMap { Int($0) } }
+        func real(_ key: String) -> Double? { attribute(key).flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil } }
         func flag(_ key: String) -> Bool { ["1", "true"].contains(attribute(key)) }
         func finish() {
             guard rowIndex >= 0, columnIndex >= 0 else { return }
@@ -357,7 +361,7 @@ final class Workbook {
                 case "row":
                     rowIndex = number("r").map { $0 - 1 } ?? rowIndex + 1; columnIndex = -1
                     guard rowIndex >= 0, rowIndex < 1_048_576 else { throw FormatError.damaged(name) }
-                    let h = attribute("ht").flatMap(Double.init), hidden = flag("hidden"), s = flag("customFormat") ? number("s") ?? 0 : 0
+                    let h = real("ht"), hidden = flag("hidden"), s = flag("customFormat") ? number("s") ?? 0 : 0
                     if h != nil || hidden || s != 0 { x.rows[rowIndex, default: Row()].height = h.map { min(max($0, 0), 409) }; x.rows[rowIndex]?.hidden = hidden; x.rows[rowIndex]?.style = s }
                 case "c":
                     columnIndex = attribute("r").flatMap(Workbook.reference)?.column ?? columnIndex + 1
@@ -368,10 +372,10 @@ final class Workbook {
                 case "t": inInline = !empty
                 case "f": inFormula = !empty
                 case "col":
-                    if let a = number("min"), let b = number("max"), a > 0, b >= a { x.widths.append((a - 1, min(b, 16384) - 1, attribute("width").flatMap(Double.init) ?? 8.43, flag("hidden"), number("style") ?? 0)) }
-                case "sheetFormatPr": x.defaultWidth = attribute("defaultColWidth").flatMap(Double.init); x.baseWidth = attribute("baseColWidth").flatMap(Double.init) ?? 8; x.defaultHeight = attribute("defaultRowHeight").flatMap(Double.init)
+                    if let a = number("min"), let b = number("max"), a > 0, b >= a { x.widths.append((a - 1, min(b, 16384) - 1, real("width") ?? 8.43, flag("hidden"), number("style") ?? 0)) }
+                case "sheetFormatPr": x.defaultWidth = real("defaultColWidth"); x.baseWidth = real("baseColWidth") ?? 8; x.defaultHeight = real("defaultRowHeight")
                 case "sheetView": if attribute("showGridLines") == "0" || attribute("showGridLines") == "false" { x.grid = false }; x.rtl = flag("rightToLeft")
-                case "pane": if attribute("state")?.hasPrefix("frozen") == true { x.frozen = attribute("ySplit").flatMap(Double.init).map { Int(min(max($0, 0), 100)) } ?? 0 }
+                case "pane": if attribute("state")?.hasPrefix("frozen") == true { x.frozen = real("ySplit").map { Int(min(max($0, 0), 100)) } ?? 0 }
                 case "mergeCell": if let a = attribute("ref").flatMap(Workbook.area) { x.merges.append(Merge(top: a.top, left: a.left, bottom: a.bottom, right: a.right)) }
                 case "hyperlink": if let r = attribute("ref") { links.append((r, scan.attributes.first { $0.name.hasSuffix(":id") }?.value, attribute("location"))) }
                 case "conditionalFormatting": if !empty, x.rules.count < 2000 { stack = [XNode(scan.name, [], scan.attributes)] }
@@ -398,7 +402,7 @@ final class Workbook {
             guard let a = Workbook.area(l.area), let id = l.id, let target = relations[id].flatMap({ HTML.link($0.target) }) else { continue }
             for r in a.top...min(a.bottom, a.top + 200) { for c in a.left...min(a.right, a.left + 50) { x.rows[r]?.cells[c]?.link = target } }
         }
-
+        contents[path] = x
         return x
     }
 
@@ -583,7 +587,7 @@ final class Workbook {
     /// An ISO date as a spreadsheet's day number.
     static func serial(_ s: String, uses1904: Bool) -> Double? {
         let p = s.split { "-T:Z.".contains($0) }.compactMap { Double($0) }
-        guard p.count >= 3, s.contains("-") else { return nil }
+        guard p.count >= 3, s.contains("-"), p.allSatisfy({ abs($0) < 100_000 }) else { return nil }
         let y = Int(p[0]), m = Int(min(max(p[1], 1), 12)), d = Int(p[2])
         guard (1900...9999).contains(y) else { return nil }
         let yy = m <= 2 ? y - 1 : y, era = yy / 400, yoe = yy - era * 400, doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1

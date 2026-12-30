@@ -100,6 +100,21 @@ import XCTest
         leave.tap()
         XCTAssertTrue(app.buttons["tool-rotate"].waitForExistence(timeout: 10), "Done goes back to the list of tools")
     }
+    func testLeavingUnsavedWorkAsksFirst() {
+        open("rotate", in: "organize", files: [pdf(2)])
+        app.buttons["Turn right"].tap()
+        app.buttons["leave"].tap()
+        let stay = app.buttons["Keep working"]
+        XCTAssertTrue(stay.waitForExistence(timeout: 5), "Turned pages must not be thrown away without a question")
+        shot("tool-leave")
+        stay.tap()
+        XCTAssertEqual(element("page.1").value as? String, "Turned 90 degrees")
+        app.buttons["leave"].tap()
+        let leave = app.buttons["leave-now"]
+        XCTAssertTrue(leave.waitForExistence(timeout: 5))
+        leave.tap()
+        XCTAssertTrue(app.buttons["tool-rotate"].waitForExistence(timeout: 10))
+    }
     func testStopKeepsTheOptions() {
         open("to-png", in: "export", files: [pdf(400)])
         app.buttons["run"].tap()

@@ -50,6 +50,17 @@ import ToolModel
         #expect(Set((0..<20).map { _ in PasswordRunner.random() }).count == 20)
     }
 
+    @Test func addingAPasswordKeepsLimits() async throws {
+        let limited = try await F.run("permissions", [sample()], ["password": .string("owner")]).files[0]
+        let wanted = try QPDFDocument(url: limited).permissions
+        let locked = try await F.run("encrypt", [InputFile(url: limited)], ["password": .string("open")])
+        #expect(try QPDFDocument(url: locked.files[0], password: "open").permissions == wanted && !wanted.copy)
+        #expect(locked.notes.contains { $0.contains("They stay") }, "\(locked.notes)")
+        // Its owner may lift them, and hears about it.
+        let own = try await F.run("encrypt", [InputFile(url: limited, password: "owner")], ["password": .string("open")])
+        #expect(try QPDFDocument(url: own.files[0], password: "open").permissions == PDFPermissions() && own.notes.contains { $0.contains("as its owner") }, "\(own.notes)")
+    }
+
     @Test func limitsWhatTheFileAllows() async throws {
         let file = try sample()
         let out = try await F.run("permissions", [file], ["password": .string("owner"), "annotate": .bool(true)])
@@ -136,6 +147,22 @@ import ToolModel
         #expect(rows["Author"] == "secret-author" && rows["Created"] == "2024-01-02" && rows["Scripts"] == "3" && rows["Places where photos were taken"] == "1", "\(rows)")
         #expect(out.notes.contains { $0.contains("attached file") } && out.notes.contains { $0.contains("PDF/A") })
         #expect(try await F.run("scrub", [InputFile(url: url)]).message == "No hidden data was found.")
+    }
+
+    @Test func signersAndChainedScriptsVanish() async throws {
+        let file = try sample { d in
+            d.root["/AcroForm"] = try d.parse("<< /SigFlags 3 /Fields [<< /T (a) /FT /Sig /Kids [<< /T (b) /V << /Type /Sig /Name (secret-name) /Reason (secret-reason) /Contents <00> >> >>] >> << /T (c) /FT /Tx /V (kept) >>] >>")
+            d.root["/DSS"] = try d.parse("<< /Certs [(secret-certificate)] >>")
+            let page = d.page(0)
+            page["/Annots"] = try d.parse("[<< /Type /Annot /Subtype /Link /Rect [1 1 2 2] /A << /S /URI /URI (https://example.com) /Next [<< /S /JavaScript /JS (secret-next) >> << /S /Named /N /NextPage >>] >> >> << /Type /Annot /Subtype /Screen /Rect [1 1 2 2] /AA << /E << /S /Rendition /JS (secret-play) >> >> >>]")
+        }
+        let out = try await F.run("scrub", [file]), d = try QPDFDocument(url: out.files[0])
+        var all = d.trailer.syntax
+        for id in 1..<100 { let o = d.object(id: id); if !o.isNull { all += o.dictionary.syntax } }
+        #expect(!all.contains("secret") && !all.contains("/JavaScript") && !all.contains("/SigFlags"), "\(all)")
+        #expect(all.contains("kept") && all.contains("/NextPage") && all.contains("https://example.com"))
+        let rows = Dictionary(uniqueKeysWithValues: try #require(out.report.first).rows.map { ($0.label, $0.value) })
+        #expect(rows["Signature details"] == "2" && rows["Scripts"] == "2", "\(rows)")
     }
 
     @Test func earlierVersionsVanish() async throws {

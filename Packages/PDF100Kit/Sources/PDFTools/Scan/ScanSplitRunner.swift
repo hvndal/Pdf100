@@ -77,9 +77,8 @@ struct ScanSplitRunner: ToolRunner {
     private func blanks(_ job: ToolJob) async throws -> ToolResult {
         guard let file = job.files.first else { throw ToolError.noPages }
         let keep = job.options.bool("keepBlank")
-        let document = try PDFSource.structure(file), source = try PDFSource.document(file)
-        let notes = Saved.warnings(document, file)
-        let count = min(document.pageCount, source.pageCount)
+        let pages = try AssemblySource(file), source = try PDFSource.document(file)
+        let count = min(pages.pageCount, source.pageCount)
         var blank: [Bool] = []
         for i in 0..<count {
             try Task.checkCancellation()
@@ -93,18 +92,23 @@ struct ScanSplitRunner: ToolRunner {
         guard blank.contains(true) else { throw ToolError("No blank sheets found", "Every page has something on it, so there's nowhere to split.") }
         guard blank.contains(false) else { throw ToolError("Every page is blank", "There's nothing to save.") }
         let parts = Self.parts(blank, keep: keep)
-        var urls: [URL] = []
-        for (n, pages) in parts.enumerated() {
+        var urls: [URL] = [], facts = AssemblyFacts()
+        for (n, part) in parts.enumerated() {
             try Task.checkCancellation()
-            let out = QPDFDocument()
-            for p in pages { try out.insertPage(from: document, index: p) }
-            let url = job.output(parts.count == 1 ? "\(file.name) without blanks" : "\(file.name) part \(n + 1)", "pdf")
-            try out.write(to: url)
-            urls.append(url)
+            try autoreleasepool {
+                // Bookmarks, form fields, layers and the title belong to the whole file and have to be brought along.
+                let builder = PageAssembler(keepsAttachments: parts.count == 1)
+                for p in part { try builder.add(pages, page: p) }
+                let data = try builder.finish()
+                facts.add(builder.facts)
+                let url = job.output(parts.count == 1 ? "\(file.name) without blanks" : "\(file.name) part \(n + 1)", "pdf")
+                try data.write(to: url, options: .atomic)
+                urls.append(url)
+            }
         }
         let sheets = blank.filter { $0 }.count
         let message = parts.count == 1 ? "There were blank sheets only at the edges, so this is still one file." : "Made \(parts.count) files from \(Saved.pages(count))."
-        return ToolResult(files: urls, message: message, notes: notes + [keep ? "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and \(sheets == 1 ? "stays" : "stay") at the end of the part before." : "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and left out."])
+        return ToolResult(files: urls, message: message, notes: facts.notes + [keep ? "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and \(sheets == 1 ? "stays" : "stay") at the end of the part before." : "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and left out."])
     }
 
     /// Groups of page indexes between blank pages. Kept blanks go to the end of the group before them.

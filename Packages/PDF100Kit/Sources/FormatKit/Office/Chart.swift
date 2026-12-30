@@ -87,7 +87,7 @@ enum Chart {
                 }
                 if position == "t" { top += line * Double(rows.count) + 4 } else { bottom -= line * Double(rows.count) + 4 }
             } else {
-                let shown = entries.prefix(max(1, Int((bottom - top) / (small * 1.6))))
+                let shown = entries.prefix(Int(min(max((bottom - top) / (small * 1.6), 1), 1000)))
                 let need = min((shown.map { width($0.0, small) }.max() ?? 0) + 16, w * 0.4)
                 var y = (top + bottom) / 2 - Double(shown.count - 1) * small * 0.8 + small / 2
                 let px = position == "l" ? left : right - need

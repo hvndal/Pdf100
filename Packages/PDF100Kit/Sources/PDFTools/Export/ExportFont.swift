@@ -42,10 +42,10 @@ struct ExportCMap {
                     if let list = o[n + 2].array { for (k, v) in list.enumerated() where UInt32(k) <= high - low { if let s = v.string { map.single[low + UInt32(k)] = text(units(s)) } } }
                 }
             case "endcidchar":
-                for n in stride(from: 0, to: o.count - 1, by: 2) { if let a = o[n].string, let v = o[n + 1].number { map.numbers[value(a)] = Int(v) } }
+                for n in stride(from: 0, to: o.count - 1, by: 2) { if let a = o[n].string, let v = o[n + 1].number, (0...65_535).contains(v) { map.numbers[value(a)] = Int(v) } }
             case "endcidrange":
                 for n in stride(from: 0, to: o.count - 2, by: 3) {
-                    if let a = o[n].string, let b = o[n + 1].string, let v = o[n + 2].number, value(b) >= value(a) { map.numberRanges.append(Range(low: value(a), high: value(b), text: nil, number: Int(v))) }
+                    if let a = o[n].string, let b = o[n + 1].string, let v = o[n + 2].number, (0...65_535).contains(v), value(b) >= value(a) { map.numberRanges.append(Range(low: value(a), high: value(b), text: nil, number: Int(v))) }
                 }
             case "def": if o.count >= 2, o[o.count - 2].name == "WMode", o[o.count - 1].number == 1 { map.vertical = true }
             default: break

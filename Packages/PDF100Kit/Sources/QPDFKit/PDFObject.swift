@@ -1,6 +1,11 @@
 import CQPDF
 import Foundation
 
+extension Double {
+    /// Without its fraction, or nil if it is too large or not a number. Damaged files hold both, and a plain conversion would crash.
+    var whole: Int? { Int(exactly: rounded(.towardZero)) }
+}
+
 /// A value inside a PDF: number, name, string, array, dictionary, stream or reference.
 ///
 /// Dictionaries, arrays and streams behave like references: changing one changes the document.
@@ -40,7 +45,7 @@ public struct PDFObject {
     // MARK: Values
 
     public var bool: Bool? { isBool ? qpdf_oh_get_bool_value(q, handle) != 0 : nil }
-    public var int: Int? { qpdf_oh_is_integer(q, handle) != 0 ? Int(qpdf_oh_get_int_value(q, handle)) : double.map { Int($0) } }
+    public var int: Int? { qpdf_oh_is_integer(q, handle) != 0 ? Int(qpdf_oh_get_int_value(q, handle)) : double.flatMap(\.whole) }
     public var double: Double? { isNumber ? qpdf_oh_get_numeric_value(q, handle) : nil }
     /// A name with its leading slash, for example "/Page".
     public var name: String? { isName ? String(cString: qpdf_oh_get_name(q, handle)) : nil }

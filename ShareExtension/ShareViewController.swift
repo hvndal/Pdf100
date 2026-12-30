@@ -1,3 +1,4 @@
+import CoreGraphics
 import UIKit
 import UniformTypeIdentifiers
 
@@ -9,6 +10,8 @@ final class ShareViewController: UIViewController {
     private let spinner = UIActivityIndicatorView(style: .large)
     private let heading = UILabel()
     private let detail = UILabel()
+    /// The name, pages and size of the file, when there is just one.
+    private let chip = UILabel()
     private let button = UIButton(type: .system)
 
     override func viewDidLoad() {
@@ -22,12 +25,12 @@ final class ShareViewController: UIViewController {
 
     private func take(_ providers: [NSItemProvider]) async {
         heading.text = providers.count > 1 ? "Adding \(providers.count) files" : "Adding your file"
-        var saved = 0
+        var saved: [URL] = []
         for p in providers {
-            let isSaved = await Self.save(p)
-            if isSaved { saved += 1 }
+            if let url = await Self.save(p) { saved.append(url) }
         }
-        show(saved: saved, of: providers.count)
+        if saved.count == 1 { chip.text = Self.facts(saved[0]); chip.isHidden = false }
+        show(saved: saved.count, of: providers.count)
     }
     /// The richest file the other app offers. PDF wins, then anything that is real data.
     private static func bestType(for p: NSItemProvider) -> String? {
@@ -38,17 +41,27 @@ final class ShareViewController: UIViewController {
             return t.conforms(to: .data) && !t.conforms(to: .url)
         }
     }
-    private static func save(_ p: NSItemProvider) async -> Bool {
-        guard let inbox, let id = bestType(for: p) else { return false }
-        return await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+    /// The file's name, and "14 pages, 38 MB" below it. Counting pages reads only the index of a PDF, not its contents.
+    private static func facts(_ url: URL) -> String {
+        var facts: [String] = []
+        if url.pathExtension.lowercased() == "pdf", let document = CGPDFDocument(url as CFURL), document.isUnlocked, document.numberOfPages > 0 {
+            facts.append(document.numberOfPages == 1 ? "1 page" : "\(document.numberOfPages) pages")
+        }
+        if let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize { facts.append(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)) }
+        return [url.lastPathComponent, facts.joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+    /// Returns the copy, or nil if it couldn't be made.
+    private static func save(_ p: NSItemProvider) async -> URL? {
+        guard let inbox, let id = bestType(for: p) else { return nil }
+        return await withCheckedContinuation { (done: CheckedContinuation<URL?, Never>) in
             _ = p.loadFileRepresentation(forTypeIdentifier: id) { url, _ in
                 // The file disappears when this block returns, so the copy happens here.
-                guard let url else { done.resume(returning: false); return }
+                guard let url else { done.resume(returning: nil); return }
                 done.resume(returning: Self.keep(url, named: p.suggestedName, type: id, to: inbox))
             }
         }
     }
-    nonisolated private static func keep(_ url: URL, named suggested: String?, type: String, to inbox: URL) -> Bool {
+    nonisolated private static func keep(_ url: URL, named suggested: String?, type: String, to inbox: URL) -> URL? {
         let files = FileManager.default
         var name = url.lastPathComponent
         if url.pathExtension.isEmpty, let ext = UTType(type)?.preferredFilenameExtension { name += ".\(ext)" }
@@ -65,9 +78,9 @@ final class ShareViewController: UIViewController {
             let base = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
             var to = inbox.appendingPathComponent(name), n = 2
             while files.fileExists(atPath: to.path) { to = inbox.appendingPathComponent("\(base) \(n).\(ext)"); n += 1 }
-            do { try files.moveItem(at: part, to: to) } catch { try? files.removeItem(at: part); return false }
-            return true
-        } catch { return false }
+            do { try files.moveItem(at: part, to: to) } catch { try? files.removeItem(at: part); return nil }
+            return to
+        } catch { return nil }
     }
 
     // MARK: Showing
@@ -122,7 +135,10 @@ final class ShareViewController: UIViewController {
         heading.textColor = Self.color(0x1B1A1C, 0xF5F3F1)
         detail.font = .preferredFont(forTextStyle: .body)
         detail.textColor = Self.color(0x6F6C72, 0xA5A1A8)
-        for label in [heading, detail] {
+        chip.font = .preferredFont(forTextStyle: .headline)
+        chip.textColor = heading.textColor
+        chip.isHidden = true
+        for label in [heading, chip, detail] {
             label.numberOfLines = 0
             label.textAlignment = .center
             label.adjustsFontForContentSizeCategory = true
@@ -143,7 +159,7 @@ final class ShareViewController: UIViewController {
         button.isHidden = true
         button.addTarget(self, action: #selector(close), for: .touchUpInside)
 
-        let middle = UIStackView(arrangedSubviews: [spinner, badge, heading, detail])
+        let middle = UIStackView(arrangedSubviews: [spinner, badge, heading, chip, detail])
         middle.axis = .vertical
         middle.alignment = .center
         middle.spacing = 10

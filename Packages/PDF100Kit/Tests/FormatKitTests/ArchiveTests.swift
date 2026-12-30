@@ -66,6 +66,15 @@ import Testing
         #expect(Sample.reason { _ = try RarReader.entries(file(Sample.rar5.prefix(200), "f.rar")) } == .damaged)
     }
 
+    @Test func rarFilesUnpackToDisk() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = try file(Sample.rar4, "a.rar"), files = try RarReader.extract(url, to: folder)
+        #expect(try files.map(\.path) == RarReader.entries(url).map(\.path) && files.map { try Data(contentsOf: $0.file) } == RarReader.entries(url).map(\.data))
+        #expect(files.allSatisfy { $0.file.deletingLastPathComponent().path == folder.path })
+    }
+
     @Test func textIsDecoded() {
         #expect(TextDecoding.string(Data("Grüße".utf8)) == "Grüße")
         #expect(TextDecoding.string(Data([0xEF, 0xBB, 0xBF, 0x41])) == "A")

@@ -52,6 +52,7 @@ struct BookmarksView: View {
             if tree.items[i].title.isEmpty { withAnimation(Motion.settle) { tree.remove(old.id) } }
         }
         .task { await load() }
+        .asksBeforeLeaving(tree != original, text: "Your changes to the chapters will be lost.")
     }
     private func load() async {
         guard isLoading else { return }

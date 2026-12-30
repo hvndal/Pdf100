@@ -58,6 +58,21 @@ struct FormFlow: Equatable {
     }
 
     mutating func set(_ f: FormField, _ value: String) { if Self.canFill(f) { values[f.id] = value } }
+    /// The choices of a list that are on.
+    func chosen(_ f: FormField) -> [String] {
+        let v = value(f)
+        return f.allowsSeveral ? v.split(separator: "\n").map(String.init) : v.isEmpty ? [] : [v]
+    }
+    /// Picks from a list. Lists that take several choices keep the others, in the order of the form.
+    mutating func pick(_ f: FormField, _ option: String) {
+        guard f.allowsSeveral, case let .choice(options) = f.kind else { set(f, option); return }
+        var now = chosen(f)
+        if let i = now.firstIndex(of: option) { now.remove(at: i) } else { now.append(option) }
+        let before = original[f.id] ?? ""
+        // The same choices in another order are no change.
+        if Set(now) == Set(before.split(separator: "\n").map(String.init)) { set(f, before); return }
+        set(f, (options.filter(now.contains) + now.filter { !options.contains($0) }).joined(separator: "\n"))
+    }
     /// Ticking a box and unticking it again leaves no change behind.
     mutating func toggle(_ f: FormField) {
         let old = original[f.id] ?? ""

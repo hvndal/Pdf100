@@ -57,6 +57,18 @@ func labels(_ data: Data, password: String? = nil) throws -> [String] {
         let plain = try QPDFDocument(data: doc.write())
         #expect(!plain.isEncrypted)
     }
+    /// A file whose ending is lost gets a new one from the engine, without the size that readers need.
+    @Test func rebuiltFilesHaveASize() throws {
+        var options = QPDFWriteOptions(); options.objectStreams = .disable
+        let whole = try sample(pages: 2).write(options), cut = whole[..<(try #require(whole.range(of: Data("\nxref".utf8))).lowerBound)]
+        // The engine drops the last object if nothing follows it.
+        let data = try QPDFDocument(data: Data(cut) + Data("\n%%EOF\n".utf8)).write(options)
+        #expect(try #require(QPDFDocument(data: data).trailer["/Size"]?.int) > 5)
+        let again = try QPDFDocument(data: data), found = again.takeWarnings()
+        #expect(found.isEmpty, "\(found)")
+        let shown = try labels(data)
+        #expect(shown == ["Page 1", "Page 2"], "\(shown)")
+    }
     @Test func linearize() throws {
         var options = QPDFWriteOptions(); options.linearize = true
         #expect(try QPDFDocument(data: sample(pages: 5).write(options)).isLinearized)

@@ -30,11 +30,12 @@ struct ToolScreenView: View {
         ZStack {
             // Stays in place under the other screens, so going back finds every choice as it was.
             setup.opacity(run.isReady ? 1 : 0).allowsHitTesting(run.isReady).accessibilityHidden(!run.isReady)
+            // The progress and result screens ask before they close, so a swipe from the edge mustn't get around them.
             switch run.phase {
             case .ready: EmptyView()
-            case .running: RunningView(run: run).transition(.opacity)
-            case let .done(outcome): ResultView(outcome: outcome, onChange: { back() }, onDone: finish).transition(.opacity)
-            case let .failed(error): ErrorView(error: withUsefulFix(error), details: run.details, onFix: { fix in app.open(.tool(fix.id, run.inputs)) }, onChooseFile: chooseAnother, onBack: { back() }).transition(.opacity)
+            case .running: RunningView(run: run).navigationBarBackButtonHidden(true).transition(.opacity)
+            case let .done(outcome): ResultView(outcome: outcome, onChange: { back() }, onDone: finish).navigationBarBackButtonHidden(true).transition(.opacity)
+            case let .failed(error): ErrorView(error: NextTools.withUsefulFix(error, after: tool.id, files: run.inputs), details: run.details, onFix: { fix in app.open(.tool(fix.id, run.inputs)) }, onChooseFile: chooseAnother, onBack: { back() }).transition(.opacity)
             }
         }
         .animation(Motion.glide, value: stage)
@@ -57,7 +58,7 @@ struct ToolScreenView: View {
                 if !files.isEmpty { Task { await session.takeScans(files) } }
             }
         }
-        .task { await session.load() }
+        .task { tellLimit(); await session.load() }
         .onAppear(perform: askIfNeeded)
         .onChange(of: session.form) { if !session.problems.isEmpty { session.problems = [:] } }
         .onDisappear { if run.isRunning, !isStillOpen { run.cancel() } }
@@ -101,7 +102,8 @@ struct ToolScreenView: View {
         case .fillForm: ifFile { file, _ in FillFormView(file: file) { start(.formValues($0)) } }
         case .compare:
             if session.files.count > 1 { CompareView(session: session, old: session.files[0], new: session.files[1]) { start() }.id(session.files).toolbar { swapButton } }
-        case .form, .camera: FormScreen(session: session, shake: shake, onAdd: { if tool.screen == .camera { scanning = true } else { asking = .add } }, onRun: { start() })
+        case .form: FormScreen(session: session, shake: shake, onAdd: { asking = .add }, onRun: { start() })
+        case .camera: FormScreen(session: session, shake: shake, onAdd: { scanning = true }, onRun: { start() }).asksBeforeLeaving(true, text: "The pages you scanned will be lost.")
         }
     }
     private var swapButton: some ToolbarContent {
@@ -123,8 +125,12 @@ struct ToolScreenView: View {
         }
     }
     private func took(_ files: [InputFile], _ what: Asking) {
-        Task { if what == .replace { await session.replace(files) } else { await session.add(files) } }
+        Task {
+            if what == .replace { await session.replace(files) } else { await session.add(files) }
+            tellLimit()
+        }
     }
+    private func tellLimit() { if let note = session.takeLimitNote() { app.say(note) } }
 
     // MARK: Running
 
@@ -143,11 +149,6 @@ struct ToolScreenView: View {
     }
     private func back() { run.reset() }
     private func chooseAnother() { run.reset(); if tool.screen == .camera { scanning = true } else { asking = .replace } }
-    /// A tool can't be the cure for its own failure.
-    private func withUsefulFix(_ error: ToolError) -> ToolError {
-        guard error.fix == tool.id else { return error }
-        var e = error; e.fix = nil; return e
-    }
 
     /// The person is done looking at the result. This is the calm moment for an ad, if one is due.
     private func finish() { app.ads.jobFinished(unlocked: app.store.isUnlocked) { leave() } }
@@ -171,6 +172,31 @@ struct ToolScreenView: View {
 
 enum Keyboard {
     @MainActor static func hide() { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+}
+
+extension View {
+    /// Asks before the back button throws away work that was done on a tool's screen.
+    func asksBeforeLeaving(_ hasWork: Bool, text: String) -> some View { modifier(LeaveGuard(hasWork: hasWork, text: text)) }
+}
+private struct LeaveGuard: ViewModifier {
+    let hasWork: Bool
+    let text: String
+    @State private var asksToLeave = false
+    @Environment(\.dismiss) private var dismiss
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden(hasWork)
+            .toolbar {
+                if hasWork {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { asksToLeave = true } label: { Image(systemName: "chevron.left").fontWeight(.semibold) }.accessibilityLabel("Back").accessibilityIdentifier("leave")
+                    }
+                }
+            }
+            .sheet(isPresented: $asksToLeave) {
+                LeaveSheet(title: "Leave without saving?", text: text, stay: "Keep working", leave: "Leave without saving") { asksToLeave = false; dismiss() }
+            }
+    }
 }
 
 /// Options, a preview where it helps, and one button.

@@ -29,6 +29,7 @@ import Testing
         #expect(try PageSelection.parse("1-3, 8", pageCount: 10) == [0, 1, 2, 7])
         #expect(try PageSelection.parse("", pageCount: 3) == [0, 1, 2])
         #expect(try PageSelection.parse("5-3,last", pageCount: 6) == [4, 3, 2, 5])
+        #expect(try PageSelection.parse("3, 1-4, odd", pageCount: 6) == [2, 0, 1, 3, 4])
         #expect(PageSelection.format([0, 1, 2, 7]) == "1-3, 8")
         #expect(throws: PageSelection.Problem.self) { try PageSelection.parse("9", pageCount: 3) }
         #expect(throws: PageSelection.Problem.self) { try PageSelection.parse("two", pageCount: 3) }

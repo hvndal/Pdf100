@@ -38,7 +38,7 @@ struct TrimRunner: ToolRunner {
             }
             if changed == 0 { tight.append(file.name); return }
             total += changed
-            if source.isSigned { notes.append(AssemblySource.signedNote) }
+            notes += source.notes
             urls.append(try job.save(doc.write(), "\(file.name) trimmed"))
         }
         guard !urls.isEmpty else { throw ToolError("There are no margins to trim", padding > 0 ? "The content already reaches the edges. Try keeping less space." : "The content already reaches the edges.") }

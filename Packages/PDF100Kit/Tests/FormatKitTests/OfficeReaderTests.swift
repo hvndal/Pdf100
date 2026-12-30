@@ -9,20 +9,28 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
 @Suite struct OfficeReaderTests {
     // MARK: Word
 
-    private func word(_ body: String) throws -> HTMLBundle {
+    private func word(_ body: String) throws -> HTMLBundle { try WordReader.read(wordFile(body), name: "Test.docx") }
+    private func wordFile(_ body: String) throws -> Data {
         let styles = """
         <w:styles \(w)><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>
         <w:style w:type="paragraph" w:styleId="Base"><w:name w:val="Base"/><w:rPr><w:color w:val="00AA00"/><w:i/></w:rPr></w:style>
         <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Base"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="40"/></w:rPr></w:style></w:styles>
         """
         let numbering = "<w:numbering \(w)><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"3\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1)\"/></w:lvl><w:lvl w:ilvl=\"1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"lowerRoman\"/><w:lvlText w:val=\"%1.%2\"/></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>"
-        return try WordReader.read(Sample.zip([
+        return try Sample.zip([
             ("_rels/.rels", links([("a", "officeDocument", "word/document.xml")])),
             ("word/_rels/document.xml.rels", links([("s", "styles", "styles.xml"), ("n", "numbering", "numbering.xml"), ("f", "footnotes", "footnotes.xml"), ("i", "image", "media/x.png"), ("l", "hyperlink", "https://example.com/?a=1&amp;b=2"), ("bad", "hyperlink", "http:javascript")])),
             ("word/styles.xml", styles), ("word/numbering.xml", numbering),
             ("word/footnotes.xml", "<w:footnotes \(w)><w:footnote w:id=\"2\"><w:p><w:r><w:t>The note</w:t></w:r></w:p></w:footnote></w:footnotes>"),
             ("word/document.xml", "<w:document \(w)><w:body>\(body)<w:sectPr/></w:body></w:document>"),
-        ], ["word/media/x.png": Sample.png(20, 10)]), name: "Test.docx")
+        ], ["word/media/x.png": Sample.png(20, 10)])
+    }
+
+    @Test func damagedPartsAreMentioned() throws {
+        let file = try wordFile("<w:p><w:r><w:t>Text</w:t></w:r><w:r><w:footnoteReference w:id=\"2\"/></w:r></w:p>")
+        #expect(try WordReader.read(file, name: "a.docx").notes.isEmpty)
+        let page = try WordReader.read(Sample.damage(file, "word/footnotes.xml"), name: "a.docx")
+        #expect(Sample.text(page).contains("Text") && !Sample.text(page).contains("The note") && page.notes.count == 1)
     }
 
     @Test func wordStylesInherit() throws {
@@ -77,6 +85,28 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
         #expect(page.html.lowercased().contains("#ffff00") && page.html.contains("break-before:page"))
     }
 
+    @Test func damagedWorkbooksAreRefused() throws {
+        let row = "<sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\"><v>5</v></c></row></sheetData>"
+        let file = try workbook([("One", "", row), ("Two", "", row)], strings: ["<t>Hello</t>"])
+        #expect(try SheetReader.read(file, name: "a.xlsx").notes.isEmpty)
+        // A sheet without its words would look complete.
+        for part in ["xl/sharedStrings.xml", "xl/worksheets/1.xml"] { #expect(Sample.reason { _ = try SheetReader.read(Sample.damage(file, part), name: "a.xlsx") } == .damaged, "\(part)") }
+    }
+
+    @Test func impossibleNumbersDontCrash() throws {
+        for v in ["nan", "inf", "-inf", "1e308", "-1e308", "1e19"] {
+            let cells = "<sheetFormatPr defaultColWidth=\"\(v)\" baseColWidth=\"\(v)\" defaultRowHeight=\"\(v)\"/><sheetViews><sheetView><pane state=\"frozen\" ySplit=\"\(v)\"/></sheetView></sheetViews><cols><col min=\"1\" max=\"1\" width=\"\(v)\"/></cols><sheetData><row r=\"1\" ht=\"\(v)\"><c r=\"A1\" t=\"d\"><v>\(v)-1-1</v></c><c r=\"B1\" t=\"d\"><v>2024-01-\(v)</v></c><c r=\"C1\" s=\"1\"><v>\(v)</v></c><c r=\"D1\"><v>7</v></c></row></sheetData>"
+            // Whether it can be shown at all doesn't matter here.
+            _ = try? SheetReader.read(workbook([("A", "", cells)], styles: "<cellXfs><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs>"), name: "a.xlsx")
+            #expect(XNode("a", [], [("w", v)]).double("w") == nil, "\(v)")
+            // A pie in a frame of an absurd size, with colors that can't be.
+            let huge = Double(v) ?? 0
+            #expect(RGBA(r: huge, g: .nan, b: 1).hex.count == 7 && RGBA(r: huge, g: .nan, b: 1, a: 0.5).css.hasPrefix("rgba("))
+            #expect(try open("presentation", styles: "", body: "<office:presentation><draw:page><draw:custom-shape svg:width=\"5cm\" svg:height=\"5cm\"><text:p>Seen</text:p><draw:enhanced-geometry svg:viewBox=\"0 0 100 100\" draw:enhanced-path=\"U 50 50 40 40 0 \(v) N\"/></draw:custom-shape></draw:page></office:presentation>").html.contains("Seen"), "\(v)")
+        }
+        #expect(Workbook.serial("2024-01-01", uses1904: false) == 45292)
+    }
+
     @Test func numberFormats() {
         for (value, format, want) in [(1234.5, "#,##0.00", "1,234.50"), (0.5, "# ?/?", "1/2"), (-3, "0;(0)", "(3)"), (45292.75, "d/m/yyyy h:mm AM/PM", "1/1/2024 6:00 PM"), (1.5, "[h]:mm", "36:00"), (12345, "0.00E+00", "1.23E+04"), (0.1, "0%", "10%"), (5, "\"No. \"0", "No. 5"), (1e6, "0.0,,\"M\"", "1.0M")] {
             #expect(NumberFormat.text(value, format).trimmingCharacters(in: .whitespaces) == want, "\(value) as \(format)")
@@ -90,7 +120,30 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
         #expect(try text("name,note\nx,\"two\nlines\"\n").contains("twolines") && Sample.body(SheetReader.read(Data("a,\"two\nlines\"".utf8), name: "a.csv")).contains("two<br>lines"))
     }
 
+    @Test func csvWithOneLongRow() throws {
+        let long = String(repeating: "x,", count: 3000) + "x\n", short = String(repeating: "a,b\n", count: 2000)
+        #expect(Sample.reason { _ = try SheetReader.read(Data((long + short).utf8), name: "a.csv") } == .tooLarge)
+        // Empty cells at the end of a row don't count, however many there are.
+        let empty = String(repeating: "a,b\n", count: 200_000) + "c" + String(repeating: ",", count: 400_000) + "\n"
+        #expect(try CSVPage.parse(empty).last == ["c", ""])
+        #expect(try CSVPage.parse("a,,\nb,c,\n") == [["a", ""], ["b", "c"]] && CSVPage.parse("a\n\n") == [["a"]])
+    }
+
     // MARK: PowerPoint
+
+    @Test func missingSlidesAreNamed() throws {
+        let p = "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
+        func slide(_ t: String) -> String { "<p:sld \(p)><p:cSld><p:spTree><p:sp><p:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"635000\"/></a:xfrm></p:spPr><p:txBody><a:p><a:r><a:t>\(t)</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>" }
+        let file = try Sample.zip([
+            ("_rels/.rels", links([("a", "officeDocument", "ppt/presentation.xml")])),
+            ("ppt/presentation.xml", "<p:presentation \(p)><p:sldIdLst><p:sldId id=\"256\" r:id=\"one\"/><p:sldId id=\"257\" r:id=\"two\"/></p:sldIdLst></p:presentation>"),
+            ("ppt/_rels/presentation.xml.rels", links([("one", "slide", "slides/slide1.xml"), ("two", "slide", "slides/slide2.xml")])),
+            ("ppt/slides/slide1.xml", slide("First")), ("ppt/slides/slide2.xml", slide("Second")),
+        ])
+        #expect(try SlidesReader.read(file, name: "a.pptx").notes.isEmpty)
+        let page = try SlidesReader.read(Sample.damage(file, "ppt/slides/slide1.xml"), name: "a.pptx")
+        #expect(page.html.contains("Second") && !page.html.contains("First") && page.notes == ["Slide 1 couldn't be read and is missing."])
+    }
 
     @Test func slidesTakePlacesColorsAndSizesFromTheLayout() throws {
         let p = "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""

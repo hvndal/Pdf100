@@ -1,4 +1,3 @@
-import FormatKit
 import Foundation
 import QPDFKit
 import ToolModel
@@ -76,7 +75,9 @@ struct SplitRunner: ToolRunner {
 
     private func write(_ job: ToolJob, _ source: AssemblySource, _ parts: [Part], _ notes: [String] = [], zip: Bool = false) throws -> ToolResult {
         var urls: [URL] = [], facts = AssemblyFacts(), done = 0, names: Set<String> = []
-        let total = parts.reduce(0) { $0 + $1.pages.count }, archive = zip ? ZipWriter() : nil
+        let total = parts.reduce(0) { $0 + $1.pages.count }, zipURL = job.output("\(source.name) pages", "zip")
+        // Straight to storage: every part holds its own copy of shared fonts and pictures, which adds up fast.
+        let archive = zip ? try ExportZip(zipURL) : nil
         for part in parts {
             try Task.checkCancellation()
             try autoreleasepool {
@@ -85,16 +86,15 @@ struct SplitRunner: ToolRunner {
                 if let archive {
                     var name = part.name.replacingOccurrences(of: "/", with: "-"), n = 2
                     while !names.insert(name.lowercased()).inserted { name = "\(part.name) \(n)"; n += 1 }
-                    archive.add("\(name).pdf", made.data, compress: false) // PDFs are already compressed
+                    do { try archive.add("\(name).pdf", made.data) } catch is ExportZip.Problem { throw ToolError("The ZIP is too large", "Turn off the ZIP, or split fewer pages at a time.") }
                 } else { urls.append(try job.save(made.data, part.name)) }
             }
             done += part.pages.count
             job.report(.page(done, of: total))
         }
         if let archive {
-            let packed: Data
-            do { packed = try archive.finish() } catch let e as FormatError { throw ToolError("The ZIP is too large", e.message) }
-            urls = [try job.save(packed, "\(source.name) pages", "zip")]
+            try archive.finish()
+            urls = [zipURL]
         }
         let message = zip ? "\(PageWords.files(parts.count)) in one ZIP." : "The PDF is now \(PageWords.files(parts.count))."
         return ToolResult(files: urls, message: message, notes: notes + facts.notes)

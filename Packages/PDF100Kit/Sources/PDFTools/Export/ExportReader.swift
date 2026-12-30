@@ -265,7 +265,7 @@ final class ExportReader {
             case "Tz": s.scale = num(0) / 100
             case "TL": s.leading = num(0)
             case "Ts": s.rise = num(0)
-            case "Tr": s.mode = Int(num(0))
+            case "Tr": s.mode = Int(exactly: num(0).rounded(.towardZero)) ?? 0
             case "Tf": if let name = o.first?.name { s.font = font(name) }; s.size = num(1)
             case "Td": line = PDFMatrix(1, 0, 0, 1, num(0), num(1)).then(line); tm = line
             case "TD": s.leading = -num(1); line = PDFMatrix(1, 0, 0, 1, num(0), num(1)).then(line); tm = line
@@ -426,9 +426,9 @@ final class ExportReader {
             // Inks whose recipe can't be read come out as shades of gray.
             return Self.color([1 - (v.max() ?? 1)])
         case "/Indexed":
-            guard a.count >= 4, let t = a[3].isStream ? a[3].streamData() : a[3].bytes, let i = v.first.map({ Int($0) }) else { return nil }
+            guard a.count >= 4, let t = a[3].isStream ? a[3].streamData() : a[3].bytes, let i = v.first.flatMap({ Int(exactly: $0.rounded(.towardZero)) }) else { return nil }
             let base = a[1], parts = base.name == "/DeviceGray" ? 1 : base.name == "/DeviceCMYK" ? 4 : base[1]["/N"]?.int ?? 3
-            guard i >= 0, (i + 1) * parts <= t.count else { return nil }
+            guard (1...32).contains(parts), i >= 0, i < t.count, (i + 1) * parts <= t.count else { return nil }
             return color((0..<parts).map { Double(t[t.startIndex + i * parts + $0]) / 255 }, space: base.isArray ? base : nil)
         default: return Self.color(v)
         }

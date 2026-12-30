@@ -60,19 +60,22 @@ struct FileListView: View {
     private func row(_ entry: Entry) -> some View {
         let facts = session.facts[entry.file.url]
         let index = entries.firstIndex(of: entry) ?? 0
+        let detail = facts.map { hasPDFs ? FileFacts.pages($0.pages ?? 0) : $0.detail }
         return HStack(spacing: 12) {
             Image(systemName: "line.3.horizontal").font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.inkSoft).accessibilityHidden(true)
             PageThumb(file: entry.file, width: 34, height: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.file.name).font(.rowTitle).foregroundStyle(Theme.ink).lineLimit(1).truncationMode(.middle)
-                Text(facts.map { hasPDFs ? FileFacts.pages($0.pages ?? 0) : $0.detail } ?? " ").font(.caption100).foregroundStyle(Theme.inkSoft)
+                Text(detail ?? " ").font(.caption100).foregroundStyle(Theme.inkSoft)
             }
             Spacer(minLength: 4)
             Button { remove(entry) } label: { Image(systemName: "xmark").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.inkSoft).frame(width: 44, height: 44).contentShape(.rect) }
                 .buttonStyle(.borderless).accessibilityLabel("Remove \(entry.file.name)")
         }
         .frame(minHeight: 68)
-        .accessibilityElement(children: .combine)
+        // Combined, the row would take over its only button, and a double tap would remove the file.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([entry.file.name, detail].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAction(named: "Move up") { shift(index, by: -1) }
         .accessibilityAction(named: "Move down") { shift(index, by: 1) }
         .accessibilityAction(named: "Remove") { remove(entry) }

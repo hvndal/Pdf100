@@ -42,6 +42,7 @@ struct PageGridView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.accessibilityLabel("Undo") }
             }
         }
+        .asksBeforeLeaving(grid.isChanged, text: "Your changes to the pages will be lost.")
     }
     /// "Delete 2 pages" reads better than the full name of the tool, so only its first word is used.
     private var verb: String { mode.usesSelection ? String(session.tool.action.split(separator: " ").first ?? "Save") : session.tool.action }

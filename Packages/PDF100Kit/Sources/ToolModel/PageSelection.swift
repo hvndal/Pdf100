@@ -4,7 +4,7 @@ import Foundation
 public enum PageSelection {
     public struct Problem: Error, Equatable { public let message: String }
 
-    /// An empty string means every page. Also accepts "odd", "even", "last" and reversed ranges such as "5-1".
+    /// Each page once, in the order typed. An empty string means every page. Also accepts "odd", "even", "last" and reversed ranges such as "5-1".
     public static func parse(_ text: String, pageCount: Int) throws -> [Int] {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !trimmed.isEmpty, trimmed != "all" else { return Array(0..<pageCount) }
@@ -30,7 +30,9 @@ public enum PageSelection {
             default: throw Problem(message: "“\(part)” isn't a page range.")
             }
         }
-        return out
+        // "1-3, 2" names page 2 twice, but nobody wants it scaled or stamped twice.
+        var seen: Set<Int> = []
+        return out.filter { seen.insert($0).inserted }
     }
 
     /// Turns zero-based pages into short text: [0, 1, 2, 7] becomes "1-3, 8".

@@ -52,7 +52,8 @@ final class PageAssembler {
         } else {
             page = shallow(out.copyForeign(original))
         }
-        if rotation % 360 != 0 { page["/Rotate"] = out.newInt((((PageGeometry(page: original).rotation + rotation) % 360) + 360) % 360) }
+        // The engine hands out its first copy again, with whatever turn that one got.
+        if !isFirst || rotation % 360 != 0 { page["/Rotate"] = out.newInt((((PageGeometry(page: original).rotation + rotation) % 360) + 360) % 360) }
         page["/Parent"] = nil
         var pairs: [(PDFObject, PDFObject, Int)] = []
         let old = original["/Annots"]?.array ?? []
@@ -167,6 +168,7 @@ final class PageAssembler {
 
     func finish(_ options: QPDFWriteOptions = QPDFWriteOptions()) throws -> Data {
         facts.signed = sources.contains(where: \.isSigned)
+        facts.unlocked = sources.contains(where: \.doc.isEncrypted)
         let root = out.root
         guard let pages = root["/Pages"] else { throw QPDFError(.other, "No page tree.") }
         pages["/Kids"] = out.newArray(added.map(\.page))
@@ -594,22 +596,25 @@ final class PageAssembler {
     func flatten(_ source: AssemblySource) throws {
         if source.doc.root["/AcroForm"]?["/Fields"]?.array?.isEmpty == false { facts.flattenedForm = true }
         _ = source.isSigned // read now, because flattening removes the form that says so
-        try PageFlattener.flatten(source.doc)
+        facts.missingLetters += try PageFlattener.flatten(source.doc)
     }
 }
 
 /// What couldn't come along, gathered over one or more new files.
 struct AssemblyFacts {
-    var signed = false, renamedFields = false, droppedXFA = false, leftOutAttachments = false, leftOutTags = false, flattenedForm = false
+    var signed = false, unlocked = false, renamedFields = false, droppedXFA = false, leftOutAttachments = false, leftOutTags = false, flattenedForm = false
     var deadLinks = 0
+    /// Letters in form fields that no font could show.
+    var missingLetters = ""
     mutating func add(_ o: AssemblyFacts) {
-        signed = signed || o.signed; renamedFields = renamedFields || o.renamedFields; droppedXFA = droppedXFA || o.droppedXFA
+        signed = signed || o.signed; unlocked = unlocked || o.unlocked; renamedFields = renamedFields || o.renamedFields; droppedXFA = droppedXFA || o.droppedXFA
         leftOutAttachments = leftOutAttachments || o.leftOutAttachments; leftOutTags = leftOutTags || o.leftOutTags
-        flattenedForm = flattenedForm || o.flattenedForm; deadLinks += o.deadLinks
+        flattenedForm = flattenedForm || o.flattenedForm; deadLinks += o.deadLinks; missingLetters += o.missingLetters
     }
     var notes: [String] {
         var n: [String] = []
         if signed { n.append(AssemblySource.signedNote) }
+        if unlocked { n.append(EditSupport.unlockedNote) }
         if deadLinks == 1 { n.append("1 link led to a page that isn't in its new file, so it was removed.") }
         if deadLinks > 1 { n.append("\(deadLinks) links led to pages that aren't in their new file, so they were removed.") }
         if renamedFields { n.append("Some form fields had the same name in two files. They were renamed so each keeps its own value.") }
@@ -617,13 +622,15 @@ struct AssemblyFacts {
         if leftOutAttachments { n.append("Files attached to the original aren't in the new files.") }
         if leftOutTags { n.append("Tags for screen readers don't fit this layout and were left out.") }
         if flattenedForm { n.append("Form fields became part of the page and can't be filled in any more.") }
+        if let letters = EditSupport.missingLetters(missingLetters) { n.append(letters) }
         return n
     }
 }
 
 enum PageFlattener {
     /// Draws visible annotations into the page. Hidden ones are removed first, because the engine would draw them.
-    static func flatten(_ doc: QPDFDocument) throws {
+    /// Returns letters in form fields that couldn't be drawn.
+    @discardableResult static func flatten(_ doc: QPDFDocument) throws -> String {
         for i in 0..<doc.pageCount {
             guard let list = doc.page(i)["/Annots"]?.array else { continue }
             let visible = list.filter { a in a.isDictionary && (a["/F"]?.int ?? 0) & (2 | 32) == 0 && a["/Subtype"]?.name != "/Popup" }
@@ -631,6 +638,7 @@ enum PageFlattener {
             for a in visible where a["/Subtype"]?.name == "/Link" { a["/AP"] = nil }
             if visible.count != list.count { doc.page(i)["/Annots"] = visible.isEmpty ? nil : doc.newArray(visible) }
         }
+        let missing = try EditSupport.drawFields(doc)
         try doc.flattenAnnotations()
         // Fields without a picture have nothing to show and no form to belong to any more.
         for i in 0..<doc.pageCount {
@@ -638,6 +646,7 @@ enum PageFlattener {
             let rest = list.filter { $0["/Subtype"]?.name != "/Widget" }
             if rest.count != list.count { doc.page(i)["/Annots"] = rest.isEmpty ? nil : doc.newArray(rest) }
         }
+        return missing
     }
 }
 

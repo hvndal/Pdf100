@@ -50,6 +50,7 @@ struct PartsView: View {
                 withAnimation(Motion.settle) { plan.remove(part.id) }
             }
         }
+        .asksBeforeLeaving(plan.ranges != PartsPlan(pageCount: plan.pageCount).ranges, text: "The parts you set will be lost.")
     }
     private func partRow(_ i: Int, _ part: PartsPlan.Part) -> some View {
         Button { Haptics.tap(); editing = part } label: {

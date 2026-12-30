@@ -52,6 +52,16 @@ struct EditorState: Equatable {
     mutating func put(_ m: PageMark) { if let i = marks.firstIndex(where: { $0.id == m.id }) { marks[i] = m } else { marks.append(m) } }
     mutating func remove(_ ids: Set<UUID>) { marks.removeAll { ids.contains($0.id) }; for id in ids { stamps[id] = nil } }
 
+    /// Something that was deleted, with all it takes to put it back.
+    struct Deleted: Equatable { let mark: PageMark; let stamp: StampDesign?; let index: Int }
+    func deleted(_ id: UUID) -> Deleted? { marks.firstIndex { $0.id == id }.map { Deleted(mark: marks[$0], stamp: stamps[id], index: $0) } }
+    /// Puts it back between the same neighbors, as far as those still exist. Does nothing if it is there already.
+    mutating func restore(_ d: Deleted) {
+        guard self[d.mark.id] == nil else { return }
+        marks.insert(d.mark, at: min(d.index, marks.count))
+        stamps[d.mark.id] = d.stamp
+    }
+
     /// Copies a mark to other pages. A page that already has the same mark in the same place is left alone.
     @discardableResult mutating func spread(_ id: UUID, to pages: [Int], size: (Int) -> CGSize) -> Int {
         guard let m = self[id] else { return 0 }

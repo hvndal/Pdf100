@@ -79,6 +79,18 @@ private typealias R = RichDocument.Run
         #expect(page.pageSize?.width == 612 && page.pageSize?.height == 459 && Sample.text(page).contains("Title & more") && Sample.text(page).contains("Two") && page.resources.count == 1)
     }
 
+    @Test func pptxCanBeWrittenPieceByPiece() throws {
+        let slides = (1...3).map { SlideContent(width: 100, height: 100 + Double($0), background: Sample.png(4 * $0, 4)) }
+        var parts: [(name: String, data: Data)] = [], asked: [Int] = []
+        try PptxWriter.write(slides, title: "Deck", picture: { asked.append($0); return slides[$0].background }, add: { parts.append(($0, $1)) })
+        let whole = try ZipReader(PptxWriter.write(slides, title: "Deck"))
+        #expect(asked == [0, 1, 2] && parts.map(\.name) == whole.paths && parts.first?.name == "[Content_Types].xml")
+        // The second picture isn't asked for before the first slide is handed over.
+        let media = parts.map(\.name).filter { $0.hasPrefix("ppt/media/") || $0.hasPrefix("ppt/slides/slide") }
+        #expect(media == (1...3).flatMap { ["ppt/media/image\($0).png", "ppt/slides/slide\($0).xml"] })
+        for p in parts where p.name != "docProps/core.xml" { #expect(try whole.data(p.name) == p.data, "\(p.name)") }
+    }
+
     @Test func csvIsQuotedAndHarmless() throws {
         let d = CSVWriter.write([["a,b", "=1+1", "-5", "@cmd", "say \"hi\"", "l1\nl2"], ["é", "+3.5%", "\t=1"]])
         #expect(d.prefix(3) == Data([0xEF, 0xBB, 0xBF]))

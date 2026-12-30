@@ -329,8 +329,8 @@ private let a4 = CGSize(width: 595, height: 842)
 }
 
 @Suite struct FormFlowTests {
-    private func field(_ id: String, _ x: Double, _ y: Double, page: Int = 0, _ kind: FormField.Kind = .text(multiline: false), value: String = "", readOnly: Bool = false) -> FormField {
-        FormField(id: id, label: id, page: page, rect: R(x: x, y: y, width: 100, height: 20), kind: kind, value: value, isReadOnly: readOnly)
+    private func field(_ id: String, _ x: Double, _ y: Double, page: Int = 0, _ kind: FormField.Kind = .text(multiline: false), value: String = "", readOnly: Bool = false, several: Bool = false) -> FormField {
+        FormField(id: id, label: id, page: page, rect: R(x: x, y: y, width: 100, height: 20), kind: kind, value: value, isReadOnly: readOnly, allowsSeveral: several)
     }
     @Test func walksLikeAReader() {
         let f = FormFlow([field("last", 50, 10, page: 1), field("right", 300, 98), field("left", 40, 101), field("top", 200, 20), field("sign", 0, 300, .signature), field("fixed", 0, 400, readOnly: true)])
@@ -352,6 +352,18 @@ private let a4 = CGSize(width: 595, height: 842)
         #expect(f.changes == ["agree": "On", "name": "Bo"]); f.toggle(box); f.set(name, "Ann"); #expect(f.changes.isEmpty)
         #expect(f.filledCount == 1 && f.fieldCount == 2); #expect(FormFlow([]).next(after: nil) == nil)
     }
+    @Test func listsCanTakeSeveralChoices() {
+        let options = ["Red", "Green", "Blue"], many = field("colors", 0, 0, .choice(options: options), value: "Blue\nRed", several: true), one = field("size", 0, 50, .choice(options: options), value: "Red")
+        var f = FormFlow([many, one])
+        #expect(f.chosen(many) == ["Blue", "Red"] && f.chosen(one) == ["Red"])
+        f.pick(many, "Green"); f.pick(one, "Green")
+        #expect(f.changes == ["colors": "Red\nGreen\nBlue", "size": "Green"], "The other choices stay on")
+        f.pick(many, "Red"); #expect(f.chosen(many) == ["Green", "Blue"])
+        f.pick(many, "Red"); f.pick(many, "Green"); f.pick(one, "Red")
+        #expect(f.changes.isEmpty, "The same choices as before are no change")
+        for o in ["Red", "Blue"] { f.pick(many, o) }
+        #expect(f.value(many).isEmpty && f.changes == ["colors": ""])
+    }
 }
 
 @Suite struct EditorStateTests {
@@ -364,6 +376,20 @@ private let a4 = CGSize(width: 595, height: 842)
         let again = s.spread(m.id, to: [1, 2]) { _ in a4 }
         #expect(again == 0)
         s.remove([m.id]); #expect(s.marks.count == 2 && s.stamps.count == 2 && s[m.id] == nil)
+    }
+    @Test func deletedThingsComeBackWhateverHappenedSince() throws {
+        func mark(_ x: Double) -> PageMark { PageMark(page: 0, rect: R(x: x, y: 10, width: 50, height: 20), kind: .check) }
+        let a = mark(0), b = mark(100), c = mark(200), stamp = StampDesign(text: "PAID", color: "#000000")
+        var history = UndoStack(EditorState())
+        history.change { $0.put(a); $0.put(b); $0.stamps[b.id] = stamp }
+        let gone = try #require(history.value.deleted(b.id))
+        history.change { $0.remove([b.id]) }
+        history.change { $0.put(c) }
+        history.change { $0.restore(gone) }
+        #expect(history.value.marks.map(\.id) == [a.id, b.id, c.id] && history.value.stamps[b.id] == stamp)
+        let again = history.change { $0.restore(gone) }
+        #expect(!again && history.value.deleted(UUID()) == nil)
+        history.undo(); #expect(history.value.marks.map(\.id) == [a.id, c.id])
     }
     @Test func theEraserCutsPenLines() {
         var s = EditorState()

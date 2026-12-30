@@ -16,6 +16,8 @@ extension AssemblySource {
         guard doc.pageCount > 0 else { throw ToolError.damaged }
         self.init(doc, name: file.name)
     }
+    /// What any changed copy of this file loses.
+    var notes: [String] { (isSigned ? [Self.signedNote] : []) + (doc.isEncrypted ? [EditSupport.unlockedNote] : []) }
 }
 
 extension ToolJob {

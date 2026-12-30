@@ -25,6 +25,12 @@
 // Defining QPDF_DISABLE_QTC will effectively compile out any QTC::TC calls in any code that
 // includes this file, but QTC will still be built into the library. That way, it is possible to
 // build and package qpdf with QPDF_DISABLE_QTC while still making QTC::TC available to end users.
+//
+// Changed for PDF100: always defined here. The calls only measure qpdf's own tests, and they write to
+// a shared map without a lock, which crashes when two documents are open on different threads.
+#ifndef QPDF_DISABLE_QTC
+# define QPDF_DISABLE_QTC
+#endif
 
 namespace QTC
 {

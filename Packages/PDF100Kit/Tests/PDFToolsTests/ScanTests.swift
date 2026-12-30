@@ -348,6 +348,19 @@ enum ScanFixture {
         #expect(ScanSplitRunner.parts([true, false, true, false], keep: false) == [[1], [3]])
     }
 
+    @Test func partsKeepWhatBelongsToTheirPages() async throws {
+        let text = try F.picture(), empty = try F.picture([])
+        let d = try QPDFDocument(url: F.scan([text, empty, text]).url)
+        d.setInfo("Title", "Two letters")
+        let field = d.makeIndirect(try d.parse("<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Ada) /Rect [20 20 90 40] >>"))
+        d.page(2)["/Annots"] = d.newArray([field])
+        d.root["/AcroForm"] = d.newDictionary(["/Fields": d.newArray([field])])
+        let out = try await F.run("split-blank", [F.save(d, name: "Letters")])
+        let second = try QPDFDocument(url: #require(out.files.last))
+        #expect(out.files.count == 2 && second.info("Title") == "Two letters")
+        #expect(second.root["/AcroForm"]?["/Fields"]?[0]["/V"]?.string == "Ada")
+    }
+
     // MARK: Names
 
     @Test func namesFilesAfterTheirContent() async throws {

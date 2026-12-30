@@ -24,7 +24,7 @@ final class OfficePackage {
         if let known = links[part] { return known }
         let folder = OfficePackage.folder(part), file = String(part.split(separator: "/").last ?? "")
         var out: [String: Link] = [:]
-        if let d = zip.optional((folder.isEmpty ? "" : folder + "/") + "_rels/\(file).rels"), let x = try? XNode.parse(d) {
+        if let x = optionalXML((folder.isEmpty ? "" : folder + "/") + "_rels/\(file).rels") {
             for r in x.all("Relationship") {
                 guard let id = r["Id"], let target = r["Target"] else { continue }
                 let external = r["TargetMode"]?.lowercased() == "external"
@@ -37,7 +37,10 @@ final class OfficePackage {
     }
     func target(of part: String, type: String) -> String? { links(of: part).values.first { $0.type == type && !$0.external }?.target }
     func xml(_ part: String) throws -> XNode { try XNode.parse(try zip.data(part)) }
-    func optionalXML(_ part: String?) -> XNode? { part.flatMap { zip.optional($0) }.flatMap { try? XNode.parse($0) } }
+    func optionalXML(_ part: String?) -> XNode? {
+        guard let part, let data = zip.optional(part) else { return nil }
+        do { return try XNode.parse(data) } catch { zip.leaveOut(part); return nil }
+    }
 
     static func folder(_ path: String) -> String { path.lastIndex(of: "/").map { String(path[..<$0]) } ?? "" }
     static func resolve(_ target: String, from folder: String) -> String {
@@ -76,14 +79,15 @@ struct RGBA: Equatable {
         guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
         self.init(r: Double(v >> 16 & 255) / 255, g: Double(v >> 8 & 255) / 255, b: Double(v & 255) / 255)
     }
+    /// Color math on a damaged file can end in something that isn't a number. That counts as nothing.
+    private static func byte(_ v: Double) -> Int { v > 0 ? Int((min(v, 1) * 255).rounded()) : 0 }
     var hex: String {
-        func h(_ v: Double) -> String { let s = String(Int((min(max(v, 0), 1) * 255).rounded()), radix: 16); return s.count == 1 ? "0" + s : s }
+        func h(_ v: Double) -> String { let s = String(RGBA.byte(v), radix: 16); return s.count == 1 ? "0" + s : s }
         return "#" + h(r) + h(g) + h(b)
     }
     var css: String {
         if a >= 0.999 { return hex }
-        func c(_ v: Double) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
-        return "rgba(\(c(r)),\(c(g)),\(c(b)),\(HTML.n(max(a, 0))))"
+        return "rgba(\(RGBA.byte(r)),\(RGBA.byte(g)),\(RGBA.byte(b)),\(HTML.n(max(a, 0))))"
     }
     var luminance: Double { 0.299 * r + 0.587 * g + 0.114 * b }
 

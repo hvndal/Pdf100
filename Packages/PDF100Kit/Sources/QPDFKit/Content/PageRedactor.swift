@@ -18,24 +18,28 @@ public final class PageRedactor {
     /// True if a glyph's ink lies in one of the boxes.
     public static func isHit(_ g: ContentGlyph, _ boxes: [ContentRect]) -> Bool {
         let near = g.box
-        guard boxes.contains(where: { $0.overlaps(near) }) else { return false }
+        guard near.area < 1e-3 || boxes.contains(where: { $0.overlaps(near) }) else { return false }
         let x0 = g.width > 0.02 ? g.width * 0.1 : -0.05, x1 = g.width > 0.02 ? g.width * 0.9 : 0.05
-        let quad = [(x0, 0.0), (x1, 0.0), (x1, 0.5), (x0, 0.5)].map { g.matrix.point(ContentPoint($0.0, $0.1)) }
+        let quad = [(x0, 0.0), (x1, 0.0), (x1, 0.62), (x0, 0.62)].map { g.matrix.point(ContentPoint($0.0, $0.1)) }
         let whole = ContentShapes.area(quad)
+        // Text of size zero can't be seen, but can still be copied.
+        if whole < 1e-4 { return boxes.contains { $0.contains(g.origin) } }
         return boxes.contains { ContentShapes.area(ContentShapes.clip(quad, to: $0)) > max(1e-9, whole * 0.02) }
     }
 
     /// Edits the content. Commit it afterwards if the result is `.edited`.
     public func run(decoder: ImageRedaction.Decoder) throws -> Outcome {
         guard !boxes.isEmpty else { return .edited }
-        if !content.problems.isDisjoint(with: ["syntax", "nesting", "size"]) { return .needsPicture }
-        // Masks and patterns can carry words that this doesn't look into.
-        if content.masks.contains(where: { ($0["/Resources"]?["/Font"]?.keys.count ?? 0) > 0 }) { return .needsPicture }
+        if !content.problems.isDisjoint(with: ["syntax", "nesting", "size", "drawing"]) { return .needsPicture }
+        if content.masks.contains(where: isShown) { return .needsPicture }
 
         var hits = Set<Int>()
         for (i, g) in content.glyphs.enumerated() {
             if !g.font.isReliable, boxes.contains(where: { $0.inset(-40).overlaps(g.box) }) { return .needsPicture }
-            if PageRedactor.isHit(g, boxes) { hits.insert(i) }
+            guard PageRedactor.isHit(g, boxes) else { continue }
+            // Patterns can hold words and pictures that this can't cut. And a very wide "letter" is a word cut from a scan, which would stay in the font.
+            if content.shows[g.show].pattern != nil || (g.font.isType3 && g.width > 2 * (g.font.ascent - g.font.descent)) { return .needsPicture }
+            hits.insert(i)
         }
         glyphCount = hits.count
         removedText = PageRedactor.pieces(content, hits)
@@ -55,6 +59,7 @@ public final class PageRedactor {
                 return ContentShapes.area(ContentShapes.clip([(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)].map { image.matrix.point(ContentPoint($0.0, $0.1)) }, to: box)) > 0
             }
             guard !touching.isEmpty else { continue }
+            if image.isPatterned { return .needsPicture }
             imageCount += 1
             content.stripText(from: image.marked)
             let scope = content.scopes[image.scope]
@@ -68,22 +73,36 @@ public final class PageRedactor {
             let reach = path.isStroked ? path.lineWidth / 2 : 0
             let touching = boxes.filter { $0.overlaps(path.box.inset(-max(reach, 0.01))) }
             guard !touching.isEmpty else { continue }
-            if let p = path.pattern, path.isFilled || path.isStroked, (p["/Resources"]?["/Font"]?.keys.count ?? 0) + (p["/Resources"]?["/XObject"]?.keys.count ?? 0) > 0 { return .needsPicture }
-            cut(path, touching)
+            if path.pattern != nil { return .needsPicture }
+            if cut(path, touching) { content.stripText(from: path.marked) }
         }
         return .edited
     }
 
-    private func cut(_ path: ContentPath, _ boxes: [ContentRect]) {
+    /// True if a transparency mask draws something in a box, or can't be read. A shape stands out through its mask even if the content itself is only a colored area.
+    private func isShown(_ mask: ContentMask) -> Bool {
+        guard mask.form["/Resources"] != nil, let inside = try? PageContent(document: content.document, form: mask.form, matrix: mask.matrix) else { return true }
+        if !inside.problems.isEmpty || !inside.masks.isEmpty { return true }
+        func touches(_ r: ContentRect) -> Bool { boxes.contains { $0.overlaps(r) } }
+        return inside.glyphs.contains { touches($0.box) } || inside.images.contains { touches($0.box) }
+            || inside.paths.contains { p in
+                let r = p.box.inset(-max(p.isStroked ? p.lineWidth / 2 : 0, 0.01))
+                // A plain area behind the whole box says nothing.
+                return touches(r) && !(p.isRectangle && !p.isStroked && p.pattern == nil && boxes.allSatisfy { !$0.overlaps(r) || r.contains($0) })
+            }
+    }
+
+    /// Returns true if anything of the path was in the boxes.
+    private func cut(_ path: ContentPath, _ boxes: [ContentRect]) -> Bool {
         let parts = ContentShapes.subpaths(path.elements)
         let closing = path.isFilled || path.clip != 0
         // A clip in the shape of a plain box says nothing, and changing it could hide the rest of the page.
-        if !path.isFilled, !path.isStroked, path.isRectangle { return }
-        guard parts.contains(where: { s in boxes.contains { ContentShapes.touches(s, $0, closing: closing) } }) else { return }
+        if !path.isFilled, !path.isStroked, path.isRectangle { return false }
+        guard parts.contains(where: { s in boxes.contains { ContentShapes.touches(s, $0, closing: closing) } }) else { return false }
         let scope = content.scopes[path.scope]
         pathCount += 1
         for i in path.ops where ["m", "l", "c", "v", "y", "h", "re", "W", "W*"].contains(scope.operators[i].name) { scope.edits[i] = "" }
-        guard let back = path.ctm.reversed else { scope.edits[path.ops.upperBound] = "n"; return }
+        guard let back = path.ctm.reversed else { scope.edits[path.ops.upperBound] = "n"; return true }
 
         func text(_ p: ContentPoint) -> String { let q = back.point(p); return PDFNumber.text(q.x) + " " + PDFNumber.text(q.y) }
         func original(_ s: ContentShapes.Subpath) -> String {
@@ -127,6 +146,7 @@ public final class PageRedactor {
             return lines.isEmpty ? "" : lines.joined(separator: " ") + " S"
         }
         scope.edits[path.ops.upperBound] = out.isEmpty ? "n" : out.joined(separator: "\n")
+        return true
     }
 
     /// The removed letters as readable pieces.

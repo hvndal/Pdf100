@@ -123,7 +123,7 @@ struct FillFormView: View {
         case .radio where flow?.option(f) != nil:
             ZStack { Circle().strokeBorder(Color.black.opacity(0.6), lineWidth: 1); Circle().fill(Color.black).padding(height * 0.25).opacity(v == flow?.option(f) ? 1 : 0) }.padding(1)
         case .text(multiline: true): Text(v).font(.system(size: max(5, 11 * scale))).foregroundStyle(Color.black).padding(2)
-        default: Text(v).font(.system(size: max(5, min(height * 0.62, 26)))).lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(Color.black).padding(.horizontal, 3)
+        default: Text(v.replacingOccurrences(of: "\n", with: ", ")).font(.system(size: max(5, min(height * 0.62, 26)))).lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(Color.black).padding(.horizontal, 3)
         }
     }
     private func name(_ f: FormField) -> String {
@@ -140,7 +140,7 @@ struct FillFormView: View {
         case .checkbox: return FormFlow.isOn(v) ? "Checked" : "Not checked"
         case .signature: return "Signature box"
         case .radio where flow?.option(f) != nil: return v == flow?.option(f) ? "Selected" : "Not selected"
-        default: return v.isEmpty || v == "Off" ? "Empty" : v
+        default: return v.isEmpty || v == "Off" ? "Empty" : v.replacingOccurrences(of: "\n", with: ", ")
         }
     }
 
@@ -190,7 +190,7 @@ struct FillFormView: View {
         case let .radio(options), let .choice(options):
             if options.count > 6 { longList(f, options, flow) } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) { ForEach(options, id: \.self) { o in ShellChip(title: o, isOn: flow.value(f) == o) { set(f, o) } } }
+                    HStack(spacing: 8) { ForEach(options, id: \.self) { o in ShellChip(title: o, isOn: flow.chosen(f).contains(o)) { pick(f, o) } } }
                 }
                 .frame(minHeight: 52)
             }
@@ -202,9 +202,9 @@ struct FillFormView: View {
 
     /// Countries, years and other lists that are too long for a row of chips.
     private func longList(_ f: FormField, _ options: [String], _ flow: FormFlow) -> some View {
-        let now = flow.value(f)
+        let chosen = flow.chosen(f), now = chosen.joined(separator: ", ")
         return Menu {
-            ForEach(options, id: \.self) { o in Button { set(f, o) } label: { if o == now { Label(o, systemImage: "checkmark") } else { Text(o) } } }
+            ForEach(options, id: \.self) { o in Button { pick(f, o) } label: { if chosen.contains(o) { Label(o, systemImage: "checkmark") } else { Text(o) } } }
         } label: {
             HStack {
                 Text(now.isEmpty ? "Choose" : now).foregroundStyle(now.isEmpty ? Theme.inkSoft : Theme.ink).lineLimit(1)
@@ -237,7 +237,7 @@ struct FillFormView: View {
     }
     /// Keeps what was typed so far.
     private func store() { if let current, isWords(current) { flow?.set(current, text) } }
-    private func set(_ f: FormField, _ v: String) { flow?.set(f, v); Haptics.tick() }
+    private func pick(_ f: FormField, _ option: String) { flow?.pick(f, option); Haptics.tick() }
     private func save() {
         store()
         let new = changes

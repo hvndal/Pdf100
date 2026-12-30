@@ -4,13 +4,19 @@ public enum PptxWriter {
     /// One slide per item: the picture fills the background and each box is an ordinary, editable text box.
     /// A presentation has one slide size, so slides of another size are scaled to fit and centered.
     public static func write(_ slides: [SlideContent], title: String) throws -> Data {
+        let zip = ZipWriter()
+        try write(slides, title: title, picture: { slides[$0].background }, add: { zip.add($0, $1) })
+        return try zip.finish()
+    }
+
+    /// The same for presentations that are too large to hold: `picture` makes the background of one slide when its turn comes, and `add` takes each finished part of the file.
+    public static func write(_ slides: [SlideContent], title: String, picture: (Int) throws -> Data?, add: (String, Data) throws -> Void) throws {
         guard let first = slides.first, first.width > 0, first.height > 0, first.width.isFinite, first.height.isFinite else { throw FormatError(.unsupported, "There are no slides to save.") }
         // PowerPoint takes slides from 1 to 56 inches.
         let grow = max(1, 72 / min(first.width, first.height)), shrink = min(1, 4032 / (max(first.width, first.height) * grow))
         let width = first.width * grow * shrink, height = first.height * grow * shrink
         let cx = emu(width), cy = emu(height)
-        let zip = ZipWriter()
-        func part(_ path: String, _ s: String) { zip.add(path, Data((OOXML.header + s).utf8)) }
+        func part(_ path: String, _ s: String) throws { try add(path, Data((OOXML.header + s).utf8)) }
         let ns = "xmlns:a=\"\(OOXML.a)\" xmlns:r=\"\(OOXML.r)\" xmlns:p=\"\(OOXML.p)\""
         let tree = "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>"
 
@@ -20,22 +26,22 @@ public enum PptxWriter {
         type("ppt/slideLayouts/slideLayout1.xml", "presentationml.slideLayout"); type("ppt/theme/theme1.xml", "theme"); type("docProps/app.xml", "extended-properties")
         for i in slides.indices { type("ppt/slides/slide\(i + 1).xml", "presentationml.slide") }
         types += "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>"
-        part("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\(types)</Types>")
-        part("_rels/.rels", OOXML.packageLinks("ppt/presentation.xml"))
-        part("docProps/core.xml", OOXML.core(title: title, author: "", language: ""))
-        part("docProps/app.xml", OOXML.app)
+        try part("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\(types)</Types>")
+        try part("_rels/.rels", OOXML.packageLinks("ppt/presentation.xml"))
+        try part("docProps/core.xml", OOXML.core(title: title, author: "", language: ""))
+        try part("docProps/app.xml", OOXML.app)
 
         let ids = slides.indices.map { "<p:sldId id=\"\(256 + $0)\" r:id=\"rId\($0 + 10)\"/>" }.joined()
-        part("ppt/presentation.xml", "<p:presentation \(ns) saveSubsetFonts=\"1\"><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst>\(ids)</p:sldIdLst><p:sldSz cx=\"\(cx)\" cy=\"\(cy)\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/></p:presentation>")
-        part("ppt/_rels/presentation.xml.rels", OOXML.links(OOXML.link("rId1", "slideMaster", "slideMasters/slideMaster1.xml") + OOXML.link("rId2", "theme", "theme/theme1.xml") + slides.indices.map { OOXML.link("rId\($0 + 10)", "slide", "slides/slide\($0 + 1).xml") }.joined()))
+        try part("ppt/presentation.xml", "<p:presentation \(ns) saveSubsetFonts=\"1\"><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst>\(ids)</p:sldIdLst><p:sldSz cx=\"\(cx)\" cy=\"\(cy)\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/></p:presentation>")
+        try part("ppt/_rels/presentation.xml.rels", OOXML.links(OOXML.link("rId1", "slideMaster", "slideMasters/slideMaster1.xml") + OOXML.link("rId2", "theme", "theme/theme1.xml") + slides.indices.map { OOXML.link("rId\($0 + 10)", "slide", "slides/slide\($0 + 1).xml") }.joined()))
         let white = "<p:bg><p:bgPr><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>"
         let level = { (n: Int) in "<a:lvl\(n)pPr marL=\"0\" algn=\"l\" rtl=\"0\"><a:buNone/><a:defRPr sz=\"1800\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl\(n)pPr>" }
         let levels = (1...9).map(level).joined()
-        part("ppt/slideMasters/slideMaster1.xml", "<p:sldMaster \(ns)><p:cSld>\(white)<p:spTree>\(tree)</p:spTree></p:cSld><p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/><p:sldLayoutIdLst><p:sldLayoutId id=\"2147483649\" r:id=\"rId1\"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle>\(levels)</p:titleStyle><p:bodyStyle>\(levels)</p:bodyStyle><p:otherStyle>\(levels)</p:otherStyle></p:txStyles></p:sldMaster>")
-        part("ppt/slideMasters/_rels/slideMaster1.xml.rels", OOXML.links(OOXML.link("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml") + OOXML.link("rId2", "theme", "../theme/theme1.xml")))
-        part("ppt/slideLayouts/slideLayout1.xml", "<p:sldLayout \(ns) type=\"blank\" preserve=\"1\"><p:cSld name=\"Blank\"><p:spTree>\(tree)</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>")
-        part("ppt/slideLayouts/_rels/slideLayout1.xml.rels", OOXML.links(OOXML.link("rId1", "slideMaster", "../slideMasters/slideMaster1.xml")))
-        part("ppt/theme/theme1.xml", theme)
+        try part("ppt/slideMasters/slideMaster1.xml", "<p:sldMaster \(ns)><p:cSld>\(white)<p:spTree>\(tree)</p:spTree></p:cSld><p:clrMap bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent1\" accent2=\"accent2\" accent3=\"accent3\" accent4=\"accent4\" accent5=\"accent5\" accent6=\"accent6\" hlink=\"hlink\" folHlink=\"folHlink\"/><p:sldLayoutIdLst><p:sldLayoutId id=\"2147483649\" r:id=\"rId1\"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle>\(levels)</p:titleStyle><p:bodyStyle>\(levels)</p:bodyStyle><p:otherStyle>\(levels)</p:otherStyle></p:txStyles></p:sldMaster>")
+        try part("ppt/slideMasters/_rels/slideMaster1.xml.rels", OOXML.links(OOXML.link("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml") + OOXML.link("rId2", "theme", "../theme/theme1.xml")))
+        try part("ppt/slideLayouts/slideLayout1.xml", "<p:sldLayout \(ns) type=\"blank\" preserve=\"1\"><p:cSld name=\"Blank\"><p:spTree>\(tree)</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>")
+        try part("ppt/slideLayouts/_rels/slideLayout1.xml.rels", OOXML.links(OOXML.link("rId1", "slideMaster", "../slideMasters/slideMaster1.xml")))
+        try part("ppt/theme/theme1.xml", theme)
 
         for (i, s) in slides.enumerated() {
             let k = s.width > 0 && s.height > 0 ? min(width / s.width, height / s.height) : 1
@@ -43,8 +49,8 @@ public enum PptxWriter {
             let fills = dx < 0.5 && dy < 0.5
             var rels = OOXML.link("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml")
             var background = "", shapes = "", id = 2
-            if let data = s.background, let type = Picture.type(data), type == "png" || type == "jpg" {
-                zip.add("ppt/media/image\(i + 1).\(type)", data)
+            if let data = try picture(i), let type = Picture.type(data), type == "png" || type == "jpg" {
+                try add("ppt/media/image\(i + 1).\(type)", data)
                 rels += OOXML.link("rId2", "image", "../media/image\(i + 1).\(type)")
                 if fills {
                     background = "<p:bg><p:bgPr><a:blipFill dpi=\"0\" rotWithShape=\"1\"><a:blip r:embed=\"rId2\"/><a:srcRect/><a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg>"
@@ -68,10 +74,9 @@ public enum PptxWriter {
                 id += 1
             }
             for (n, l) in links.enumerated() { rels += OOXML.link("rIdL\(n + 1)", "hyperlink", l, external: true) }
-            part("ppt/slides/slide\(i + 1).xml", "<p:sld \(ns)><p:cSld>\(background)<p:spTree>\(tree)\(shapes)</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>")
-            part("ppt/slides/_rels/slide\(i + 1).xml.rels", OOXML.links(rels))
+            try part("ppt/slides/slide\(i + 1).xml", "<p:sld \(ns)><p:cSld>\(background)<p:spTree>\(tree)\(shapes)</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>")
+            try part("ppt/slides/_rels/slide\(i + 1).xml.rels", OOXML.links(rels))
         }
-        return try zip.finish()
     }
 
     private static func emu(_ points: Double) -> Int { Int((min(max(points, -100_000), 100_000) * 12700).rounded()) }

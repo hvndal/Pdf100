@@ -12,7 +12,7 @@ final class Redactor {
     private(set) var boxes: [Int: [ContentRect]] = [:]
     /// Pages that had to become pictures.
     private(set) var pictures: Set<Int> = []
-    private var removed: [String] = []
+    private var removed: [String] = [], searched: [String] = []
     private(set) var counts = DocumentRedaction.Counts()
 
     init(_ document: QPDFDocument) { self.document = document }
@@ -25,7 +25,7 @@ final class Redactor {
         let areas = areas.filter { $0.area > 0 }
         guard !areas.isEmpty else { return }
         boxes[index, default: []] += areas
-        removed += quotes
+        forget(quotes)
         let content = try PageContent(document: document, page: index)
         let work = PageRedactor(content, boxes: areas)
         if try work.run(decoder: { try Self.clearPicture($0, $1, in: self.document) }) == .edited {
@@ -41,13 +41,14 @@ final class Redactor {
             removed += hits
             try turnIntoPicture(index)
         }
-        let c = DocumentRedaction.annotations(document, page: index, boxes: areas)
+        let (c, words) = DocumentRedaction.annotations(document, page: index, boxes: areas)
+        removed += words
         counts.annotations += c.annotations; counts.fields += c.fields; counts.links += c.links
         cover(areas, page: index)
     }
 
     /// Notes text that has to go wherever the file repeats it: in comments, links, form values, chapter titles and file details.
-    func forget(_ texts: [String]) { removed += texts }
+    func forget(_ texts: [String]) { removed += texts; searched += texts }
 
     private func cover(_ areas: [ContentRect], page index: Int) {
         let shapes = areas.map { "\(PDFNumber.text($0.left)) \(PDFNumber.text($0.bottom)) \(PDFNumber.text($0.width)) \(PDFNumber.text($0.height)) re" }
@@ -156,9 +157,10 @@ final class Redactor {
     /// Cleans everything outside the pages that repeats the removed text, writes the file, and checks it. Never returns a file that fails.
     func finish(report: ((Int, Int) -> Void)? = nil) throws -> Data {
         let pages = Set(boxes.keys)
-        let c = DocumentRedaction.document(document, pages: pages, removed: RemovedText(removed))
+        let c = DocumentRedaction.document(document, pages: pages, removed: RemovedText(removed, exact: searched))
         counts.annotations += c.annotations; counts.fields += c.fields; counts.links += c.links
         counts.bookmarks += c.bookmarks; counts.properties += c.properties; counts.descriptions += c.descriptions
+        try DocumentRedaction.separatePages(document)
         try document.check()
         var data = try document.write()
         var failed = try problems(data, pages: pages.sorted(), report: report)
@@ -168,6 +170,7 @@ final class Redactor {
                 try turnIntoPicture(p)
                 cover(boxes[p] ?? [], page: p)
             }
+            try DocumentRedaction.separatePages(document)
             data = try document.write()
             failed = try problems(data, pages: failed.sorted(), report: nil)
             if let p = failed.min() { throw Self.unsafe(p) }
@@ -243,7 +246,7 @@ final class Redactor {
         let extra = [(counts.annotations, "note", "notes"), (counts.fields, "form field", "form fields"), (counts.links, "link", "links"), (counts.bookmarks, "chapter title", "chapter titles"), (counts.properties, "file detail", "file details")]
             .filter { $0.0 > 0 }.map { EditSupport.count($0.0, $0.1, $0.2) }
         if !extra.isEmpty { out.append("Also cleared because they were under a box or repeated the removed text: \(extra.joined(separator: ", ")).") }
-        if document.root["/Names"]?["/EmbeddedFiles"] != nil { out.append("This file has other files attached to it. Those weren't changed, so check them before you share it.") }
+        if DocumentRedaction.hasAttachments(document) { out.append("This file has other files attached to it. Those weren't changed, so check them before you share it.") }
         return out
     }
 }

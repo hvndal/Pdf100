@@ -105,6 +105,24 @@ import ToolModel
         #expect(!PDFForm(out).fields.contains { $0.value.contains("0199") } && out.page(0)["/Annots"] == nil)
         #expect(try Fixture.texts(result.files[0])[0].contains("Page 1"))
     }
+    @Test func tellsAboutFilesHangingOnNotes() async throws {
+        let doc = try PDFSource.structure(try Fixture.pdf(texts: ["Account of Maria Lopez here"]))
+        doc.page(0)["/Annots"] = doc.newArray([doc.makeIndirect(try doc.parse("<< /Type /Annot /Subtype /FileAttachment /Rect [10 10 20 20] /FS << /F (list.txt) >> >>"))])
+        let file = try save(doc)
+        let result = try await Fixture.run("redact", [file], payload: .marks([PageMark(page: 0, rect: try box(file, "Maria Lopez"), kind: .redact)]))
+        #expect(result.notes.contains { $0.contains("attached") })
+    }
+    @Test func otherPagesDontKeepTheOriginalPicture() async throws {
+        let canvas = try PDFCanvas(), picture = try #require(EditSupport.picture(try ImageCodec.encode(Fixture.image(), as: .jpg)))
+        canvas.page(CGSize(width: 400, height: 500)) { c in c.draw(picture, in: CGRect(x: 0, y: 200, width: 400, height: 300)) }
+        canvas.page(CGSize(width: 400, height: 500)) { c in c.fill(CGRect(x: 0, y: 0, width: 9, height: 9)) }
+        let doc = try QPDFDocument(data: canvas.finish()), drawn = try #require(try PageContent(document: doc, page: 0).images.first?.object?.streamData(.raw))
+        doc.page(1)["/Resources"] = doc.page(0).inherited("/Resources")
+        let result = try await Fixture.run("redact", [try save(doc)], payload: .marks([PageMark(page: 0, rect: PageMark.Rect(x: 120, y: 50, width: 60, height: 80), kind: .redact)]))
+        let out = try QPDFDocument(url: result.files[0])
+        #expect(out.page(1)["/Resources"]?["/XObject"]?.keys.isEmpty ?? true)
+        #expect(try PageContent(document: out, page: 0).images.allSatisfy { $0.object?.streamData(.raw) != drawn })
+    }
     @Test func needsAtLeastOneBox() async throws {
         await #expect(throws: ToolError.self) { try await Fixture.run("redact", [try Fixture.pdf()]) }
     }
@@ -121,6 +139,13 @@ import ToolModel
         #expect(try isGone("jane@example.com", url) && QPDFDocument(url: url).info("Author") == nil)
         let rows = try #require(r.report.first).rows
         #expect(rows.first { $0.label == "Card and account numbers" }?.value == "1" && rows.first { $0.label == "Phone numbers" }?.value == "1" && rows.first { $0.label == "Chosen words" }?.value == "1")
+    }
+    @Test func findsDetailsThatNoPageShows() async throws {
+        let doc = try PDFSource.structure(try Fixture.pdf(texts: ["Nothing private here"]))
+        doc.root["/Metadata"] = doc.newStream(Data("<x:xmpmeta><rdf:RDF><rdf:Description><dc:creator><rdf:Seq><rdf:li>jane@example.com</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>".utf8))
+        let r = try await Fixture.run("auto-redact", [try save(doc)])
+        let out = try QPDFDocument(url: try #require(r.files.first))
+        #expect(out.root["/Metadata"] == nil && r.message.contains("1 "))
     }
     @Test func saysSoWhenNothingIsFound() async throws {
         let r = try await Fixture.run("auto-redact", [try Fixture.pdf(texts: ["Nothing private here"])])

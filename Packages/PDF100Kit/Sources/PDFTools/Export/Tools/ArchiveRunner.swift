@@ -37,7 +37,7 @@ struct ArchiveRunner: ToolRunner {
         let url = job.output("\(file.name) \(name)", "pdf")
         try archive.write().write(to: url)
         job.report(ToolProgress(1, "Page \(count) of \(count)"))
-        return ToolResult(files: [url], message: message(standard, count), notes: notes(report, standard))
+        return ToolResult(files: [url], message: message(standard, count), notes: notes(report, standard) + (document.isEncrypted ? [EditSupport.unlockedNote] : []))
     }
 
     private func message(_ standard: ExportArchive.Standard, _ pages: Int) -> String {
@@ -58,6 +58,7 @@ struct ArchiveRunner: ToolRunner {
         var out: [String] = []
         if !r.redrawn.isEmpty { out.append("\(ExportWords.list(r.redrawn)) used fonts that aren't in the file, so \(r.redrawn.count == 1 ? "it is" : "they are") now a picture with searchable text behind it.") }
         if r.flattened { out.append("Notes and form fields are now part of the page.") }
+        if let letters = EditSupport.missingLetters(r.missingLetters) { out.append(letters) }
         if r.lostLinks { out.append("Links were removed, because PDF/X doesn't allow them.") }
         if r.removedScripts || r.removedActions { out.append("Scripts and automatic actions were removed.") }
         if r.removedAttachments { out.append("Attached files were removed.") }

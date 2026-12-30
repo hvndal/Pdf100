@@ -1,6 +1,13 @@
 import FormatKit
 import Foundation
 
+/// A folder that is deleted when nothing uses it any more.
+private final class TemporaryFolder {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("comic-" + UUID().uuidString, isDirectory: true)
+    init() throws { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+    deinit { try? FileManager.default.removeItem(at: url) }
+}
+
 /// Finds the pages of a comic book archive and what the book says about itself.
 struct ComicPages {
     /// In reading order. Data is loaded one page at a time.
@@ -21,12 +28,15 @@ struct ComicPages {
             names = zip.paths
             load = { try zip.data($0) }
         } else if head.starts(with: Data("Rar!".utf8)) {
-            let entries = try RarReader.entries(url)
+            // A RAR can only be read from start to end, so its pages wait on disk. All of them at once are too much for memory.
+            let folder = try TemporaryFolder(), entries = try RarReader.extract(url, to: folder.url)
             names = entries.map(\.path)
-            let files = Dictionary(entries.map { ($0.path, $0.data) }, uniquingKeysWith: { a, _ in a })
+            let files = Dictionary(entries.map { ($0.path, $0.file) }, uniquingKeysWith: { a, _ in a })
             load = { path in
-                guard let data = files[path] else { throw FormatError(.damaged, "A page is missing.") }
-                return data
+                try withExtendedLifetime(folder) {
+                    guard let file = files[path] else { throw FormatError(.damaged, "A page is missing.") }
+                    return try Data(contentsOf: file)
+                }
             }
         } else if head.starts(with: [0x37, 0x7A, 0xBC, 0xAF]) {
             throw FormatError(.unsupported, "It's a 7z archive. Save it as CBZ or CBR first.")

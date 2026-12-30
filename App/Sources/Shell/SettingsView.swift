@@ -24,6 +24,9 @@ struct SettingsView: View {
         .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
         .alert("Restore purchase", isPresented: Binding(get: { note != nil }, set: { if !$0 { note = nil } }), presenting: note) { _ in Button("OK") {} } message: { Text($0) }
     }
+    /// The address of your published privacy policy, such as "https://example.com/privacy". App Review wants the link inside the app too.
+    /// The row shows up as soon as this is filled in.
+    private static let policy = ""
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
 
     private var paper: some View {
@@ -73,7 +76,9 @@ struct SettingsView: View {
         isRestoring = true
         Task {
             defer { isRestoring = false }
-            do { note = try await app.store.restore() ? "Your purchase is back. Ads are removed." : "No earlier purchase was found on this Apple Account." } catch {
+            do { note = try await app.store.restore() ? "Your purchase is back. Ads are removed." : "No earlier purchase was found on this Apple Account." } catch is CancellationError {
+                // They changed their mind, so there's nothing to report.
+            } catch {
                 note = "The App Store couldn't be reached. Check your connection and try again."
             }
         }
@@ -85,6 +90,13 @@ struct SettingsView: View {
                 Row(icon: "shield", title: "Your files stay on this iPhone", detail: "No uploads and no account", highlighted: true) { SettingsChevron() }
             }
             .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("privacy")
+            if let policy = URL(string: Self.policy) {
+                RowDivider()
+                Link(destination: policy) {
+                    Row(icon: "doc.plaintext", title: "Privacy policy", detail: "Opens in your browser", highlighted: true) { SettingsChevron() }
+                }
+                .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("privacy-policy")
+            }
         }
     }
     private var more: some View {

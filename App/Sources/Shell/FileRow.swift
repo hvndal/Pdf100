@@ -12,8 +12,12 @@ import ToolModel
         do {
             let undo = try withAnimation(Motion.settle) { try app.library.delete(item) }
             Haptics.thud()
-            app.say("\(item.name) was deleted", undo: undo)
+            app.say("\(item.name) was deleted") { self.bringBack(item.name, in: app, undo) }
         } catch { app.say("That file couldn't be deleted") }
+    }
+    private func bringBack(_ name: String, in app: AppModel, _ undo: @escaping @MainActor () -> Bool) {
+        guard !undo() else { return }
+        app.say("\(name) couldn't be brought back. Tap Undo to try again") { self.bringBack(name, in: app, undo) }
     }
 }
 

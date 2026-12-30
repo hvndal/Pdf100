@@ -36,7 +36,12 @@ import StoreKit
         @unknown default: return false
         }
     }
-    func restore() async throws -> Bool { try await AppStore.sync(); await check(); return isUnlocked }
+    /// Returns true if an earlier purchase was found. Throws `CancellationError` if the person closed Apple's sign-in box.
+    func restore() async throws -> Bool {
+        do { try await AppStore.sync() } catch StoreKitError.userCancelled { throw CancellationError() }
+        await check()
+        return isUnlocked
+    }
     private func check() async {
         var owned = false
         for await result in Transaction.currentEntitlements { if case let .verified(t) = result, t.productID == Self.productID, t.revocationDate == nil { owned = true } }

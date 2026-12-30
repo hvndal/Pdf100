@@ -112,6 +112,8 @@ struct UnlockSheet: View {
             defer { isRestoring = false }
             do {
                 if try await app.store.restore() { Haptics.success() } else { show("No earlier purchase was found on this Apple Account.", problem: false) }
+            } catch is CancellationError {
+                // They changed their mind, so there's nothing to report.
             } catch { show("The App Store couldn't be reached. Check your connection and try again.", problem: true) }
         }
     }

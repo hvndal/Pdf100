@@ -74,6 +74,8 @@ extension AppModel {
     }
     /// The screens open on the current tab.
     var path: [Route] { switch tab { case .home: homePath; case .tools: toolsPath; case .files: filesPath } }
+    /// True if opening files on Home would close a tool: one on this tab, or one left open on Home. It may hold a result that isn't saved.
+    var hasOpenTool: Bool { (path + homePath).contains { if case .tool = $0 { true } else { false } } }
 }
 
 extension Library {

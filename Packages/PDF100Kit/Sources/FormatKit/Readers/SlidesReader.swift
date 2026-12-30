@@ -12,10 +12,10 @@ public enum SlidesReader {
         return try Slides(package, part: part, presentation: x).page(name: name)
     }
 
-    static func document(_ slides: [String], width: Double, height: Double, title: String, resources: [String: Data], font: String) -> HTMLBundle {
+    static func document(_ slides: [String], width: Double, height: Double, title: String, resources: [String: Data], font: String, notes: [String] = []) -> HTMLBundle {
         let css = "body{font-family:\(HTML.font(font));font-size:18pt;line-height:1.2}\n.s{position:relative;overflow:hidden;box-sizing:border-box;width:\(HTML.pt(width));height:\(HTML.pt(height));break-after:page;page-break-after:always;break-inside:avoid;background:#fff}\n.s:last-child{break-after:auto;page-break-after:auto}\np,h1,h2,h3,h4,h5,h6{margin:0;font-size:inherit;font-weight:inherit;white-space:pre-wrap;overflow-wrap:break-word}\ntable{border-collapse:collapse}\nsup,sub{line-height:0;font-size:inherit}\na{color:inherit}\n"
         let body = slides.map { "<div class=\"s\">\($0)</div>" }.joined(separator: "\n")
-        return HTMLBundle(html: HTML.document(title: title, css: css, body: body), resources: resources, title: title, pageSize: (width, height))
+        return HTMLBundle(html: HTML.document(title: title, css: css, body: body), resources: resources, title: title, pageSize: (width, height), notes: notes)
     }
 }
 
@@ -42,11 +42,13 @@ private final class Slides {
 
     func page(name: String) throws -> HTMLBundle {
         let links = package.links(of: part)
-        let all = (presentation.first("sldIdLst")?.all("sldId") ?? []).compactMap { $0["r:id"].flatMap { links[$0]?.target } }
+        let all = (presentation.first("sldIdLst")?.all("sldId") ?? []).map { $0["r:id"].flatMap { links[$0]?.target } ?? "" }
         guard !all.isEmpty else { throw FormatError(.unsupported, "The presentation has no slides.") }
         let first = presentation.int("firstSlideNum") ?? 1
         let slides = all.enumerated().compactMap { i, path in package.optionalXML(path).map { (number: first + i, path: path, x: $0) } }
         guard !slides.isEmpty else { throw FormatError.damaged(name) }
+        let read = Set(slides.map(\.number)), lost = all.indices.map { first + $0 }.filter { !read.contains($0) }
+        let told = lost.isEmpty ? [] : [lost.count == 1 ? "Slide \(lost[0]) couldn't be read and is missing." : "\(lost.count) slides couldn't be read and are missing: \(lost.prefix(20).map(String.init).joined(separator: ", "))\(lost.count > 20 ? " and more" : "")."]
         let shown = slides.filter { !["0", "false"].contains($0.x["show"]) }
         var font = ""
         let html = (shown.isEmpty ? slides : shown).map { s -> String in
@@ -55,7 +57,7 @@ private final class Slides {
             return r.html
         }
         let title = package.coreTitle.isEmpty || package.coreTitle == "PowerPoint Presentation" ? (name as NSString).deletingPathExtension : package.coreTitle
-        return SlidesReader.document(html, width: width, height: height, title: title, resources: store.files.files, font: font.isEmpty ? "Calibri" : font)
+        return SlidesReader.document(html, width: width, height: height, title: title, resources: store.files.files, font: font.isEmpty ? "Calibri" : font, notes: told + package.zip.damageNotes(except: Set(all)))
     }
 
     private func slide(_ x: XNode, _ path: String, number: Int) -> (html: String, font: String) {

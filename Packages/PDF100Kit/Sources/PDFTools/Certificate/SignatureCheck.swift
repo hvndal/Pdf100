@@ -125,15 +125,18 @@ struct SignatureCheck {
         let rest = data.dropFirst(s.end)
         guard rest.contains(where: { ![0, 9, 10, 12, 13, 32].contains($0) }) else { return nil }
         guard let old = try? QPDFDocument(data: Data(data.prefix(s.end)), password: password) else { return .extended("Something was added to the file after it was signed, and this app can't tell what.") }
-        if old.pageCount != document.pageCount { return .extended("Pages were added or removed after it was signed.") }
-        var changed: [Int] = []
-        for i in 0..<document.pageCount where old.fingerprint(ofPage: i) != document.fingerprint(ofPage: i) { changed.append(i + 1) }
-        if !changed.isEmpty {
-            let list = changed.prefix(8).map(String.init).joined(separator: ", ") + (changed.count > 8 ? " and more" : "")
-            return .extended("\(changed.count == 1 ? "Page \(list) looks" : "Pages \(list) look") different now, because something was added after it was signed.")
+        switch VisibleChange.between(old, document) {
+        case .pageCount: return .extended("Pages were added or removed after it was signed.")
+        case let .pages(changed):
+            let list = changed.prefix(8).map { String($0 + 1) }.joined(separator: ", ") + (changed.count > 8 ? " and more" : "")
+            return .extended("\(changed.count == 1 ? "Page \(list) is" : "Pages \(list) are") different now, because something was added after it was signed.")
+        case .layers: return .extended("Layers were changed after it was signed, so the pages can show other things now.")
+        case let .signature(page): return .extended("Another signature was added on page \(page + 1) after it was signed. Check that its box doesn't cover anything.")
+        case .values: return .extended("Form fields were filled in after it was signed. The pages themselves didn't change.")
+        case let .fieldLooks(page): return .extended("A form field on page \(page + 1) looks different now, because something was added after it was signed.")
+        case .scripts: return .extended("What happens when the file is opened was changed after it was signed. The pages look the same.")
+        case nil: break
         }
-        func values(_ d: QPDFDocument) -> [String: String] { Dictionary(PDFForm(d).fields.filter { $0.kind != .signature }.map { ($0.name, $0.value) }, uniquingKeysWith: { a, _ in a }) }
-        if values(old) != values(document) { return .extended("Form fields were filled in after it was signed. The pages themselves didn't change.") }
         // Another signature on top is how several people sign one file.
         return later > 0 ? nil : .extended("Something was added after it was signed. The pages look the same.")
     }

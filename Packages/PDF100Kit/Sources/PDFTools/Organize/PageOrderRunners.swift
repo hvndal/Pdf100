@@ -1,17 +1,32 @@
 import Foundation
 import QPDFKit
 import ToolModel
+#if os(iOS)
+import os
+#endif
 
 /// Joins files, with a bookmark for each.
 struct MergeRunner: ToolRunner {
     static let tools: [ToolID] = ["merge"]
-    /// Every input stays in memory until the result is written.
-    static let sizeLimit = 1_500_000_000
+    /// Every input stays in memory until the result is written, and the result is there twice while it is handed over. That takes three times the size of the files, and a little more.
+    static var sizeLimit: Int {
+        let most = 1_500_000_000
+        #if os(iOS)
+        // What the system still allows this app. Simulators answer 0.
+        let free = os_proc_available_memory()
+        return free > 0 ? min(most, free / 4) : most
+        #else
+        return most
+        #endif
+    }
+    static func checkSize(_ job: ToolJob, _ advice: String) throws {
+        let bytes = job.files.reduce(0) { $0 + (((try? FileManager.default.attributesOfItem(atPath: $1.url.path))?[.size] as? NSNumber)?.intValue ?? 0) }
+        guard bytes < sizeLimit else { throw ToolError("These files are too big to join at once", advice, fix: "compress") }
+    }
 
     func run(_ job: ToolJob) async throws -> ToolResult {
         guard job.files.count > 1 else { throw ToolError("Add another PDF", "Merging needs at least two files.") }
-        let bytes = job.files.reduce(0) { $0 + (((try? FileManager.default.attributesOfItem(atPath: $1.url.path))?[.size] as? NSNumber)?.intValue ?? 0) }
-        guard bytes < Self.sizeLimit else { throw ToolError("These files are too big to join at once", "Merge a few at a time, or compress them first.", fix: "compress") }
+        try Self.checkSize(job, "Merge a few at a time, or compress them first.")
         let sources = try job.files.map { file in
             do { return try AssemblySource(file) } catch let e as ToolError { throw ToolError("\(file.name): \(e.title)", e.message, fix: e.fix) }
         }
@@ -36,6 +51,7 @@ struct InterleaveRunner: ToolRunner {
 
     func run(_ job: ToolJob) async throws -> ToolResult {
         guard job.files.count == 2 else { throw ToolError("Pick two PDFs", "One with the fronts, one with the backs.") }
+        try MergeRunner.checkSize(job, "Compress them first.")
         let a = try AssemblySource(job.files[0]), b = try AssemblySource(job.files[1])
         let backs = job.options.bool("reverseSecond") ? Array((0..<b.pageCount).reversed()) : Array(0..<b.pageCount)
         let builder = PageAssembler(keepsAttachments: true), total = a.pageCount + b.pageCount
@@ -106,7 +122,7 @@ struct PageOrderRunner: ToolRunner {
         }
         let url = try job.save(source.doc.write(), "\(file.name) rotated")
         return ToolResult(files: [url], message: turned == slots.count && turned > 1 ? "Turned all \(turned) pages." : "Turned \(PageWords.pages(turned)).",
-                          notes: source.isSigned ? [AssemblySource.signedNote] : [])
+                          notes: source.notes)
     }
 
     private func reverse(_ job: ToolJob) throws -> ToolResult {

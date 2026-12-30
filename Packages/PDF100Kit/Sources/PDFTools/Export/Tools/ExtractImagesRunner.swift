@@ -24,28 +24,35 @@ struct ExtractImagesRunner: ToolRunner {
                 let reader = ExportReader(source.document, options: .init(keepStreams: true))
                 var seen: Set<Int> = []
                 var broken: [Int] = []
-                var number = 0, left = 0
-                for index in 0..<total {
-                    try Task.checkCancellation()
-                    try autoreleasepool {
-                        let page = try reader.read(index)
-                        for picture in page.pictures {
-                            try Task.checkCancellation()
-                            // The same picture on many pages, such as a logo, is saved once.
-                            if let id = picture.object?.objectID, id != 0, !seen.insert(id).inserted { continue }
-                            let size = ExportImages.size(picture)
-                            if job.options.bool("skipSmall"), min(size.width, size.height) < Self.small { left += 1; continue }
-                            guard let made = try pictureFile(picture, page, source.document) else { broken.append(index); continue }
-                            number += 1
-                            let name = "\(file.name) image \(number)"
-                            if let zip { try zip.add("\(job.files.count > 1 ? "\(n + 1) " : "")\(name).\(made.ext)", made.data); zipped += 1 } else {
-                                let url = job.output(name, made.ext)
-                                try made.data.write(to: url)
-                                batch.add(url)
+                var number = 0, left = 0, at = 0
+                do {
+                    for index in 0..<total {
+                        try Task.checkCancellation()
+                        at = index + 1
+                        try autoreleasepool {
+                            let page = try reader.read(index)
+                            for picture in page.pictures {
+                                try Task.checkCancellation()
+                                // The same picture on many pages, such as a logo, is saved once.
+                                if let id = picture.object?.objectID, id != 0, !seen.insert(id).inserted { continue }
+                                let size = ExportImages.size(picture)
+                                if job.options.bool("skipSmall"), min(size.width, size.height) < Self.small { left += 1; continue }
+                                guard let made = try pictureFile(picture, page, source.document) else { broken.append(index); continue }
+                                number += 1
+                                let name = "\(file.name) image \(number)"
+                                if let zip { try zip.add("\(job.files.count > 1 ? "\(n + 1) " : "")\(name).\(made.ext)", made.data); zipped += 1 } else {
+                                    let url = job.output(name, made.ext)
+                                    try made.data.write(to: url)
+                                    batch.add(url)
+                                }
                             }
                         }
+                        batch.report(index + 1, of: total)
                     }
-                    batch.report(index + 1, of: total)
+                } catch {
+                    // The pictures of the pages before are saved already, so they count.
+                    guard number > 0, !(error is CancellationError), !Task.isCancelled, (error as NSError).domain != NSCocoaErrorDomain else { throw error }
+                    batch.note("Page \(at) couldn't be read, so pictures from there on may be missing.", file)
                 }
                 if !broken.isEmpty { batch.note("Some pictures on \(ExportWords.list(Array(Set(broken)), capital: false)) are damaged and were left out.", file) }
                 if number == 0 {

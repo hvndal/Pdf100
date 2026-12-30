@@ -162,6 +162,17 @@ enum Placeable: Equatable {
         change { $0.remove([id]) }
         Haptics.thud()
     }
+    /// Brings one deleted thing back as a step of its own, whatever was done since.
+    func restore(_ d: EditorState.Deleted) {
+        commitTyping()
+        if change({ $0.restore(d) }) { Haptics.tap() }
+    }
+    /// Takes several things away as one step.
+    func take(_ ids: Set<UUID>) {
+        commitTyping()
+        if let s = selected, ids.contains(s) { selected = nil }
+        if change({ $0.remove(ids) }) { Haptics.tap() }
+    }
     func duplicate(_ id: UUID) {
         guard let m = state[id] else { return }
         let far = Double(size(m.page).width) * 0.03

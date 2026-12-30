@@ -9,6 +9,13 @@ enum Sample {
         for (path, data) in files.sorted(by: { $0.key < $1.key }) { w.add(path, data) }
         return try w.finish()
     }
+    /// The same ZIP with one part that can't be unpacked any more.
+    static func damage(_ zip: Data, _ path: String) -> Data {
+        var out = zip
+        // The name stands before the content and again in the list at the end.
+        if let name = zip.range(of: Data(path.utf8)) { out[name.upperBound] ^= 0xFF; out[name.upperBound + 1] ^= 0xFF }
+        return out
+    }
     /// A PNG in one color.
     static func png(_ width: Int, _ height: Int, _ color: [UInt8] = [200, 30, 30]) -> Data {
         func chunk(_ type: String, _ d: Data) -> Data {

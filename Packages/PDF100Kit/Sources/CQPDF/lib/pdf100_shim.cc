@@ -38,17 +38,10 @@ extern "C" {
 
 const char* pdf100_last_error(void) { return last_error.c_str(); }
 
-int pdf100_generate_appearances(qpdf_data q)
-{
-    return guarded([&] { QPDFAcroFormDocumentHelper(*q->qpdf).generateAppearancesIfNeeded(); });
-}
-
 int pdf100_flatten_annotations(qpdf_data q, int required_flags, int forbidden_flags)
 {
-    return guarded([&] {
-        QPDFAcroFormDocumentHelper(*q->qpdf).generateAppearancesIfNeeded();
-        QPDFPageDocumentHelper(*q->qpdf).flattenAnnotations(required_flags, forbidden_flags);
-    });
+    // qpdf could draw missing field pictures here, but only one line of Western letters. PDFForm does that better, before this is called.
+    return guarded([&] { QPDFPageDocumentHelper(*q->qpdf).flattenAnnotations(required_flags, forbidden_flags); });
 }
 
 int pdf100_copy_page(qpdf_data to, qpdf_data from, int from_index, int at)

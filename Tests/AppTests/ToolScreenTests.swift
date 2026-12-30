@@ -269,6 +269,13 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         let web = try tool("from-html")
         #expect(FormLogic.problem(web, ToolFormState(web), fileCount: 0, pageCount: nil) != nil)
         #expect(FormLogic.problem(web, ToolFormState(web), fileCount: 1, pageCount: nil) == nil)
+        let find = try tool("auto-redact")
+        var f = ToolFormState(find)
+        for id in ["emails", "phones", "cards", "ids", "dates"] { f.values[id] = .bool(false) }
+        // Only quiet problems are shown under the button, so this one must be, or the button is grey for no visible reason.
+        #expect(FormLogic.problem(find, f, fileCount: 1, pageCount: 1) == .init(text: "Choose what to look for.", isQuiet: true))
+        f.values["words"] = .strings(["Smith"])
+        #expect(FormLogic.problem(find, f, fileCount: 1, pageCount: 1) == nil)
         let head = try tool("header-footer")
         #expect(FormLogic.problem(head, ToolFormState(head), fileCount: 1, pageCount: 1) != nil)
     }
@@ -334,6 +341,17 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
     #expect(NextTools.after("encrypt", count: 1, kinds: [.pdf]).isEmpty && NextTools.after("to-word", count: 1, kinds: [.word]).isEmpty)
     #expect(NextTools.isMascotMoment(1) && NextTools.isMascotMoment(10) && !NextTools.isMascotMoment(2))
 }
+@Test func errorsOfferOnlyAFixThatWorks() {
+    let pdf = InputFile(url: URL(fileURLWithPath: "/a.pdf")), word = InputFile(url: URL(fileURLWithPath: "/a.docx")), other = InputFile(url: URL(fileURLWithPath: "/a.xyz"))
+    func fix(_ error: ToolError, _ tool: ToolID, _ files: [InputFile]) -> ToolID? { NextTools.withUsefulFix(error, after: tool, files: files).fix }
+    #expect(fix(.damaged, "rotate", [pdf]) == "repair")
+    #expect(fix(.damaged, "repair", [pdf]) == nil)
+    #expect(fix(.damaged, "from-word", [word]) == nil && fix(.damaged, "merge", [pdf, other]) == nil && fix(.damaged, "from-html", []) == nil)
+    // Editing chapters takes one file at a time.
+    let chapters = ToolError("This PDF has no chapters", "Add some first.", fix: "bookmarks")
+    #expect(fix(chapters, "split-bookmarks", [pdf]) == "bookmarks" && fix(chapters, "split-bookmarks", [pdf, pdf]) == nil)
+    #expect(NextTools.withUsefulFix(.damaged, after: "repair", files: [pdf]).message == ToolError.damaged.message)
+}
 @Test func cleansFileNames() {
     #expect(FileNameText.clean("  Lease / 2026 ") == "Lease - 2026"); #expect(FileNameText.clean("...") == nil); #expect(FileNameText.clean(".hidden") == "hidden"); #expect(FileNameText.clean("") == nil)
 }
@@ -383,7 +401,10 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         await session.add([a])
         #expect(session.files.count == 3 && session.buttonTitle == "Merge 3 files")
         let one = ToolSession(tool: try tool("extract"), files: [a, b])
-        #expect(one.files == [a])
+        #expect(one.files == [a] && one.takeLimitNote() != nil && one.takeLimitNote() == nil)
+        #expect(session.takeLimitNote() == nil)
+        await session.add(Array(repeating: b, count: session.tool.input.max))
+        #expect(session.files.count == session.tool.input.max && session.takeLimitNote()?.hasPrefix("3 files were left out") == true)
     }
     @Test func opensALockedFileOnlyWithItsPassword() async throws {
         let file = try Made.pdf(["Secret"], password: "right", in: folder)

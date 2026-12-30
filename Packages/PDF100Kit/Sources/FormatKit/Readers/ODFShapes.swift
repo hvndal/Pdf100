@@ -157,7 +157,7 @@ enum ODFOutline {
         /// Part of an ellipse, from and to angles in degrees, clockwise on the page.
         func arc(_ cx: Double, _ cy: Double, _ rx: Double, _ ry: Double, _ from: Double, _ sweep: Double, connect: Bool) {
             guard rx.isFinite, ry.isFinite, sweep.isFinite, from.isFinite else { return }
-            let n = min(max(1, Int((abs(sweep) / 90).rounded(.up))), 8), step = min(max(sweep, -720), 720) / Double(n) * .pi / 180, k = 4 / 3 * tan(step / 4)
+            let n = Int(min(max((abs(sweep) / 90).rounded(.up), 1), 8)), step = min(max(sweep, -720), 720) / Double(n) * .pi / 180, k = 4 / 3 * tan(step / 4)
             var a = from * .pi / 180
             out += (connect ? "L" : "M") + s(p(cx + rx * cos(a), cy + ry * sin(a)))
             for _ in 0..<n {

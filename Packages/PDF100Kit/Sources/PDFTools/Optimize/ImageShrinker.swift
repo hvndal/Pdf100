@@ -107,7 +107,7 @@ struct DocumentShrinker {
     }
 
     private func shrink(_ o: PDFObject, dpi: Double, _ level: ShrinkLevel, _ masks: inout Set<Int>) -> Bool {
-        guard let width = o["/Width"]?.int, let height = o["/Height"]?.int, width * height >= 64 * 64,
+        guard let width = o["/Width"]?.int, let height = o["/Height"]?.int, Self.isSane(width, height), width * height >= 64 * 64,
               o["/ImageMask"]?.bool != true, o["/BitsPerComponent"]?.int ?? 8 == 8,
               o["/Mask"]?.isArray != true, o["/SMask"]?["/Matte"] == nil, o["/SMaskInData"]?.int ?? 0 == 0, isPlain(o["/Decode"]) else { return false }
         let size = (o.streamData(.raw)?.count) ?? 0
@@ -130,6 +130,8 @@ struct DocumentShrinker {
         return true
     }
 
+    /// A damaged file can claim any size. Multiplying those numbers would crash.
+    private static func isSane(_ width: Int, _ height: Int) -> Bool { width > 0 && height > 0 && width < 100_000 && height < 100_000 }
     private func isPlain(_ decode: PDFObject?) -> Bool {
         guard let v = decode?.numbers else { return true }
         return v.enumerated().allSatisfy { $0.element == Double($0.offset % 2) }
@@ -197,7 +199,7 @@ struct DocumentShrinker {
 
     /// See-through areas are resized along with their picture, without loss in their values.
     private func shrinkMask(_ mask: PDFObject, _ scale: Double) {
-        guard let width = mask["/Width"]?.int, let height = mask["/Height"]?.int, mask["/BitsPerComponent"]?.int == 8, isPlain(mask["/Decode"]),
+        guard let width = mask["/Width"]?.int, let height = mask["/Height"]?.int, Self.isSane(width, height), mask["/BitsPerComponent"]?.int == 8, isPlain(mask["/Decode"]),
               let data = mask.streamData(), data.count >= width * height, let provider = CGDataProvider(data: data as CFData),
               let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
                                   provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return }

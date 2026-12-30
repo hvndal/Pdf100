@@ -33,9 +33,9 @@ struct CharacterMap {
             case "endcodespacerange":
                 for i in stride(from: 0, to: o.count - 1, by: 2) { if let a = int(o[i]), let b = int(o[i + 1]) { spaces.append(Space(length: a.length, low: a.value, high: b.value)) } }
             case "endcidchar":
-                for i in stride(from: 0, to: o.count - 1, by: 2) { if let a = int(o[i]), let c = o[i + 1].number { ranges.append(Range(length: a.length, low: a.value, high: a.value, target: Int(c))) } }
+                for i in stride(from: 0, to: o.count - 1, by: 2) { if let a = int(o[i]), let c = o[i + 1].number?.whole { ranges.append(Range(length: a.length, low: a.value, high: a.value, target: c)) } }
             case "endcidrange":
-                for i in stride(from: 0, to: o.count - 2, by: 3) { if let a = int(o[i]), let b = int(o[i + 1]), let c = o[i + 2].number { ranges.append(Range(length: a.length, low: a.value, high: b.value, target: Int(c))) } }
+                for i in stride(from: 0, to: o.count - 2, by: 3) { if let a = int(o[i]), let b = int(o[i + 1]), let c = o[i + 2].number?.whole { ranges.append(Range(length: a.length, low: a.value, high: b.value, target: c)) } }
             case "endbfchar":
                 for i in stride(from: 0, to: o.count - 1, by: 2) { if let a = int(o[i]), let s = string(o[i + 1]) { text[a.value] = s } }
             case "endbfrange":

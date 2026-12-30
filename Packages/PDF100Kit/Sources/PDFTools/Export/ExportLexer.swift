@@ -219,7 +219,7 @@ struct ExportLexer {
             let bits = mask ? 1 : value("BitsPerComponent", "BPC")?.number ?? 8
             let space = value("ColorSpace", "CS")?.name ?? ""
             let parts: Double? = mask ? 1 : ["G": 1, "DeviceGray": 1, "RGB": 3, "DeviceRGB": 3, "CMYK": 4, "DeviceCMYK": 4][space]
-            if let parts, w > 0, h > 0, w * h * parts * bits < 1e9 {
+            if let parts, w >= 1, h >= 1, bits >= 1, w * h * parts * bits < 1e9 {
                 let length = Int((w * parts * bits / 8).rounded(.up)) * Int(h)
                 if from + length < b.count {
                     var j = from + length

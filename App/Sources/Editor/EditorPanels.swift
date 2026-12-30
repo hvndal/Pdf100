@@ -41,8 +41,10 @@ struct SelectionBar: View {
         .transition(.opacity)
     }
     private func remove() {
+        guard let gone = model.state.deleted(mark.id) else { return }
         model.delete(mark.id)
-        app.say("Deleted", undo: { model.undo() })
+        // The message stays for a few seconds, and more can be changed meanwhile.
+        app.say("Deleted", undo: { model.restore(gone) })
     }
     private func chip(_ title: String, _ icon: String, id: String, action: @escaping () -> Void) -> some View {
         ShellChip(title: title, icon: icon, action: action).accessibilityIdentifier(id)

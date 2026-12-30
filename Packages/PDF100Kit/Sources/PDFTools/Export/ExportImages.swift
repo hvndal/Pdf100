@@ -62,7 +62,7 @@ enum ExportImages {
     static func size(_ p: ExportPicture) -> (width: Int, height: Int) {
         if let o = p.object { return (o["/Width"]?.int ?? 0, o["/Height"]?.int ?? 0) }
         let d = p.inline?.operands.first
-        func n(_ long: String, _ short: String) -> Int { Int((d?[long]?.number ?? d?[short]?.number ?? 0).rounded()) }
+        func n(_ long: String, _ short: String) -> Int { Int(exactly: (d?[long]?.number ?? d?[short]?.number ?? 0).rounded()) ?? 0 }
         return (n("Width", "W"), n("Height", "H"))
     }
 
@@ -126,8 +126,8 @@ enum ExportImages {
 
 /// Gets a document ready for reading and drawing: notes and form fields become part of the page.
 enum ExportPrepare {
-    /// Returns whether the pages changed.
-    @discardableResult static func flatten(_ document: QPDFDocument) throws -> Bool {
+    /// Returns whether the pages changed, and letters in form fields that couldn't be drawn.
+    @discardableResult static func flatten(_ document: QPDFDocument) throws -> (changed: Bool, missingLetters: String) {
         var any = false
         for n in 0..<document.pageCount {
             guard let list = document.page(n)["/Annots"], list.isArray else { continue }
@@ -138,9 +138,9 @@ enum ExportPrepare {
                 if a["/Subtype"]?.name != "/Link" { any = true; if a["/AP"] == nil { ExportAppearance.add(to: a, in: document) } }
             }
         }
-        guard any else { return false }
-        if document.root["/AcroForm"]?["/NeedAppearances"]?.bool == true { try document.generateAppearances() }
+        guard any else { return (false, "") }
+        let missing = try EditSupport.drawFields(document)
         try document.flattenAnnotations()
-        return true
+        return (true, missing)
     }
 }

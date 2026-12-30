@@ -4,6 +4,22 @@ import PDFTools
 import ToolModel
 import UIKit
 
+/// Extra time from iOS when the app goes to the background. Each job has its own,
+/// so a cancelled job that is still winding down can't end the time of the next one.
+@MainActor private final class BackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+    func begin() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "PDF job") { [weak self] in
+            // Out of time. iOS pauses the app, and the job goes on when it is opened again.
+            self?.end()
+        }
+    }
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id); id = .invalid
+    }
+}
+
 /// Runs one job at a time for a screen and reports how it is going.
 @MainActor @Observable final class ToolRun {
     /// What came out of a finished job.
@@ -26,7 +42,6 @@ import UIKit
     /// For "Show details" on the error screen.
     private(set) var details = ""
     @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private var background = UIBackgroundTaskIdentifier.invalid
     /// How many jobs keep the screen awake.
     private static var awake = 0
 
@@ -45,7 +60,9 @@ import UIKit
     func reset() { cancel(); phase = .ready }
 
     private func run(_ tool: Tool, _ files: [InputFile], _ options: OptionValues, _ payload: ToolPayload, _ pages: Int) async {
-        beginWork(); defer { endWork() }
+        let background = BackgroundTime()
+        beginWork(); background.begin()
+        defer { endWork(); background.end() }
         let folder = JobFolder(), started = Date()
         // Only the newest report matters, so a tool that reports thousands of steps can't slow the screen down.
         let (reports, sender) = AsyncStream.makeStream(of: ToolProgress.self, bufferingPolicy: .bufferingNewest(1))
@@ -72,7 +89,7 @@ import UIKit
             if !Task.isCancelled { phase = .ready }
         } catch {
             guard !Task.isCancelled else { return }
-            let e = error as? ToolError ?? ToolError("That didn't work", "Try again. If it keeps happening, try repairing the file first.", fix: "repair")
+            let e = error as? ToolError ?? ToolError("That didn't work", "There may not be enough free space. Free some up and try again.")
             details = Self.describe(tool, files, step: step, error: e)
             phase = .failed(e)
         }
@@ -80,19 +97,10 @@ import UIKit
 
     private func beginWork() {
         Self.awake += 1; UIApplication.shared.isIdleTimerDisabled = true
-        background = UIApplication.shared.beginBackgroundTask(withName: "PDF job") { [weak self] in
-            // Out of time in the background. iOS pauses the app, and the job goes on when it is opened again.
-            self?.endBackground()
-        }
     }
     private func endWork() {
         Self.awake = max(0, Self.awake - 1)
         if Self.awake == 0 { UIApplication.shared.isIdleTimerDisabled = false }
-        endBackground()
-    }
-    private func endBackground() {
-        guard background != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(background); background = .invalid
     }
     static func size(_ urls: [URL]) -> Int { urls.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) } }
     private static func describe(_ tool: Tool, _ files: [InputFile], step: String, error: ToolError) -> String {

@@ -77,7 +77,7 @@ final class ODFPage {
         if columns > 1 { html = "<div style=\"column-count:\(columns);column-gap:\(HTML.pt(gap))\">\(html)</div>" }
         html += noteList()
         let language = styles.look("paragraph", nil, "text-properties")["fo:language"].flatMap { $0 == "none" || $0 == "zxx" ? nil : $0 } ?? ""
-        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title)
+        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title, notes: package?.zip.damageNotes() ?? [])
     }
     private var sheet: String {
         "body{\(base.text)}\nh1,h2,h3,h4,h5,h6{font:inherit;margin:0;break-after:avoid;page-break-after:avoid}\np,.p{margin:0;white-space:pre-wrap;tab-size:36pt;orphans:2;widows:2}\n.p{position:relative}\ntable{border-collapse:collapse;border-spacing:0}\ntd{padding:0;vertical-align:top;overflow-wrap:break-word}\na{color:\(styles.look("text", "Internet_20_link", "text-properties")["fo:color"].flatMap { RGBA(hex: $0)?.hex } ?? "#0563c1")}\nsup,sub{line-height:0;font-size:65%}\nimg{vertical-align:bottom}\n"
@@ -806,7 +806,7 @@ final class ODFPage {
             return out
         }
         let font = styles.fontFamily(styles.look("graphic", nil, "text-properties")) ?? "Liberation Sans"
-        return SlidesReader.document(slides, width: width, height: height, title: title, resources: drawing.store.files.files, font: font)
+        return SlidesReader.document(slides, width: width, height: height, title: title, resources: drawing.store.files.files, font: font, notes: package?.zip.damageNotes() ?? [])
     }
 
     // MARK: Spreadsheets
@@ -824,7 +824,7 @@ final class ODFPage {
         }
         guard !html.isEmpty else { throw FormatError(.unsupported, "The spreadsheet is empty.") }
         let css = "body{\(base.text);line-height:1.2}\nh2{font:bold 13pt/1.3 -apple-system,Helvetica,Arial,sans-serif;color:#1b1a1c;margin:0 0 8pt;break-after:avoid;page-break-after:avoid}\nh2.b{break-before:page;page-break-before:always}\ntable{border-collapse:collapse;table-layout:fixed;border-spacing:0}\ntd{position:relative;padding:1pt 2pt;vertical-align:bottom;white-space:pre;overflow-wrap:anywhere;box-sizing:border-box}\ntable.g td{border:.5pt solid #d9d9dd}\np{margin:0}\na{color:#0563c1}\nsup,sub{line-height:0;font-size:65%}\n" + rules
-        return HTMLBundle(html: HTML.document(title: title, css: css, body: html), resources: drawing.store.files.files, title: title)
+        return HTMLBundle(html: HTML.document(title: title, css: css, body: html), resources: drawing.store.files.files, title: title, notes: package?.zip.damageNotes() ?? [])
     }
 
     /// Formats that depend on the value of a cell.

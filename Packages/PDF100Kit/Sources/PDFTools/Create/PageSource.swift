@@ -294,12 +294,20 @@ enum PageSource {
         String(String.UnicodeScalarView(s.unicodeScalars.filter { $0.value >= 32 || $0 == "\n" || $0 == "\t" }))
     }
 
-    /// The size a drawing asks for, in pixels, or nil if it isn't an SVG.
+    /// The size a drawing asks for, in pixels, or nil if it isn't an SVG. Larger ones keep their shape and shrink to `drawingLimit`, because
+    /// maps and plans use any numbers they like and a page can't be drawn at every size.
     static func drawingSize(_ svg: String) -> (width: Double, height: Double)? {
+        guard let asked = askedSize(svg) else { return nil }
+        guard asked.width > 0, asked.height > 0, asked.width.isFinite, asked.height.isFinite else { return (794, 1123) }
+        let scale = min(1, drawingLimit / max(asked.width, asked.height))
+        return scale < 1 ? (max(1, asked.width * scale), max(1, asked.height * scale)) : asked
+    }
+    static let drawingLimit = 14_400.0
+    private static func askedSize(_ svg: String) -> (width: Double, height: Double)? {
         guard let tag = first(#"(<(?:[A-Za-z]+:)?svg\b[^>]*>)"#, in: svg) else { return nil }
         func attribute(_ name: String) -> String? { first("\\s\(name)\\s*=\\s*[\"']\\s*([^\"']*)[\"']", in: tag) }
         func length(_ text: String?) -> Double? {
-            guard let text, let number = first(#"^([0-9.]+(?:[eE][-+]?[0-9]+)?)"#, in: text).flatMap(Double.init), number > 0 else { return nil }
+            guard let text, let number = first(#"^([0-9.]+(?:[eE][-+]?[0-9]+)?)"#, in: text).flatMap(Double.init), number > 0, number.isFinite else { return nil }
             let unit = text.trimmingCharacters(in: .whitespaces).drop { $0.isNumber || ".eE+-".contains($0) }.lowercased()
             switch unit {
             case "", "px": return number

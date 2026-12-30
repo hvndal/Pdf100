@@ -287,9 +287,9 @@ public struct ContentLexer {
     /// Size of an unfiltered inline image, if it can be worked out.
     static func rawLength(_ d: [String: ContentValue]) -> Int? {
         if let f = d["/F"] ?? d["/Filter"], f != .null, f != .array([]) { return nil }
-        guard let w = (d["/W"] ?? d["/Width"])?.number, let h = (d["/H"] ?? d["/Height"])?.number, w > 0, h > 0, w * h < 1e9 else { return nil }
-        if case .bool(true)? = d["/IM"] ?? d["/ImageMask"] { return (Int(w) + 7) / 8 * Int(h) }
-        let bits = Int((d["/BPC"] ?? d["/BitsPerComponent"])?.number ?? 8)
+        guard let w = (d["/W"] ?? d["/Width"])?.number?.whole, let h = (d["/H"] ?? d["/Height"])?.number?.whole, w > 0, h > 0, w < 1_000_000, h < 1_000_000, w * h < 1_000_000_000 else { return nil }
+        if case .bool(true)? = d["/IM"] ?? d["/ImageMask"] { return (w + 7) / 8 * h }
+        guard let bits = ((d["/BPC"] ?? d["/BitsPerComponent"])?.number ?? 8).whole, (1...16).contains(bits) else { return nil }
         let n: Int
         switch d["/CS"] ?? d["/ColorSpace"] {
         case .name("/G"), .name("/DeviceGray"), .name("/CalGray"): n = 1
@@ -298,6 +298,6 @@ public struct ContentLexer {
         case let .array(a)? where a.first == .name("/I") || a.first == .name("/Indexed"): n = 1
         default: return nil
         }
-        return (Int(w) * n * bits + 7) / 8 * Int(h)
+        return (w * n * bits + 7) / 8 * h
     }
 }

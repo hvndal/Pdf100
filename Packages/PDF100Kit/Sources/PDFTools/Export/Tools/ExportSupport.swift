@@ -54,6 +54,7 @@ struct ExportBatch {
         let known: ToolError
         if let e = error as? ToolError { known = e }
         else if let e = error as? FormatError { known = e.reason == .tooLarge ? ToolError("The result is too large", "Try fewer pages at a time.") : ToolError("This couldn't be saved", e.message) }
+        else if error is ExportZip.Problem { known = ToolError("The result is too large", "Try fewer pages at a time.") }
         else if error is QPDFError { known = .damaged }
         else if job.files.count == 1 { throw error }
         else { known = .unreadable(file.name) }
@@ -92,13 +93,17 @@ final class ExportSource {
     let file: InputFile
     let document: QPDFDocument
     private let changed: Bool
+    /// What to say about form fields that couldn't be shown in full.
+    let fieldNote: String?
     private var drawable: PDFDocument?
 
     init(_ file: InputFile) throws {
         self.file = file
         document = try PDFSource.structure(file)
         guard document.pageCount > 0 else { throw ToolError.damaged }
-        changed = try ExportPrepare.flatten(document)
+        let flat = try ExportPrepare.flatten(document)
+        changed = flat.changed
+        fieldNote = EditSupport.missingLetters(flat.missingLetters)
     }
 
     static let noText = ToolError("No text found", "This PDF only has pictures of text. Make it searchable first, then convert it.", fix: "ocr")

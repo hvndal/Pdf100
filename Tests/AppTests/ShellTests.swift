@@ -80,6 +80,14 @@ import ToolModel
         #expect(Wording.facts(pages: 1, bytes: 2000) == "1 page, 2 KB")
         #expect(Wording.facts(pages: nil, bytes: 2000) == "2 KB")
     }
+    @Test func leftOutFilesAreMentioned() {
+        #expect(Wording.leftOut(photos: 0, otherKinds: 0) == nil && Wording.overLimit(0, max: 50) == nil)
+        #expect(Wording.leftOut(photos: 1, otherKinds: 0) == "1 photo couldn't be loaded. Check your connection and add it again")
+        #expect(Wording.leftOut(photos: 3, otherKinds: 0) == "3 photos couldn't be loaded. Check your connection and add them again")
+        #expect(Wording.leftOut(photos: 0, otherKinds: 2) == "2 files were left out. This tool can't open that kind")
+        #expect(Wording.overLimit(10, max: 50) == "10 files were left out. This tool takes up to 50 files")
+        #expect(Wording.overLimit(1, max: 1) == "1 file was left out. This tool takes one file at a time")
+    }
     @Test func days() throws {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = try #require(TimeZone(identifier: "UTC")); c.locale = Locale(identifier: "en_US")
@@ -147,6 +155,48 @@ import ToolModel
 #if canImport(PDFKit) && canImport(UIKit)
 import PDFKit
 import UIKit
+
+@MainActor @Suite struct LibraryTests {
+    private func write(_ name: String, in folder: URL) throws -> URL { let url = folder.appending(path: name); try Data(name.utf8).write(to: url); return url }
+    private func folder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "LibraryTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+    @Test func addingIsAllOrNothing() throws {
+        let from = try folder(), to = try folder()
+        let a = try write("a.pdf", in: from), kept = try write("kept.pdf", in: to)
+        #expect(throws: (any Error).self) { try Library.copy([kept, a, from.appending(path: "missing.pdf")], to: to) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: to.path) == ["kept.pdf"])
+        #expect(try Library.copy([kept, a, a], to: to).map(\.lastPathComponent) == ["kept.pdf", "a.pdf", "a 2.pdf"])
+        #expect(FileManager.default.fileExists(atPath: a.path))
+    }
+    @Test func namesNeverHideAFileAndUndoFindsAFreeOne() async throws {
+        let library = Library(), name = "LibraryTests-\(UUID().uuidString)"
+        let url = try write("\(name).pdf", in: Library.folder)
+        try library.rename(LibraryItem(url: url, size: 1, date: Date()), to: ".\(name) b")
+        let renamed = Library.folder.appending(path: "\(name) b.pdf")
+        #expect(FileManager.default.fileExists(atPath: renamed.path))
+        let undo = try library.delete(LibraryItem(url: renamed, size: 1, date: Date()))
+        #expect(!FileManager.default.fileExists(atPath: renamed.path))
+        // Another file took the name in the meantime.
+        _ = try write("\(name) b.pdf", in: Library.folder)
+        #expect(undo())
+        let second = Library.folder.appending(path: "\(name) b 2.pdf")
+        #expect(FileManager.default.fileExists(atPath: second.path) && !undo())
+        for u in [renamed, second] { try FileManager.default.removeItem(at: u) }
+    }
+    @Test func anOpenToolIsNoticedOnHomeToo() {
+        let app = AppModel(), file = InputFile(url: URL(fileURLWithPath: "/a.pdf"))
+        #expect(!app.hasOpenTool)
+        app.homePath = [.tool("merge", [file]), .files([file])]
+        #expect(app.hasOpenTool)
+        app.tab = .files
+        #expect(app.hasOpenTool)
+        app.homePath = [.files([file])]
+        #expect(!app.hasOpenTool)
+    }
+}
 
 @Suite struct FileReaderTests {
     private func file(_ name: String = "Test", pages: Int = 2, draw: @escaping (UIGraphicsPDFRendererContext) -> Void) throws -> InputFile {

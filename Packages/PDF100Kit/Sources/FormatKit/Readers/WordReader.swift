@@ -78,7 +78,7 @@ final class WordPage {
         css["line-height"] = "1.2"
         let sheet = "body,.x{\(css.text)}\nh1,h2,h3,h4,h5,h6{font:inherit;margin:0;break-after:avoid;page-break-after:avoid}\np,.p{margin:0;white-space:pre-wrap;tab-size:36pt;orphans:2;widows:2}\n.p{position:relative}\ntable{border-collapse:collapse;border-spacing:0;font-size:inherit}\ntd{padding:0;vertical-align:top;overflow-wrap:break-word}\na{color:inherit;text-decoration:inherit}\nsup,sub{line-height:0;font-size:65%}\nimg{vertical-align:bottom}\n"
         let language = styles.defaults.r.attributes["lang"]?["val"] ?? ""
-        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title)
+        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title, notes: package.zip.damageNotes())
     }
 
     private func notes(_ n: Notes, _ now: () -> Notes) -> String {

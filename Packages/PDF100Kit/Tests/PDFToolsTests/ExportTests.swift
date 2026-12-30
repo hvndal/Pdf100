@@ -115,7 +115,7 @@ private enum Bare {
             let link = d.makeIndirect(d.newDictionary(["/Type": d.newName("/Annot"), "/Subtype": d.newName("/Link"), "/Rect": d.newArray(numbers: [70, 715, 300, 745]), "/A": action]))
             page["/Annots"] = d.newArray([note(4, "Remark"), note(2, "Secret"), link])
         }
-        #expect(try ExportPrepare.flatten(d))
+        #expect(try ExportPrepare.flatten(d).changed)
         let words = try Bare.words(d)
         #expect(words.contains("Remark") && !words.contains("Secret"))
         #expect(try ExportReader(d).read(0).layout.links.map(\.url) == ["https://example.com"])

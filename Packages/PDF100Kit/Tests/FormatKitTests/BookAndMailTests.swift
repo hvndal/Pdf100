@@ -24,6 +24,13 @@ import Testing
         #expect(!html.contains("script") && !html.contains("onerror"))
     }
 
+    @Test func epubSaysWhatIsMissing() throws {
+        let data = try book([("a.xhtml", "", "<body><p>One</p></body>"), ("b.xhtml", "", "<body><p>Two</p></body>")])
+        #expect(try EpubReader.read(data, name: "a.epub").notes.isEmpty)
+        let page = try EpubReader.read(Sample.damage(data, "OPS/b.xhtml"), name: "a.epub")
+        #expect(page.html.contains("One") && !page.html.contains("Two") && page.notes == ["1 chapter couldn't be read and is missing."])
+    }
+
     @Test func epubWithFixedPages() throws {
         let page = try EpubReader.read(book([("2.xhtml", "<meta name=\"viewport\" content=\"width=400, height=600\"/>", "<body><p>two</p></body>"), ("1.xhtml", "<meta name=\"viewport\" content=\"width=800,height=1200\"/>", "<body><p>one</p></body>")], meta: "<meta property=\"rendition:layout\">pre-paginated</meta>"), name: "a.epub")
         #expect(page.pageSize?.width == 600 && page.pageSize?.height == 900)

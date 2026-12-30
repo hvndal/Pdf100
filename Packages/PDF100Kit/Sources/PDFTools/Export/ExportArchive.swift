@@ -8,6 +8,8 @@ struct ExportArchive {
     struct Report {
         var redrawn: [Int] = []
         var removedScripts = false, removedActions = false, removedAttachments = false, removedMedia = false, removedSignature = false, removedHidden = false, flattened = false, lostLinks = false, specialInks = false
+        /// Letters in form fields that no font could show.
+        var missingLetters = ""
         var tagging: ExportTagger.Outcome?
     }
 
@@ -28,7 +30,8 @@ struct ExportArchive {
     mutating func run() throws -> Report {
         var report = Report()
         let root = document.root
-        if root["/AcroForm"]?["/NeedAppearances"]?.bool == true { try document.generateAppearances() }
+        // For printing, fields become part of the page. One without a picture would just be gone.
+        if standard == .print || root["/AcroForm"]?["/NeedAppearances"]?.bool == true { report.missingLetters = try EditSupport.drawFields(document) }
         try cleanAnnotations(&report)
         if standard == .accessible {
             try tidy(&report)

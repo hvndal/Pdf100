@@ -55,17 +55,17 @@ extension View {
             .onChange(of: photos) { _, items in
                 guard !items.isEmpty else { return }
                 photos = []
-                run { try await Intake.photos(items) }
+                run(expecting: items.count) { try await Intake.photos(items) }
             }
             .onChange(of: source) { _, now in
-                if now == .paste { source = nil; run { try await Intake.pasted(limit: allowsMany ? 50 : 1, kinds: kinds) } }
+                if now == .paste { source = nil; run { try await Intake.pasted(limit: allowsMany ? .max : 1, kinds: kinds) } }
                 if now == .web { address = "" }
             }
     }
     private func pickers(_ content: Content) -> some View {
         alerts(content)
             .fileImporter(isPresented: shows(.files), allowedContentTypes: contentTypes, allowsMultipleSelection: allowsMany) { picked($0) }
-            .photosPicker(isPresented: shows(.photos), selection: $photos, maxSelectionCount: allowsMany ? 100 : 1, matching: .images, preferredItemEncoding: .current)
+            .photosPicker(isPresented: shows(.photos), selection: $photos, maxSelectionCount: allowsMany ? 100 : 1, selectionBehavior: .ordered, matching: .images, preferredItemEncoding: .current)
             .fullScreenCover(isPresented: shows(.camera)) {
                 CameraScanView { files in
                     source = nil
@@ -99,7 +99,8 @@ extension View {
         }
     }
     /// Gathers files, turns pictures into a kind the tool takes if needed, copies them in and hands them over.
-    private func run(_ gather: @escaping () async throws -> [URL]) {
+    /// `photos` is how many were picked, to tell the person if some of them couldn't be loaded.
+    private func run(expecting photos: Int = 0, _ gather: @escaping () async throws -> [URL]) {
         isAdding = true
         Task {
             defer { isAdding = false }
@@ -109,7 +110,7 @@ extension View {
                 guard !fitted.isEmpty else { problem = found.isEmpty ? IntakeProblem.nothing : IntakeProblem.wrongKind(kinds); return }
                 let files = try await app.library.add(allowsMany ? fitted : Array(fitted.prefix(1)))
                 Intake.cleanUp(found + fitted)
-                if fitted.count < found.count { app.say("\(Wording.count(found.count - fitted.count, "file was", "files were")) left out. This tool can't open that kind") }
+                if let note = Wording.leftOut(photos: max(0, photos - found.count), otherKinds: found.count - fitted.count) { app.say(note) }
                 hand(files)
             } catch let p as IntakeProblem { problem = p } catch { problem = IntakeProblem.unreadable }
         }

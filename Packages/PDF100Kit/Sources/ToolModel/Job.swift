@@ -85,8 +85,10 @@ public struct FormField: Sendable, Hashable, Codable, Identifiable {
     public var kind: Kind
     public var value: String
     public var isReadOnly: Bool
-    public init(id: String, label: String, page: Int, rect: PageMark.Rect, kind: Kind, value: String, isReadOnly: Bool = false) {
-        self.id = id; self.label = label; self.page = page; self.rect = rect; self.kind = kind; self.value = value; self.isReadOnly = isReadOnly
+    /// A list where more than one choice can be picked. The value then has one choice per line.
+    public var allowsSeveral: Bool
+    public init(id: String, label: String, page: Int, rect: PageMark.Rect, kind: Kind, value: String, isReadOnly: Bool = false, allowsSeveral: Bool = false) {
+        self.id = id; self.label = label; self.page = page; self.rect = rect; self.kind = kind; self.value = value; self.isReadOnly = isReadOnly; self.allowsSeveral = allowsSeveral
     }
 }
 

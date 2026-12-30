@@ -25,6 +25,7 @@ struct RecolorRunner: ToolRunner {
         try job.eachFile { file, progress in
             let source = try AssemblySource(file), doc = source.doc, count = source.pageCount
             facts.signed = facts.signed || source.isSigned
+            facts.unlocked = facts.unlocked || doc.isEncrypted
             var todo = Array(0..<count)
             if job.tool == "grayscale" {
                 let converter = GrayConverter(doc) { Self.grayJPEG($0) }
@@ -38,7 +39,7 @@ struct RecolorRunner: ToolRunner {
             }
             if !todo.isEmpty {
                 if doc.root["/AcroForm"]?["/Fields"]?.array?.isEmpty == false { facts.flattenedForm = true }
-                try PageFlattener.flatten(doc)
+                facts.missingLetters += try PageFlattener.flatten(doc)
                 let view = try PDFSource.document(doc.write()), stripper = PageStripper(doc, keep: .text), finder = PhotoFinder(doc: doc)
                 let start = job.tool == "grayscale" ? 0.3 : 0
                 for (n, i) in todo.enumerated() {

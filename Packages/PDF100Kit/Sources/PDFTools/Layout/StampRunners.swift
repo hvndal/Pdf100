@@ -35,7 +35,7 @@ struct PageTextRunner: ToolRunner {
                 [Item(text: StampText.number(start + i - skip, last: last, format: format), place: place, share: 1)]
             }
             total += count - skip
-            if source.isSigned { notes.append(AssemblySource.signedNote) }
+            notes += source.notes
             urls.append(try job.save(source.doc.write(), "\(file.name) numbered"))
         }
         guard !urls.isEmpty else { throw ToolError("There's nothing to number", "Every file has one page, and the first page is skipped.") }
@@ -51,7 +51,7 @@ struct PageTextRunner: ToolRunner {
             let source = try AssemblySource(file), count = source.pageCount, first = next
             try Self.stamp(source.doc, Array(0..<count), size: 10, color: "#1B1A1C", progress) { i in [Item(text: text(first + i), place: place, share: 1)] }
             next += count
-            if source.isSigned { notes.append(AssemblySource.signedNote) }
+            notes += source.notes
             rows.append(ReportRow(file.name, "\(text(first)) to \(text(next - 1))"))
             urls.append(try job.save(source.doc.write(), "\(file.name) \(text(first))"))
         }
@@ -78,7 +78,7 @@ struct PageTextRunner: ToolRunner {
                 used.map { Item(text: StampText.fill($0.text, page: i + 1, pages: count, date: date, file: file.name), place: $0.place, share: share($0.place)) }
             }
             total += pages.count
-            if source.isSigned { notes.append(AssemblySource.signedNote) }
+            notes += source.notes
             urls.append(try job.save(source.doc.write(), "\(file.name) with text"))
         }
         return ToolResult(files: urls, message: "Added text to \(PageWords.pages(total)).", notes: uniqueNotes(notes))

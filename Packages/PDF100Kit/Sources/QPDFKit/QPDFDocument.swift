@@ -186,10 +186,7 @@ public final class QPDFDocument {
 
     // MARK: Forms and annotations
 
-    /// Builds missing form field pictures so filled values show in every reader.
-    public func generateAppearances() throws { try shim(pdf100_generate_appearances(q)) }
-
-    /// Draws annotations and form fields into the page and removes them.
+    /// Draws annotations and form fields into the page and removes them. Fields only show if they have a picture, so call `PDFForm.completePictures` first.
     public func flattenAnnotations() throws { try shim(pdf100_flatten_annotations(q, 0, 0)) }
 
     // MARK: Making objects
@@ -259,6 +256,8 @@ public final class QPDFDocument {
 
     /// Serializes the document. Objects nothing refers to any more are left out of the result.
     public func write(_ options: QPDFWriteOptions = QPDFWriteOptions(), progress: ((Int) -> Void)? = nil) throws -> Data {
+        // The engine only updates this entry. A trailer rebuilt from a damaged file has none, and strict readers need it.
+        if trailer["/Size"] == nil { trailer["/Size"] = newInt(1) }
         _ = qpdf_init_write_memory(q)
         try check()
         qpdf_set_object_stream_mode(q, options.objectStreams == .generate ? qpdf_o_generate : options.objectStreams == .disable ? qpdf_o_disable : qpdf_o_preserve)

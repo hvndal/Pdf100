@@ -59,7 +59,9 @@ struct AutoRedactRunner: ToolRunner {
             guard doc.pageCount > 0 else { throw ToolError.damaged }
             let about = EditSupport.notes(doc), redactor = Redactor(doc)
             var reader: ScanReader?, found = 0
-            func count(_ hits: [Hit]) { for h in hits { totals[h.kind, default: 0] += 1; found += 1 } }
+            var seen: Set<String> = []
+            func key(_ h: Hit) -> String { "\(h.kind) \(h.text.lowercased())" }
+            func count(_ hits: [Hit]) { for h in hits { totals[h.kind, default: 0] += 1; found += 1; for t in h.text.split(separator: "\n") { seen.insert("\(h.kind) \(t.lowercased())") }; seen.insert(key(h)) } }
             for i in 0..<doc.pageCount {
                 try Task.checkCancellation()
                 try autoreleasepool {
@@ -94,7 +96,8 @@ struct AutoRedactRunner: ToolRunner {
                 }
                 send(Double(i + 1) / Double(doc.pageCount) * 0.8, "Page \(i + 1) of \(doc.pageCount)")
             }
-            let details = Self.detailHits(doc, search)
+            // What a page already showed is not a second find.
+            let details = Self.detailHits(doc, search).filter { seen.insert(key($0)).inserted }
             count(details)
             redactor.forget(details.map(\.text))
             perFile.append(ReportRow(file.name, found == 0 ? "Nothing found" : EditSupport.count(found, "find", "finds")))
@@ -144,8 +147,10 @@ struct AutoRedactRunner: ToolRunner {
     /// Form values. The whole field is cleared, because its value can't be cut in place.
     private static func fieldHits(_ page: PDFObject, _ search: SensitiveText) -> [Hit] {
         (page["/Annots"]?.array ?? []).compactMap { a -> Hit? in
-            guard a["/Subtype"]?.name == "/Widget", let rect = ContentRect(a["/Rect"]?.numbers), rect.area > 0, let value = a.inherited("/V")?.string else { return nil }
-            let found = search.matches(in: value)
+            guard a["/Subtype"]?.name == "/Widget", let rect = ContentRect(a["/Rect"]?.numbers), rect.area > 0 else { return nil }
+            var seen: Set<String> = []
+            // The value can also belong to the group the field is in.
+            let found = (DocumentRedaction.texts(of: a) + [a.inherited("/V")?.string].compactMap { $0 }).flatMap { search.matches(in: $0) }.filter { seen.insert($0.text).inserted }
             return found.first.map { Hit(kind: $0.kind, text: found.map(\.text).joined(separator: "\n"), boxes: [rect]) }
         }
     }
@@ -155,18 +160,20 @@ struct AutoRedactRunner: ToolRunner {
         for a in page["/Annots"]?.array ?? [] {
             let type = a["/Subtype"]?.name
             guard type != "/Widget", type != "/Popup", let rect = ContentRect(a["/Rect"]?.numbers) else { continue }
-            let uri = a["/A"]?["/URI"]?.string
-            for t in [a["/Contents"]?.string, uri.map { $0.removingPercentEncoding ?? $0 }].compactMap({ $0 }) {
-                out += search.matches(in: t).map { Hit(kind: $0.kind, text: $0.text, boxes: [rect]) }
+            // A comment often holds its words two or three times.
+            var seen: Set<String> = []
+            for t in DocumentRedaction.texts(of: a) {
+                out += search.matches(in: t).filter { seen.insert("\($0.kind) \($0.text)").inserted }.map { Hit(kind: $0.kind, text: $0.text, boxes: [rect]) }
             }
         }
         return out
     }
-    /// Chapter titles and the file's own details, such as its author.
+    /// Chapter titles, the file's own details, such as its author, and everything else that no page shows.
     private static func detailHits(_ doc: QPDFDocument, _ search: SensitiveText) -> [Hit] {
         func titles(_ l: [Outlines.Item]) -> [String] { l.flatMap { [$0.title] + titles($0.children) } }
         var texts = titles(Outlines.read(doc))
         if let info = doc.trailer["/Info"], info.isDictionary { for key in info.keys where key != "/CreationDate" && key != "/ModDate" { if let v = info[key]?.string { texts.append(v) } } }
+        texts += DocumentRedaction.hiddenTexts(doc)
         return texts.flatMap { search.matches(in: $0) }.map { Hit(kind: $0.kind, text: $0.text, boxes: []) }
     }
 }

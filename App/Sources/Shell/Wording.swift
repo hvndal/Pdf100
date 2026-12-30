@@ -20,6 +20,17 @@ enum Wording {
         [pages.map { count($0, "page", "pages") }, size(bytes), extra].compactMap { $0 }.joined(separator: ", ")
     }
 
+    /// What to say when some of the chosen files didn't make it in. Nil if all of them did.
+    static func leftOut(photos: Int, otherKinds: Int) -> String? {
+        let lines = [photos > 0 ? "\(count(photos, "photo", "photos")) couldn't be loaded. Check your connection and add \(photos == 1 ? "it" : "them") again" : nil,
+                     otherKinds > 0 ? "\(count(otherKinds, "file was", "files were")) left out. This tool can't open that kind" : nil].compactMap { $0 }
+        return lines.isEmpty ? nil : lines.joined(separator: ". ")
+    }
+    /// What to say when a tool got more files than it takes.
+    static func overLimit(_ n: Int, max: Int) -> String? {
+        n > 0 ? "\(count(n, "file was", "files were")) left out. This tool takes \(max == 1 ? "one file at a time" : "up to \(max) files")" : nil
+    }
+
     /// "today", "yesterday", "Monday", then a date.
     static func day(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0

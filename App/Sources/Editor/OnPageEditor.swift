@@ -252,9 +252,10 @@ private struct SpreadSheet: View {
             PagesField(title: "Pages", text: $pages, pageCount: model.pageCount)
             PrimaryButton(button) {
                 Keyboard.hide()
-                let added = model.spread(mark.id, to: chosen)
+                let before = Set(model.state.marks.map(\.id)), added = model.spread(mark.id, to: chosen)
+                let new = Set(model.state.marks.map(\.id)).subtracting(before)
                 dismiss()
-                if added == 0 { app.say("It's already on those pages") } else { app.say(added == 1 ? "Placed on 1 more page" : "Placed on \(added) more pages", undo: { model.undo() }) }
+                if added == 0 { app.say("It's already on those pages") } else { app.say(added == 1 ? "Placed on 1 more page" : "Placed on \(added) more pages", undo: { model.take(new) }) }
             }
             .disabled(chosen.isEmpty).padding(.top, 10).accessibilityIdentifier("spread-now")
         }

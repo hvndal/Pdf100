@@ -26,7 +26,7 @@ public enum FormReader {
                     label = captions[w.page]?.caption(for: box, isCheckbox: isBox(f.kind)) ?? ""
                 }
                 if label.isEmpty { label = readable(f.name) }
-                out.append(FormField(id: f.name, label: label, page: w.page, rect: rect, kind: kind(f.kind), value: f.value, isReadOnly: f.isReadOnly))
+                out.append(FormField(id: f.name, label: label, page: w.page, rect: rect, kind: kind(f.kind), value: f.value, isReadOnly: f.isReadOnly, allowsSeveral: f.allowsSeveral))
             }
         }
         return out

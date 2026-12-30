@@ -43,19 +43,28 @@ struct LibraryItem: Identifiable, Hashable, Sendable {
     /// Copies files in from anywhere, including other apps' folders. Returns the copies.
     @discardableResult func add(_ urls: [URL]) async throws -> [InputFile] {
         let folder = Self.folder
-        let copies = try await Task.detached {
-            try urls.map { url -> URL in
+        let copies = try await Task.detached { try Self.copy(urls, to: folder) }.value
+        await refresh()
+        return copies.map { InputFile(url: $0) }
+    }
+    /// All or nothing. If one file can't be copied, the copies made before it go away again, so none stay behind unseen.
+    nonisolated static func copy(_ urls: [URL], to folder: URL) throws -> [URL] {
+        var made: [URL] = []
+        do {
+            return try urls.map { url -> URL in
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 if url.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL { return url }
-                let to = Self.free(url.lastPathComponent, in: folder)
+                let to = free(url.lastPathComponent, in: folder)
+                made.append(to)
                 try FileManager.default.copyItem(at: url, to: to)
                 try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: to.path)
                 return to
             }
-        }.value
-        await refresh()
-        return copies.map { InputFile(url: $0) }
+        } catch {
+            for url in made { try? FileManager.default.removeItem(at: url) }
+            throw error
+        }
     }
     /// Saves data such as a photo or a scan as a new file.
     func add(_ data: Data, name: String) async throws -> InputFile {
@@ -63,17 +72,21 @@ struct LibraryItem: Identifiable, Hashable, Sendable {
         try data.write(to: to, options: .atomic); await refresh(); return InputFile(url: to)
     }
     func rename(_ item: LibraryItem, to name: String) throws {
-        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "-")
-        guard !clean.isEmpty, clean != item.name else { return }
+        guard let clean = FileNameText.clean(name), clean != item.name else { return }
         try FileManager.default.moveItem(at: item.url, to: Self.free("\(clean).\(item.url.pathExtension)", in: Self.folder))
         Task { await refresh() }
     }
-    /// Removes a file and returns a way to bring it back.
-    func delete(_ item: LibraryItem) throws -> @MainActor () -> Void {
+    /// Removes a file and returns a way to bring it back, which says if that worked.
+    func delete(_ item: LibraryItem) throws -> @MainActor () -> Bool {
         let bin = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.moveItem(at: item.url, to: bin)
         items.removeAll { $0.id == item.id }
-        return { [weak self] in try? FileManager.default.moveItem(at: bin, to: item.url); Task { await self?.refresh() } }
+        return { [weak self] in
+            // Another file may have taken the name by now.
+            let isBack = (try? FileManager.default.moveItem(at: bin, to: Self.free(item.url.lastPathComponent, in: Self.folder))) != nil
+            Task { await self?.refresh() }
+            return isBack
+        }
     }
     nonisolated static func free(_ name: String, in folder: URL) -> URL {
         let u = folder.appending(path: name), base = u.deletingPathExtension().lastPathComponent, ext = u.pathExtension

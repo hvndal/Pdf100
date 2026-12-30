@@ -55,6 +55,12 @@ enum EditSupport {
         return TextLine.font(size, name: name)
     }
     static func setter(_ document: QPDFDocument) -> TextSetter { TextSetter(document, donor: donor(into: document)) }
+    /// Gives every form field a picture of its value, so nothing filled in is lost when fields become part of the page. Returns letters that couldn't be drawn.
+    static func drawFields(_ document: QPDFDocument) throws -> String {
+        let form = PDFForm(document), setter = setter(document)
+        try form.completePictures(setter: setter)
+        return setter.missing
+    }
 
     /// "#RRGGBB" as three numbers from 0 to 1.
     static func rgb(_ hex: String) -> [Double] {
@@ -82,10 +88,11 @@ enum EditSupport {
     }
 
     static func count(_ n: Int, _ one: String, _ many: String) -> String { n == 1 ? "1 \(one)" : "\(n) \(many)" }
-    static func missingLetters(_ setter: TextSetter) -> String? {
-        guard !setter.missing.isEmpty else { return nil }
+    static func missingLetters(_ setter: TextSetter) -> String? { missingLetters(setter.missing) }
+    static func missingLetters(_ letters: String) -> String? {
+        guard !letters.isEmpty else { return nil }
         var seen: Set<Character> = []
-        let list = setter.missing.filter { seen.insert($0).inserted }.prefix(12)
+        let list = letters.filter { seen.insert($0).inserted }.prefix(12)
         return "These characters have no matching letters on this device and were left out: \(list.map(String.init).joined(separator: " "))"
     }
 }

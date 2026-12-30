@@ -14,8 +14,7 @@ struct CropRunner: ToolRunner {
 
     func run(_ job: ToolJob) async throws -> ToolResult {
         guard case let .marks(marks) = job.payload, let mark = marks.last(where: { $0.kind == .crop }) else { throw ToolError("Nothing to crop", "Drag the edges of the frame first.") }
-        let file = try job.firstFile(), doc = try PDFSource.structure(file), count = doc.pageCount
-        guard count > 0 else { throw ToolError.damaged }
+        let file = try job.firstFile(), source = try AssemblySource(file), doc = source.doc, count = source.pageCount
         let pages = try PDFSource.selection(job, count: count)
         let base = doc.geometry(ofPage: min(count - 1, max(0, mark.page)))
         let left = max(0, mark.rect.x), top = max(0, mark.rect.y)
@@ -34,7 +33,7 @@ struct CropRunner: ToolRunner {
         let url = try job.save(doc.write(), "\(file.name) cropped")
         var notes = [Self.hiddenNote]
         if scaled { notes.append("Pages of another size were cut by the same share of their width and height.") }
-        return ToolResult(files: [url], message: "Cropped \(PageWords.pages(pages.count)).", notes: notes)
+        return ToolResult(files: [url], message: "Cropped \(PageWords.pages(pages.count)).", notes: notes + source.notes)
     }
     static func setCrop(_ page: PDFObject, _ box: [Double]) {
         page["/CropBox"] = page.document.newArray(numbers: box)
@@ -47,12 +46,11 @@ struct ResizeRunner: ToolRunner {
     static let tools: [ToolID] = ["resize", "scale"]
 
     func run(_ job: ToolJob) async throws -> ToolResult {
-        var urls: [URL] = [], total = 0, cut = false, signed = false, already: [String] = []
+        var urls: [URL] = [], total = 0, cut = false, lost: [String] = [], already: [String] = []
         let fit = job.options.string("fit"), paper = job.options.string("paper"), percent = min(200, max(25, job.options.double("percent", 90)))
         if job.tool == "scale", percent == 100 { throw ToolError("Nothing would change", "Pick a size other than 100%.") }
         try job.eachFile { file, progress in
             let source = try AssemblySource(file), doc = source.doc, count = doc.pageCount
-            signed = signed || source.isSigned
             let pages = job.tool == "scale" ? try PDFSource.selection(job, count: count) : Array(0..<count)
             var moves: [Int: PDFMatrix] = [:]
             for (n, i) in pages.enumerated() {
@@ -83,13 +81,14 @@ struct ResizeRunner: ToolRunner {
             if moves.isEmpty { already.append(file.name); return }
             PageShift.apply(moves, to: doc)
             total += moves.count
+            lost += source.notes
             urls.append(try job.save(doc.write(), "\(file.name) \(job.tool == "scale" ? "scaled" : "resized")"))
         }
         guard !urls.isEmpty else { throw ToolError("Nothing to resize", "Every page already has that size.") }
         var notes: [String] = []
         if cut { notes.append("Some content is larger than the page now, so its edges are cut off.") }
         if !already.isEmpty { notes.append("\(already.joined(separator: ", ")) already \(already.count == 1 ? "has" : "have") that size, so there's no new copy.") }
-        if signed { notes.append(AssemblySource.signedNote) }
+        notes += uniqueNotes(lost)
         let message = job.tool == "scale" ? "The content of \(PageWords.pages(total)) is now \(PDFNumber.text(percent))% of its size." : "Resized \(PageWords.pages(total))."
         return ToolResult(files: urls, message: message, notes: notes)
     }
@@ -102,10 +101,10 @@ struct MarginsRunner: ToolRunner {
     func run(_ job: ToolJob) async throws -> ToolResult {
         let bleed = job.options.string("mode") == "bleed", amount = min(144, max(0, job.options.double("amount", 36))), marks = job.options.bool("marks")
         guard amount > 0 else { throw ToolError("Nothing to add", "Pick a size above 0.") }
-        var urls: [URL] = [], total = 0, signed = false
+        var urls: [URL] = [], total = 0, lost: [String] = []
         try job.eachFile { file, progress in
             let source = try AssemblySource(file), doc = source.doc, count = doc.pageCount
-            signed = signed || source.isSigned
+            lost += source.notes
             let stripper = PageStripper(doc, keep: .pictures)
             for i in 0..<count {
                 try Task.checkCancellation()
@@ -133,7 +132,7 @@ struct MarginsRunner: ToolRunner {
         }
         var notes: [String] = []
         if bleed { notes.append("The bleed mirrors what is at the edge of each page. Look at the edges before you print.") }
-        if signed { notes.append(AssemblySource.signedNote) }
+        notes += uniqueNotes(lost)
         return ToolResult(files: urls, message: "Added \(PDFNumber.text(amount)) pt of \(bleed ? "bleed" : "margin") to \(PageWords.pages(total)).", notes: notes)
     }
 

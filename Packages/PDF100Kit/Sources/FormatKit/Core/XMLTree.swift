@@ -193,7 +193,8 @@ final class XNode {
         }
         return nil
     }
-    func double(_ key: String) -> Double? { self[key].flatMap { Double($0) }.flatMap { $0.isFinite ? $0 : nil } }
+    /// Nothing in a document is this large. Without a limit, sizes from a damaged file overflow later on.
+    func double(_ key: String) -> Double? { self[key].flatMap { Double($0) }.flatMap { abs($0) < 1e15 ? $0 : nil } }
     func int(_ key: String) -> Int? {
         guard let s = self[key] else { return nil }
         if let i = Int(s) { return abs(i) < 1 << 40 ? i : nil }

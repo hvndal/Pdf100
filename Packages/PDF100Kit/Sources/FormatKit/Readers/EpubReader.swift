@@ -67,15 +67,15 @@ private final class EpubBook {
     }
 
     func bundle() throws -> HTMLBundle {
-        var body = "", size: (width: Double, height: Double)?, chapters: [String: Int] = [:], shown = 0, missing = 0
+        var body = "", size: (width: Double, height: Double)?, chapters: [String: Int] = [:], shown = 0, missing: Set<String> = []
         for (n, s) in spine.enumerated() where chapters[s.item.path] == nil { chapters[s.item.path] = n }
         // Pages of a fixed size only work if the whole book has them.
         let isFixed = spine.allSatisfy(\.isFixed)
         for (n, entry) in spine.enumerated() where chapters[entry.item.path] == n {
             let path = entry.item.path, folder = OfficePackage.folder(path)
-            guard let data = zip.optional(path) else { missing += 1; continue }
+            guard let data = zip.optional(path) else { missing.insert(path); continue }
             if entry.item.type.hasPrefix("image/") || Picture.type(data) != nil && !entry.item.type.contains("html") {
-                guard let src = files.add(path, { data }) else { missing += 1; continue }
+                guard let src = files.add(path, { data }) else { missing.insert(path); continue }
                 let page = Picture.size(data).map { (Double($0.width), Double($0.height)) } ?? size ?? (600, 800)
                 if isFixed { body += sheet(n, page, &size, "class=\"bk-p\"", "<img src=\"\(src)\" style=\"width:100%;height:100%;object-fit:contain\">") } else { body += "<div id=\"c\(n)\" class=\"bk-c\"><img src=\"\(src)\"></div>\n" }
                 shown += 1; continue
@@ -123,10 +123,11 @@ private final class EpubBook {
         img,svg{max-width:100%;break-inside:avoid;page-break-inside:avoid}img{height:auto;max-height:92vh;object-fit:contain}a{color:inherit}pre{white-space:pre-wrap}
 
         """
+        let lost = missing.isEmpty ? [] : [missing.count == 1 ? "1 chapter couldn't be read and is missing." : "\(missing.count) chapters couldn't be read and are missing."]
         let all = files.files.merging(fontFiles) { a, _ in a }
         var html = HTML.document(title: title.isEmpty ? (name as NSString).deletingPathExtension : title, language: language, css: shape + css, body: body)
         if direction == "rtl" { html = html.replacingOccurrences(of: "<body>", with: "<body dir=\"auto\">") }
-        return HTMLBundle(html: html, resources: all, title: title.isEmpty ? (name as NSString).deletingPathExtension : title, pageSize: isFixed ? size.map { ($0.width * 0.75, $0.height * 0.75) } : nil)
+        return HTMLBundle(html: html, resources: all, title: title.isEmpty ? (name as NSString).deletingPathExtension : title, pageSize: isFixed ? size.map { ($0.width * 0.75, $0.height * 0.75) } : nil, notes: lost + zip.damageNotes(except: missing))
     }
 
     /// One page of a book with fixed pages. All of them get the size of the first, as a PDF of slides has one size.

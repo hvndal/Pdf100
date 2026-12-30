@@ -57,7 +57,7 @@ struct ImageExportRunner: ToolRunner {
                     parts.append(part)
                 } else {
                     let name = pdf.pageCount == 1 ? file.name : "\(file.name) page \(String(format: "%0\(digits)d", index + 1))"
-                    if let zip { try zip.add("\(name)\(indices.prefix(n).contains(index) ? " \(n + 1)" : "").\(format.rawValue)", data) } else {
+                    if let zip { try zip.add("\(name).\(format.rawValue)", data) } else {
                         let url = job.output(name, format.rawValue)
                         try data.write(to: url)
                         urls.append(url)

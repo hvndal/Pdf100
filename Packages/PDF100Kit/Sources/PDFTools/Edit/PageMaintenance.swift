@@ -55,15 +55,17 @@ struct RemoveAnnotationsRunner: ToolRunner {
                 send(Double(i + 1) / Double(doc.pageCount), "Page \(i + 1) of \(doc.pageCount)")
                 let page = doc.page(i)
                 guard let list = page["/Annots"]?.array, !list.isEmpty else { continue }
-                var kept: [PDFObject] = []
+                var kept: [PDFObject] = [], gone: [PDFObject] = []
                 for a in list {
                     let type = a["/Subtype"]?.name ?? ""
-                    if type == "/Link", !keepLinks { links += 1; changed += 1 } else if type == "/Widget", !keepForms { fields += 1; changed += 1 } else if Self.notes.contains(type) {
+                    if type == "/Link", !keepLinks { links += 1; changed += 1; gone.append(a) } else if type == "/Widget", !keepForms { fields += 1; changed += 1; gone.append(a) } else if Self.notes.contains(type) {
                         // A pop-up is the open window of another note, not a note of its own.
                         if type != "/Popup" { total += 1 }
                         changed += 1
+                        gone.append(a)
                     } else { kept.append(a) }
                 }
+                for a in gone { DocumentRedaction.erase(a) }
                 if kept.count != list.count { page["/Annots"] = kept.isEmpty ? nil : doc.newArray(kept) }
             }
             if !keepForms, doc.root["/AcroForm"] != nil { doc.root["/AcroForm"] = nil; changed += 1 }

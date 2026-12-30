@@ -18,24 +18,34 @@ import UserMessagingPlatform
     @ObservationIgnored private var jobs = 0
     @ObservationIgnored private var onClose: (() -> Void)?
     @ObservationIgnored private var started = false
+    @ObservationIgnored private var isLoading = false
 
-    /// Asks for consent where the law requires it, then loads. Call once the person is past onboarding.
-    func start(unlocked: Bool) async {
-        guard !unlocked, !started, !ProcessInfo.processInfo.arguments.contains("-noads") else { return }
+    /// Asks for consent where the law requires it, then loads. Call when the person is past onboarding and `isCalm` is true.
+    /// The answers from the network can take a while, so `isCalm` is checked again before each question.
+    /// If the person has begun something by then, this stops, and the next call starts over.
+    func start(isCalm: @MainActor () -> Bool) async {
+        guard isCalm(), !started, !ProcessInfo.processInfo.arguments.contains("-noads") else { return }
         started = true
         try? await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
+        guard isCalm() else { started = false; return }
         if let root = Self.root { try? await ConsentForm.loadAndPresentIfRequired(from: root) }
-        guard ConsentInformation.shared.canRequestAds else { started = false; return }
+        guard ConsentInformation.shared.canRequestAds, isCalm() else { started = false; return }
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined { _ = await ATTrackingManager.requestTrackingAuthorization() }
         await MobileAds.shared.start()
         isReady = true
         await loadFullScreen()
     }
-    private func loadFullScreen() async { ad = try? await InterstitialAd.load(with: Unit.fullScreen, request: Request()); ad?.fullScreenContentDelegate = self }
+    private func loadFullScreen() async {
+        guard ad == nil, !isLoading else { return }
+        isLoading = true; defer { isLoading = false }
+        ad = try? await InterstitialAd.load(with: Unit.fullScreen, request: Request()); ad?.fullScreenContentDelegate = self
+    }
 
     /// Call after a result is on screen. Shows an ad only if one is due, then calls `then`.
     func jobFinished(unlocked: Bool, then: @escaping () -> Void = {}) {
         jobs += 1
+        // An earlier try may have failed, for example without a connection. This one is for the next job.
+        if !unlocked, isReady, ad == nil { Task { await loadFullScreen() } }
         guard !unlocked, isReady, jobs > Self.freeJobs, Date().timeIntervalSince(lastShown) > Self.interval, let ad, let root = Self.root else { return then() }
         onClose = then; lastShown = Date(); ad.present(from: root)
     }

@@ -69,7 +69,7 @@ enum FormLogic {
         case "header-footer":
             if ["headerLeft", "header", "headerRight", "footerLeft", "footer", "footerRight"].allSatisfy({ v.string($0).trimmingCharacters(in: .whitespaces).isEmpty }) { return Problem(text: "Type some text first.", isQuiet: true) }
         case "auto-redact":
-            if !["emails", "phones", "cards", "ids", "dates"].contains(where: { v.bool($0) }), v.strings("words").isEmpty { return Problem(text: "Choose what to look for.") }
+            if !["emails", "phones", "cards", "ids", "dates"].contains(where: { v.bool($0) }), v.strings("words").isEmpty { return Problem(text: "Choose what to look for.", isQuiet: true) }
         case "from-html":
             if fileCount == 0, v.string("url").trimmingCharacters(in: .whitespaces).isEmpty { return Problem(text: "Type a web address or add a file.", isQuiet: true) }
         default: break
@@ -177,6 +177,12 @@ enum NextTools {
             Catalog.tools(in: .create).filter { $0.input.kinds == [kind] }.map(\.id)
         } else { [] }
         return ids.filter { $0 != tool }.prefix(3).compactMap(Catalog.tool)
+    }
+    /// Leaves the way out of an error only if it leads somewhere: to another tool, and one that can open these files.
+    static func withUsefulFix(_ error: ToolError, after tool: ToolID, files: [InputFile]) -> ToolError {
+        let kinds = files.compactMap(\.kind)
+        if let fix = error.fix, fix != tool, kinds.count == files.count, Catalog.tool(fix)?.accepts(kinds, count: files.count) == true { return error }
+        var e = error; e.fix = nil; return e
     }
     /// The mascot shows up for the first result and every tenth one after that.
     static func isMascotMoment(_ finished: Int) -> Bool { finished == 1 || finished % 10 == 0 }

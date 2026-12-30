@@ -11,9 +11,6 @@ extern "C" {
 
 const char *pdf100_last_error(void);
 
-/// Builds missing form field appearances so filled values are visible everywhere.
-int pdf100_generate_appearances(qpdf_data qpdf);
-
 /// Draws annotations (and form fields) into page content, then removes them.
 /// required_flags / forbidden_flags are PDF annotation flag masks (0 / 0 flattens all visible ones).
 int pdf100_flatten_annotations(qpdf_data qpdf, int required_flags, int forbidden_flags);

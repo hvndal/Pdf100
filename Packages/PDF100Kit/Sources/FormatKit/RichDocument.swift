@@ -49,8 +49,10 @@ public struct HTMLBundle: Sendable, Equatable {
     public var title: String
     /// Page size in points when the format fixes it (slides), otherwise nil.
     public var pageSize: (width: Double, height: Double)?
-    public init(html: String, resources: [String: Data] = [:], title: String = "", pageSize: (width: Double, height: Double)? = nil) {
-        self.html = html; self.resources = resources; self.title = title; self.pageSize = pageSize
+    /// What couldn't be read, in sentences for the person whose file it is.
+    public var notes: [String]
+    public init(html: String, resources: [String: Data] = [:], title: String = "", pageSize: (width: Double, height: Double)? = nil, notes: [String] = []) {
+        self.html = html; self.resources = resources; self.title = title; self.pageSize = pageSize; self.notes = notes
     }
     public static func == (a: HTMLBundle, b: HTMLBundle) -> Bool { a.html == b.html && a.resources == b.resources && a.title == b.title }
 }

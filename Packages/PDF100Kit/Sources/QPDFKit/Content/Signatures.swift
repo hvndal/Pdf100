@@ -153,7 +153,9 @@ public struct StoredSignature: Sendable {
         while let f = stack.popLast(), seen.count < 100_000 {
             guard f.isDictionary, !f.isIndirect || seen.insert(f.objectID).inserted else { continue }
             stack += f["/Kids"]?.array ?? []
-            guard f.inherited("/FT")?.name == "/Sig", let v = f["/V"], v.isDictionary, let range = v["/ByteRange"]?.numbers?.map({ Int($0) }), range.count >= 4, range.count % 2 == 0 else { continue }
+            guard f.inherited("/FT")?.name == "/Sig", let v = f["/V"], v.isDictionary, let numbers = v["/ByteRange"]?.numbers, numbers.count >= 4, numbers.count % 2 == 0 else { continue }
+            let range = numbers.compactMap(\.whole)
+            guard range.count == numbers.count else { continue }
             let inside = range.enumerated().allSatisfy { i, n in n >= 0 && n <= file.count && (i % 2 == 0 || range[i - 1] <= file.count - n) }
             guard inside else { continue }
             var well = range.count == 4 && range[0] == 0 && range[2] > range[1]
@@ -173,7 +175,9 @@ public struct StoredSignature: Sendable {
     private static func trimmed(_ d: Data) -> Data {
         let b = [UInt8](d)
         guard b.count > 4, b[0] == 0x30, b[1] > 128, b[1] < 133 else { return d }
-        let n = Int(b[1]) - 128, length = b[2..<(2 + n)].reduce(0) { $0 << 8 | Int($1) }
+        let n = Int(b[1]) - 128
+        guard b.count >= 2 + n else { return d }
+        let length = b[2..<(2 + n)].reduce(0) { $0 << 8 | Int($1) }
         return 2 + n + length <= b.count ? Data(b[0..<(2 + n + length)]) : d
     }
 }

@@ -29,19 +29,23 @@ struct RepairRunner: ToolRunner {
     static func repair(_ data: Data, _ file: InputFile, fast: Bool, report: (Int, Int) -> Void) throws -> Repaired {
         var options = QPDFWriteOptions()
         options.linearize = fast
+        var lostLock = false
         for step in 0..<3 {
             try Task.checkCancellation()
             // First as it is, then with a new ending, then with a new list of pages.
-            guard let candidate = step == 0 ? data : step == 1 ? withNewEnding(data) : withNewPageList(data) else { continue }
+            guard let candidate = step == 0 ? closed(data) : step == 1 ? withNewEnding(data) : withNewPageList(data) else { continue }
             do {
                 let document = try QPDFDocument(data: candidate, password: file.password)
                 let promised = document.root["/Pages"]?["/Count"]?.int ?? 0
                 let count = document.pageCount
                 guard count > 0, isUsable(document) else { continue }
+                let found = document.takeWarnings()
+                // A locked file whose ending is gone opens without a password, but its pages are still scrambled.
+                if !document.isEncrypted, step > 0 || !found.isEmpty, hasLock(data) { lostLock = true; break }
                 if step == 2 { restoreParents(document) }
                 var notes = Saved.warnings(document, file)
                 let out = try document.write(options)
-                let problems = document.takeWarnings()
+                let problems = found + document.takeWarnings()
                 // Downloads sometimes save other data in front of the PDF. Many readers refuse such a file.
                 let stray = !data.starts(with: Data("%PDF-".utf8))
                 if stray { notes.append("Data that didn't belong to \(file.name) was removed from its start.") }
@@ -56,17 +60,31 @@ struct RepairRunner: ToolRunner {
                 if e.code == .wrongPassword { throw ToolError.locked }
             }
         }
-        if let redrawn = try redraw(data, file, report) {
+        if let redrawn = try redraw(data, file, report, lostLock: lostLock) {
             var out = redrawn
             if fast, let document = try? QPDFDocument(data: redrawn), let quick = try? document.write(options) { out = quick }
             return Repaired(data: out, fixed: true, notes: ["\(file.name) was badly damaged, so its pages were drawn again. Links, bookmarks and form fields are lost."])
         }
+        if lostLock { throw ToolError("This file can't be repaired", "It was locked, and the part needed to unlock it is missing. Try to get the file again from where it came from.") }
         throw ToolError("This file can't be repaired", "Too much of it is missing. Try to get the file again from where it came from.")
     }
 
     /// At least one page must have a size and something to read.
     private static func isUsable(_ d: QPDFDocument) -> Bool {
         (0..<d.pageCount).contains { d.page($0).isDictionary && d.page($0).inherited("/MediaBox") != nil }
+    }
+
+    /// True if the bytes hold the entry that says how a PDF was locked.
+    static func hasLock(_ data: Data) -> Bool {
+        let key = Data("/Filter".utf8), name = Array("/Standard".utf8)
+        var at = data.startIndex
+        while let found = data.range(of: key, in: at..<data.endIndex) {
+            at = found.upperBound
+            var i = at
+            while i < data.endIndex, isSpace(data[i]) { i += 1 }
+            if data.endIndex - i >= name.count, data[i..<(i + name.count)].elementsEqual(name) { return true }
+        }
+        return false
     }
 
     static func explain(_ warnings: [String]) -> [String] {
@@ -121,6 +139,10 @@ struct RepairRunner: ToolRunner {
         while let r = data.range(of: Data("obj".utf8), in: at..<data.endIndex) { at = r.upperBound; most = max(most, numbers(data, before: r.lowerBound)?.id ?? 0) }
         return most
     }
+    /// The engine drops the last object if nothing at all follows it, which is just where a download stops.
+    private static func closed(_ data: Data) -> Data {
+        data.suffix(1100).range(of: Data("startxref".utf8)) == nil ? data + Data("\n%%EOF\n".utf8) : data
+    }
     private static func withNewEnding(_ data: Data) -> Data? {
         guard let root = objects(data, type: "Catalog").last else { return nil }
         return data + Data("\ntrailer\n<< /Root \(root.id) \(root.generation) R /Size \(root.id + 1) >>\nstartxref\n0\n%%EOF\n".utf8)
@@ -138,8 +160,8 @@ struct RepairRunner: ToolRunner {
     }
 
     /// The system's own reader sometimes opens what nothing else does. Its pages are drawn into a new file.
-    private static func redraw(_ data: Data, _ file: InputFile, _ report: (Int, Int) -> Void) throws -> Data? {
-        guard let source = PDFDocument(data: data) else { return nil }
+    private static func redraw(_ data: Data, _ file: InputFile, _ report: (Int, Int) -> Void, lostLock: Bool) throws -> Data? {
+        guard let source = PDFDocument(data: data), source.isEncrypted || !lostLock else { return nil }
         if source.isLocked, !(file.password.map { source.unlock(withPassword: $0) } ?? false) { throw ToolError.locked }
         let count = source.pageCount
         guard count > 0 else { return nil }

@@ -131,6 +131,8 @@ public struct ContentShow {
     public let font: ContentFont
     /// Red, green and blue from 0 to 1, or nil for patterns and special inks.
     public let color: [Double]?
+    /// The tiling pattern its letters are drawn with.
+    public let pattern: PDFObject?
     /// Text matrix before the operator's own strings, and the transform around it.
     public let textMatrix, ctm: PDFMatrix
     public var isInvisible: Bool { renderMode == 3 || renderMode == 7 }
@@ -143,6 +145,8 @@ public struct ContentImage {
     /// Maps the unit square to the page. The picture's top edge is y = 1.
     public let matrix: PDFMatrix
     public let marked: Int
+    /// True for a stencil that may be filled with a pattern, which can hold text and pictures of its own.
+    public let isPatterned: Bool
     public var box: ContentRect { ContentRect(left: 0, bottom: 0, right: 1, top: 1).mapped(matrix) }
 }
 
@@ -166,6 +170,14 @@ public struct ContentPath {
     public let box: ContentRect
     /// True for a plain `re` rectangle.
     public let isRectangle: Bool
+    /// Index into `PageContent.marked`, or -1.
+    public let marked: Int
+}
+
+/// A drawing used as a transparency mask, and where it lies on the page.
+public struct ContentMask {
+    public let form: PDFObject
+    public let matrix: PDFMatrix
 }
 
 public struct ContentMarked {
@@ -189,7 +201,7 @@ public final class PageContent {
     public private(set) var paths: [ContentPath] = []
     public private(set) var marked: [ContentMarked] = []
     /// Drawings used as transparency masks through the graphics state.
-    public private(set) var masks: [PDFObject] = []
+    public private(set) var masks: [ContentMask] = []
     /// Why positions or structure can't be fully trusted. Empty for a healthy page.
     public private(set) var problems: Set<String> = []
 
@@ -236,7 +248,7 @@ public final class PageContent {
         var fill: [Double]? = [0, 0, 0]
         var stroke: [Double]? = [0, 0, 0]
         var fillSpace = 1, strokeSpace = 1
-        var pattern: PDFObject?
+        var fillPattern: PDFObject?, strokePattern: PDFObject?
     }
 
     /// Number of color parts of a space, 0 if colors in it can't be turned into red, green and blue here.
@@ -320,7 +332,7 @@ public final class PageContent {
                         tm = advance.then(tm)
                     }
                 }
-                shows.append(ContentShow(scope: scope.index, op: i, glyphs: from..<glyphs.count, size: s.size, horizontalScale: s.horizontalScale, characterSpacing: s.characterSpacing, wordSpacing: s.wordSpacing, rise: s.rise, renderMode: s.renderMode, fontName: s.fontName, font: font, color: s.fill, textMatrix: before, ctm: s.ctm))
+                shows.append(ContentShow(scope: scope.index, op: i, glyphs: from..<glyphs.count, size: s.size, horizontalScale: s.horizontalScale, characterSpacing: s.characterSpacing, wordSpacing: s.wordSpacing, rise: s.rise, renderMode: s.renderMode, fontName: s.fontName, font: font, color: s.fill, pattern: ([0, 2, 4, 6].contains(s.renderMode) ? s.fillPattern : nil) ?? ([1, 2, 5, 6].contains(s.renderMode) ? s.strokePattern : nil), textMatrix: before, ctm: s.ctm))
             }
             func paint(fill: Bool, stroke: Bool, evenOdd: Bool = false) {
                 defer { path = []; pathStart = nil; clip = 0; rectangle = false }
@@ -328,7 +340,7 @@ public final class PageContent {
                 var box = ContentRect.none
                 for e in path { switch e { case let .move(p), let .line(p): box.add(p); case let .curve(a, b, c): box.add(a); box.add(b); box.add(c); case .close: break } }
                 let width = s.lineWidth * abs(s.ctm.determinant).squareRoot()
-                paths.append(ContentPath(scope: scope.index, ops: begin...i, elements: path, isFilled: fill, isStroked: stroke, isEvenOdd: evenOdd, clip: clip, lineWidth: width, ctm: s.ctm, fill: s.fill, stroke: s.stroke, pattern: s.pattern, box: box, isRectangle: rectangle && path.count == 5))
+                paths.append(ContentPath(scope: scope.index, ops: begin...i, elements: path, isFilled: fill, isStroked: stroke, isEvenOdd: evenOdd, clip: clip, lineWidth: width, ctm: s.ctm, fill: s.fill, stroke: s.stroke, pattern: (fill ? s.fillPattern : nil) ?? (stroke ? s.strokePattern : nil), box: box, isRectangle: rectangle && path.count == 5, marked: mark))
             }
             func point(_ k: Int) -> ContentPoint { s.ctm.point(ContentPoint(n(k), n(k + 1))) }
 
@@ -340,7 +352,7 @@ public final class PageContent {
             case "gs":
                 guard let g = o.first?.name.flatMap({ scope.resources?["/ExtGState"]?[$0] }) else { break }
                 if let w = g["/LW"]?.double { s.lineWidth = w }
-                if let m = g["/SMask"], m.isDictionary, let form = m["/G"] { masks.append(form) }
+                if let m = g["/SMask"], m.isDictionary, let form = m["/G"] { masks.append(ContentMask(form: form, matrix: (PDFMatrix(form["/Matrix"]?.numbers) ?? .identity).then(s.ctm))) }
                 if let f = g["/Font"], f.isArray, f.count == 2 { s.font = font(f[0]); s.fontName = nil; s.size = f[1].double ?? s.size }
 
             case "BT": tm = .identity; tlm = .identity
@@ -350,7 +362,7 @@ public final class PageContent {
             case "Tz": s.horizontalScale = n(0) / 100
             case "TL": s.leading = n(0)
             case "Ts": s.rise = n(0)
-            case "Tr": s.renderMode = Int(n(0))
+            case "Tr": s.renderMode = n(0).whole ?? 0
             case "Tf":
                 guard o.count >= 2, let name = o[o.count - 2].name else { break }
                 s.size = o[o.count - 1].number ?? 0
@@ -394,23 +406,23 @@ public final class PageContent {
             case "b": build(.close); paint(fill: true, stroke: true)
             case "b*": build(.close); paint(fill: true, stroke: true, evenOdd: true)
 
-            case "g": s.pattern = nil; s.fillSpace = 1; s.fill = PageContent.rgb([n(0)], 1)
-            case "rg": s.pattern = nil; s.fillSpace = 3; s.fill = PageContent.rgb([n(0), n(1), n(2)], 3)
-            case "k": s.pattern = nil; s.fillSpace = 4; s.fill = PageContent.rgb([n(0), n(1), n(2), n(3)], 4)
-            case "G": s.strokeSpace = 1; s.stroke = PageContent.rgb([n(0)], 1)
-            case "RG": s.strokeSpace = 3; s.stroke = PageContent.rgb([n(0), n(1), n(2)], 3)
-            case "K": s.strokeSpace = 4; s.stroke = PageContent.rgb([n(0), n(1), n(2), n(3)], 4)
-            case "cs": s.pattern = nil; s.fillSpace = components(o.first, scope.resources); s.fill = s.fillSpace == 0 ? nil : [0, 0, 0]
-            case "CS": s.strokeSpace = components(o.first, scope.resources); s.stroke = s.strokeSpace == 0 ? nil : [0, 0, 0]
+            case "g": s.fillPattern = nil; s.fillSpace = 1; s.fill = PageContent.rgb([n(0)], 1)
+            case "rg": s.fillPattern = nil; s.fillSpace = 3; s.fill = PageContent.rgb([n(0), n(1), n(2)], 3)
+            case "k": s.fillPattern = nil; s.fillSpace = 4; s.fill = PageContent.rgb([n(0), n(1), n(2), n(3)], 4)
+            case "G": s.strokePattern = nil; s.strokeSpace = 1; s.stroke = PageContent.rgb([n(0)], 1)
+            case "RG": s.strokePattern = nil; s.strokeSpace = 3; s.stroke = PageContent.rgb([n(0), n(1), n(2)], 3)
+            case "K": s.strokePattern = nil; s.strokeSpace = 4; s.stroke = PageContent.rgb([n(0), n(1), n(2), n(3)], 4)
+            case "cs": s.fillPattern = nil; s.fillSpace = components(o.first, scope.resources); s.fill = s.fillSpace == 0 ? nil : [0, 0, 0]
+            case "CS": s.strokePattern = nil; s.strokeSpace = components(o.first, scope.resources); s.stroke = s.strokeSpace == 0 ? nil : [0, 0, 0]
             case "scn", "SCN":
                 let v = o.compactMap(\.number)
                 if let name = o.last?.name {
                     let p = scope.resources?["/Pattern"]?[name]
-                    if p?["/PatternType"]?.int == 1 { s.pattern = p }
-                    if op.name == "scn" { s.fill = nil } else { s.stroke = nil }
-                } else if op.name == "scn" { s.pattern = nil; s.fill = PageContent.rgb(v, s.fillSpace) } else { s.stroke = PageContent.rgb(v, s.strokeSpace) }
-            case "sc": s.pattern = nil; s.fill = PageContent.rgb(o.compactMap(\.number), s.fillSpace)
-            case "SC": s.stroke = PageContent.rgb(o.compactMap(\.number), s.strokeSpace)
+                    let tiles = p?["/PatternType"]?.int == 1 ? p : nil
+                    if op.name == "scn" { s.fill = nil; s.fillPattern = tiles } else { s.stroke = nil; s.strokePattern = tiles }
+                } else if op.name == "scn" { s.fillPattern = nil; s.fill = PageContent.rgb(v, s.fillSpace) } else { s.strokePattern = nil; s.stroke = PageContent.rgb(v, s.strokeSpace) }
+            case "sc": s.fillPattern = nil; s.fill = PageContent.rgb(o.compactMap(\.number), s.fillSpace)
+            case "SC": s.strokePattern = nil; s.stroke = PageContent.rgb(o.compactMap(\.number), s.strokeSpace)
 
             case "BMC", "BDC":
                 var values: [String: ContentValue]?, properties: PDFObject?
@@ -422,12 +434,12 @@ public final class PageContent {
                 mark = marked.count - 1
             case "EMC": if mark >= 0, marked[mark].scope == scope.index { mark = marked[mark].parent }
 
-            case "BI": images.append(ContentImage(scope: scope.index, op: i, object: nil, matrix: s.ctm, marked: mark))
+            case "BI": images.append(ContentImage(scope: scope.index, op: i, object: nil, matrix: s.ctm, marked: mark, isPatterned: s.fillPattern != nil))
             case "Do":
                 guard let name = o.last?.name else { break }
                 // A name that leads nowhere draws nothing in any viewer.
                 guard let x = scope.resources?["/XObject"]?[name], x.isStream else { break }
-                if x["/Subtype"]?.name == "/Image" { images.append(ContentImage(scope: scope.index, op: i, object: x, matrix: s.ctm, marked: mark)); break }
+                if x["/Subtype"]?.name == "/Image" { images.append(ContentImage(scope: scope.index, op: i, object: x, matrix: s.ctm, marked: mark, isPatterned: s.fillPattern != nil && x["/ImageMask"]?.bool == true)); break }
                 guard x["/Subtype"]?.name == "/Form" || x["/BBox"] != nil else { break }
                 let id = x.objectID
                 guard stack.count < 24, id == 0 || !stack.contains(id) else { problems.insert("nesting"); break }
@@ -487,20 +499,13 @@ public final class PageContent {
         try document.check()
     }
     private func prune(_ resources: PDFObject, scope: ContentScope, bytes: [UInt8]) {
-        var drawings: Set<String> = [], lists: Set<String> = []
-        func collect(_ ops: [ContentOperator]) {
-            for op in ops {
-                if op.name == "Do", let n = op.operands.last?.name { drawings.insert(n) }
-                if op.name == "BDC" || op.name == "DP", op.operands.count > 1, let n = op.operands[1].name { lists.insert(n) }
-            }
-        }
-        collect(ContentLexer.operators(in: bytes).operators)
+        var used = UsedResources(Data(bytes))
         // Old forms may borrow the names of whoever uses them.
-        for child in scopes where child.index > scope.index && child.form != nil && child.form?["/Resources"] == nil && child.edits.isEmpty { collect(child.operators) }
-        for (category, used) in [("/XObject", drawings), ("/Properties", lists)] {
+        for child in scopes where child.index > scope.index && child.form != nil && child.form?["/Resources"] == nil && child.edits.isEmpty { used.add(child.operators) }
+        for category in UsedResources.categories {
             guard let old = resources[category], old.isDictionary else { continue }
             let kept = document.newDictionary()
-            for key in old.keys where used.contains(key) { kept[key] = old[key] }
+            for key in old.keys where used.has(key, in: category) { kept[key] = old[key] }
             resources[category] = kept
         }
     }

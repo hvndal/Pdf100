@@ -8,6 +8,9 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @State private var shell = ShellModel()
     @State private var isLaunching = true
+    @State private var isCollecting = false
+    /// More may have been shared while the first files were being copied.
+    @State private var collectsAgain = false
 
     var body: some View {
         @Bindable var app = app
@@ -58,14 +61,19 @@ struct RootView: View {
     }
     /// Brings in what arrived through the share menu.
     private func collect() async {
-        let files = await app.library.takeShared()
+        // Launching and coming to the front both ask for this. Two at once would bring in the same file twice.
+        guard !isCollecting else { collectsAgain = true; return }
+        isCollecting = true
+        defer { isCollecting = false }
+        var files: [InputFile] = []
+        repeat { collectsAgain = false; files += await app.library.takeShared() } while collectsAgain
         guard !files.isEmpty else { return }
         if shell.needsOnboarding { shell.finishOnboarding() }
         show(files)
     }
     /// Someone in the middle of a tool keeps their place. The new files are in the list, one tap away.
     private func show(_ files: [InputFile]) {
-        if case .tool? = app.path.last {
+        if app.hasOpenTool {
             app.say(files.count == 1 ? "\(files[0].name) was added to Files" : "\(files.count) files were added to Files")
         } else {
             app.tab = .home
@@ -105,7 +113,7 @@ private struct MainTabs: View {
             PendingTool.shared.id = nil
             app.start(tool, shell: shell)
         }
-        .task(id: canStartAds) { if canStartAds { await app.ads.start(unlocked: app.store.isUnlocked) } }
+        .task(id: canStartAds) { if canStartAds { await app.ads.start { canStartAds && !app.store.isUnlocked } } }
     }
 
     private var showsBar: Bool { app.path.isEmpty && !shell.isSearching }

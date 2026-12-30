@@ -82,6 +82,8 @@ public final class ZipReader {
     private var folded: [String: String] = [:]
     private var counted: Set<String> = []
     private var total = 0
+    /// Parts that are there but couldn't be read, and were left out.
+    private var damaged: Set<String> = []
     /// Files only, in the order of the ZIP's own list.
     public private(set) var paths: [String] = []
 
@@ -188,5 +190,13 @@ public final class ZipReader {
         return out
     }
     /// For parts that may be left out of a file.
-    func optional(_ path: String) -> Data? { contains(path) ? try? data(path) : nil }
+    func optional(_ path: String) -> Data? {
+        guard contains(path) else { return nil }
+        do { return try data(path) } catch { leaveOut(path); return nil }
+    }
+    func leaveOut(_ path: String) { damaged.insert(path) }
+    /// Tells people about parts that were left out. `known` are those the caller already told them about.
+    func damageNotes(except known: Set<String> = []) -> [String] {
+        damaged.subtracting(known).isEmpty ? [] : ["Some parts of the file are damaged, so pictures, notes or styles may be missing."]
+    }
 }

@@ -96,7 +96,7 @@ struct ResultView: View {
         LazyVStack(spacing: 0) {
             ForEach(files) { file in
                 if file.id != files.first?.id { Theme.line.frame(height: 1).padding(.leading, 16) }
-                OutputRow(file: file, isNaming: isNaming, onOpen: { preview = file.url }, onShare: { sharing = SharedFiles(urls: [file.url]) },
+                OutputRow(file: file, isNaming: isNaming, onOpen: { afterTyping { preview = files.first { $0.id == file.id }?.url } }, onShare: { afterTyping { share(files.filter { $0.id == file.id }) } },
                           onRename: { newName = file.name; renaming = file }, onName: { rename(file, to: $0) })
             }
         }
@@ -107,8 +107,8 @@ struct ResultView: View {
         VStack(alignment: .leading, spacing: 4) {
             SectionLabel(files.count == 1 ? "Do more with this file" : "Do more with these files")
             FlowLayout(spacing: 8) {
-                ForEach(next) { tool in chip(tool.name, tool.icon) { app.open(.tool(tool.id, inputs)) } }
-                chip("More tools", "ellipsis") { app.open(.files(inputs)) }
+                ForEach(next) { tool in chip(tool.name, tool.icon) { afterTyping { app.open(.tool(tool.id, inputs)) } } }
+                chip("More tools", "ellipsis") { afterTyping { app.open(.files(inputs)) } }
             }
         }.padding(.top, 24)
     }
@@ -121,10 +121,10 @@ struct ResultView: View {
     }
     @ViewBuilder private var buttons: some View {
         if files.isEmpty { PrimaryButton("Done", action: close) } else if files.count > 1 || isNaming {
-            PrimaryButton(allSaved ? "Saved" : files.count == 1 ? "Save to Files" : "Save all to Files", icon: allSaved ? "checkmark" : "arrow.down.to.line", isBusy: isSaving) { save() }.disabled(allSaved).accessibilityIdentifier("save")
-            SecondaryButton(files.count == 1 ? "Share" : "Share all", icon: "square.and.arrow.up") { shareAll() }.accessibilityIdentifier("share")
+            PrimaryButton(allSaved ? "Saved" : files.count == 1 ? "Save to Files" : "Save all to Files", icon: allSaved ? "checkmark" : "arrow.down.to.line", isBusy: isSaving) { afterTyping { save() } }.disabled(allSaved).accessibilityIdentifier("save")
+            SecondaryButton(files.count == 1 ? "Share" : "Share all", icon: "square.and.arrow.up") { afterTyping { share(files) } }.accessibilityIdentifier("share")
         } else {
-            PrimaryButton("Share", icon: "square.and.arrow.up") { shareAll() }.accessibilityIdentifier("share")
+            PrimaryButton("Share", icon: "square.and.arrow.up") { share(files) }.accessibilityIdentifier("share")
             SecondaryButton(allSaved ? "Saved" : "Save to Files", icon: allSaved ? "checkmark" : "arrow.down.to.line") { save() }.disabled(allSaved || isSaving).accessibilityIdentifier("save")
         }
     }
@@ -148,8 +148,14 @@ struct ResultView: View {
             if let i = files.firstIndex(where: { $0.id == f.id }) { files[i].facts = facts }
         }
     }
-    private func close() { if isKept { onDone() } else { asksToKeep = true } }
-    private func shareAll() { sharing = SharedFiles(urls: files.map(\.url)) }
+    private func close() { afterTyping { if isKept { onDone() } else { asksToKeep = true } } }
+    private func share(_ files: [OutputFile]) { sharing = SharedFiles(urls: files.map(\.url)) }
+    /// A name that is still being typed counts. Its field hands it over when it loses focus, which takes a moment.
+    private func afterTyping(_ go: @escaping () -> Void) {
+        guard isNaming else { go(); return }
+        Keyboard.hide()
+        Task { try? await Task.sleep(for: .milliseconds(60)); go() }
+    }
 
     private func save(then: (() -> Void)? = nil) {
         let waiting = files.filter { $0.saved == nil }

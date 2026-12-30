@@ -4,6 +4,31 @@ import Foundation
 public enum RarReader {
     /// Every file in a RAR archive, in the archive's own order. Reads RAR 4 and RAR 5.
     public static func entries(_ url: URL) throws -> [(path: String, data: Data)] {
+        var out: [(path: String, data: Data)] = []
+        try unpack(url) { path, next in
+            var data = Data()
+            while let piece = try next() { data.append(piece) }
+            out.append((path, data))
+        }
+        return out
+    }
+
+    /// Unpacks every file into `folder` under a name of its own, for archives too large for memory.
+    public static func extract(_ url: URL, to folder: URL) throws -> [(path: String, file: URL)] {
+        var out: [(path: String, file: URL)] = []
+        try unpack(url) { path, next in
+            let file = folder.appendingPathComponent("\(out.count)")
+            try Data().write(to: file)
+            let handle = try FileHandle(forWritingTo: file)
+            defer { try? handle.close() }
+            while let piece = try next() { try handle.write(contentsOf: piece) }
+            out.append((path, file))
+        }
+        return out
+    }
+
+    /// Calls `store` for each file. It has to ask for pieces of the content until there are none left.
+    private static func unpack(_ url: URL, _ store: (_ path: String, _ next: () throws -> Data?) throws -> Void) throws {
         _ = utf8Locale
         guard let a = archive_read_new() else { throw FormatError(.damaged, "\(url.lastPathComponent) can't be opened.") }
         defer { archive_read_free(a) }
@@ -11,8 +36,8 @@ public enum RarReader {
         archive_read_support_format_rar5(a)
         let opened = url.withUnsafeFileSystemRepresentation { path in archive_read_open_filename(a, path, 65536) }
         guard opened == 0 else { throw problem(a, url) }
-        var out: [(path: String, data: Data)] = []
-        var total = 0
+        var total = 0, count = 0
+        var buffer = [UInt8](repeating: 0, count: 1 << 18)
         var entry: OpaquePointer?
         while true {
             let status = archive_read_next_header(a, &entry)
@@ -21,21 +46,19 @@ public enum RarReader {
             if archive_entry_is_encrypted(entry) != 0 { throw FormatError.locked(url.lastPathComponent) }
             // 0o100000 is a regular file. Folders and links have nothing to read.
             guard Int(archive_entry_filetype(entry)) & 0o170000 == 0o100000 else { continue }
-            let path = ZipWriter.clean(name(entry) ?? String(format: "file %04d", out.count + 1))
-            var data = Data()
-            var buffer = [UInt8](repeating: 0, count: 1 << 18)
-            while true {
+            let path = ZipWriter.clean(name(entry) ?? String(format: "file %04d", count + 1))
+            try store(path) {
+                try Task.checkCancellation()
                 let n = buffer.withUnsafeMutableBytes { archive_read_data(a, $0.baseAddress, $0.count) }
-                if n == 0 { break }
+                if n == 0 { return nil }
                 guard n > 0 else { throw problem(a, url) }
                 total += n
                 guard total <= ZipReader.maxTotal else { throw FormatError(.tooLarge, "\(url.lastPathComponent) unpacks to more data than the app can handle.") }
-                data.append(contentsOf: buffer[..<n])
+                return Data(buffer[..<n])
             }
-            out.append((path, data))
+            count += 1
         }
-        guard !out.isEmpty else { throw FormatError.damaged(url.lastPathComponent) }
-        return out
+        guard count > 0 else { throw FormatError.damaged(url.lastPathComponent) }
     }
 
     /// libarchive converts file names through the C locale, which knows only ASCII until a UTF-8 one is chosen.

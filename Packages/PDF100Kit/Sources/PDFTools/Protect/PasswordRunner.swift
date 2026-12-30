@@ -52,11 +52,21 @@ struct PasswordRunner: ToolRunner {
         var notes: [String] = []
         if document.isEncrypted { notes.append("\(file.name) already had a password. The new one replaces it.") }
         if Saved.isSigned(document) { notes.append("\(file.name) has a digital signature. It no longer counts in the locked copy, because the file changed.") }
+        // Limits that only the owner may lift must not disappear just because someone adds a password.
+        var allowed = PDFPermissions()
+        if document.isEncrypted, document.permissions != allowed {
+            if Self.isOwner(file.password ?? "", file) {
+                notes.append("\(file.name) had limits on printing, copying or editing. You opened it as its owner, so the locked copy has none. Set permissions adds them again.")
+            } else {
+                allowed = document.permissions
+                notes.append("\(file.name) has limits on printing, copying or editing. They stay in the locked copy.")
+            }
+        }
         let typed = job.options.string("password")
         // Readers differ in how they treat unusual letters, so the result is opened with what was typed before it is handed over.
         for password in [Self.normal(typed), typed] {
             var options = QPDFWriteOptions()
-            options.encryption = .aes256(user: password, owner: Self.random(), permissions: PDFPermissions())
+            options.encryption = .aes256(user: password, owner: Self.random(), permissions: allowed)
             let data = try document.write(options)
             guard let check = PDFDocument(data: data), check.isLocked, check.unlock(withPassword: typed) else { continue }
             let url = job.output("\(file.name) locked", "pdf")

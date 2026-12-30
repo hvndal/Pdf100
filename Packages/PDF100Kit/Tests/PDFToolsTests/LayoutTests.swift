@@ -142,6 +142,26 @@ import ToolModel
         let x = d.page(0)["/Resources"]?["/XObject"]
         #expect(x?.keys.map { H.text(x?[$0]?.streamData(.full)) } == ["%shown"] && d.page(0)["/Annots"] == nil)
     }
+    /// Values without a picture, and pictures that are right, both have to reach the sheet.
+    @Test func filledFieldsShowOnSheets() async throws {
+        let look = "BT /F1 12 Tf 2 60 Td (First line) Tj 0 -14 Td (Second line) Tj ET"
+        let more = ["<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Jane Doe) /DA (/F1 12 Tf 0 g) /Rect [72 500 300 520] /F 4 >>",
+                    "<< /Type /Annot /Subtype /Widget /FT /Tx /Ff 4096 /T (address) /V (First line\\rSecond line) /DA (/F1 12 Tf 0 g) /Rect [72 400 300 480] /F 4 /AP << /N 15 0 R >> >>",
+                    "<< /Type /XObject /Subtype /Form /BBox [0 0 228 80] /Resources << /Font << /F1 3 0 R >> >> /Length \(look.utf8.count) >> stream\n\(look)\nendstream"]
+        for stale in ["", "/NeedAppearances true"] {
+            let form = "/AcroForm << \(stale) /Fields [13 0 R 14 0 R] /DR << /Font << /F1 3 0 R >> >> >>"
+            let f = try H.file(H.pages(1, catalog: form, extra: [1: "/Annots [13 0 R 14 0 R]"], more: more))
+            let d = try H.open(await Fixture.run("n-up", [f]).files[0])
+            let sheet = try #require(d.page(0)["/Resources"]?["/XObject"]?["/Page0"])
+            let drawn = try PageContent(document: d, form: sheet).lines().map(\.text)
+            #expect(Set(drawn) == ["Page 1", "Jane Doe", "First line", "Second line"], "\(stale) \(drawn)")
+        }
+    }
+    @Test func pagesNamedTwiceAreScaledOnce() async throws {
+        let r = try await Fixture.run("scale", [H.file(3)], ["percent": .number(50), "pages": .string("1-3, 2")])
+        let d = try H.open(r.files[0])
+        #expect(Set((0..<3).map { H.text(d.page($0).pageContent).components(separatedBy: " cm").count }) == [2])
+    }
     @Test func gridsFillTheSheet() {
         let a4 = (width: 595.28, height: 841.89)
         let two = SheetPlan.grid(2, page: a4, paper: a4)

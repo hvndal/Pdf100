@@ -14,6 +14,7 @@ struct InspectorView: View {
     @State private var inside: [Inside] = []
     @State private var added: [URL] = []
     @State private var removed: Set<String> = []
+    @State private var wasPortfolio = false
     @State private var isLoading = true
     @State private var problem: String?
     @State private var picking = false
@@ -21,7 +22,7 @@ struct InspectorView: View {
     @State private var sharing: SharedFiles?
     private struct Inside: Identifiable, Equatable { let name: String; let size: Int; var id: String { name } }
 
-    private var hasChanges: Bool { !added.isEmpty || !removed.isEmpty || session.form.values.bool("portfolio") }
+    private var hasChanges: Bool { !added.isEmpty || !removed.isEmpty || session.form.values.bool("portfolio") != wasPortfolio }
 
     var body: some View {
         ScrollView {
@@ -46,6 +47,7 @@ struct InspectorView: View {
         .quickLookPreview($preview)
         .sheet(item: $sharing) { ShareSheet(urls: $0.urls) { _ in } }
         .task { await load() }
+        .asksBeforeLeaving(hasChanges, text: "Your changes to this file will be lost.")
     }
     private var attachments: some View {
         Card {
@@ -89,11 +91,13 @@ struct InspectorView: View {
     private func load() async {
         guard isLoading else { return }
         let source = file
-        let read = await Task.detached(priority: .userInitiated) { () -> ([ReportSection]?, [(name: String, size: Int)]?) in
-            (try? Inspector.report(source), try? Inspector.attachments(source))
+        let read = await Task.detached(priority: .userInitiated) { () -> ([ReportSection]?, [(name: String, size: Int)]?, Bool) in
+            (try? Inspector.report(source), try? Inspector.attachments(source), (try? Inspector.isPortfolio(source)) ?? false)
         }.value
         report = read.0 ?? []
         inside = (read.1 ?? []).map { Inside(name: $0.name, size: $0.size) }
+        // The switch shows what the file is now. Left off, saving any other change would undo the portfolio.
+        wasPortfolio = read.2; session.form.values["portfolio"] = .bool(read.2)
         if read.0 == nil || read.1 == nil { problem = "Some details couldn't be read. The file may be damaged." }
         withAnimation(Motion.settle) { isLoading = false }
     }

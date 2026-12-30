@@ -109,6 +109,8 @@ struct Scrubber {
         if let xmp = root["/Metadata"]?.streamData().flatMap(XMPPacket.text), xmp.contains("pdfaid") { hadArchiveLabel = true }
         if root["/PieceInfo"]?["/SearchIndex"] != nil { add("Search index") }
         for key in ["/SpiderInfo", "/Perms"] where root[key] != nil { root[key] = nil; add("Private data of other apps") }
+        // Certificates of the people who signed.
+        if root["/DSS"] != nil { root["/DSS"] = nil; add("Signature details") }
         if let tree = root["/Names"] {
             if tree["/JavaScript"] != nil { tree["/JavaScript"] = nil; add("Scripts") }
             for key in ["/IDS", "/URLS"] where tree[key] != nil { tree[key] = nil; add("Web addresses it was saved from") }
@@ -124,6 +126,7 @@ struct Scrubber {
             report(i + 1, count + 1)
         }
         try walk(root, &seen)
+        if counts["Signature details"] != nil, let form = root["/AcroForm"] { form["/SigFlags"] = nil }
         try document.check()
         report(count + 1, count + 1)
     }
@@ -150,10 +153,19 @@ struct Scrubber {
         if o["/LastModified"] != nil { o["/LastModified"] = nil; add("Dates on pages and pictures") }
         if o["/Thumb"] != nil { o["/Thumb"] = nil; add("Small previews of pages") }
         for key in ["/A", "/OpenAction", "/Next"] where o[key]?["/S"]?.name == "/JavaScript" { o[key] = nil; add("Scripts") }
+        // An action can be followed by a list of others.
+        if let next = o["/Next"]?.array {
+            let rest = next.filter { $0["/S"]?.name != "/JavaScript" }
+            if rest.count < next.count { o["/Next"] = rest.isEmpty ? nil : document.newArray(rest); add("Scripts", next.count - rest.count) }
+        }
         if let triggers = o["/AA"] {
             for key in triggers.keys where triggers[key]?["/S"]?.name == "/JavaScript" { triggers[key] = nil; add("Scripts") }
             if triggers.keys.isEmpty { o["/AA"] = nil }
         }
+        // Actions that play a film can carry a script of their own.
+        if o["/S"]?.name != nil, o["/JS"] != nil { o["/JS"] = nil; add("Scripts") }
+        // Who signed, when, where and why. The picture of the signature on the page stays.
+        if let v = o["/V"], v.isDictionary, v["/ByteRange"] != nil || v["/Type"]?.name == "/Sig" || (o["/FT"] ?? o.inherited("/FT"))?.name == "/Sig" { o["/V"] = nil; add("Signature details") }
         if let embedded = o["/EF"], embedded.isDictionary {
             for key in embedded.keys {
                 guard let details = embedded[key]?["/Params"] else { continue }
@@ -209,6 +221,7 @@ struct Scrubber {
         if comments > 0 { out.append("\(comments) \(comments == 1 ? "comment stays" : "comments stay") on the pages of \(name), without names and dates.") }
         if let off = document.root["/OCProperties"]?["/D"]?["/OFF"], off.count > 0 { out.append("\(name) has layers that are switched off. What's on them is still in the file.") }
         if counts["Scripts"] != nil, (document.root["/AcroForm"]?["/Fields"]?.count ?? 0) > 0 { out.append("Form fields in \(name) no longer calculate or check what's typed, because scripts were removed.") }
+        if counts["Signature details"] != nil { out.append("If a signature shows a name or date on a page of \(name), it still does.") }
         if hadArchiveLabel { out.append("\(name) was marked as PDF/A. That mark is part of the hidden data, so it's gone too.") }
         return out
     }

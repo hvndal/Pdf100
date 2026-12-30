@@ -131,6 +131,31 @@ import ToolModel
         }
     }
 
+    /// Without the part that says how to unlock it, the pages of a locked file can't be read any more.
+    @Test func repairDoesNotHandOverScrambledPages() async throws {
+        var options = QPDFWriteOptions(); options.objectStreams = .disable
+        for (user, given) in [("open", "open"), ("", nil)] as [(String, String?)] {
+            options.encryption = .aes256(user: user, owner: "own", permissions: PDFPermissions())
+            let file = try F.save(F.document([F.letter]), name: "Locked", options)
+            let whole = try Data(contentsOf: file.url)
+            #expect(try await F.run("repair", [InputFile(url: file.url, password: given)]).message.hasPrefix("No damage was found."))
+            try Data(whole[..<(try #require(whole.range(of: Data("\nxref".utf8))).lowerBound)]).write(to: file.url)
+            #expect(await F.title { _ = try await F.run("repair", [InputFile(url: file.url, password: given)]) } == "This file can't be repaired")
+        }
+        #expect(RepairRunner.hasLock(Data("<</Filter /Standard/V 5>>".utf8)) && !RepairRunner.hasLock(Data("<< /Filter /FlateDecode >> /Standard".utf8)))
+    }
+
+    @Test func absurdPictureSizesAreLeftAlone() async throws {
+        let d = try F.document([F.letter]), photo = image(d, 300, 300, pixels(300, 300)), mask = image(d, 300, 300, pixels(300, 300, 1), space: "/DeviceGray")
+        photo["/Width"] = d.newInt(4_000_000_000); photo["/Height"] = d.newInt(4_000_000_000)
+        let sound = image(d, 900, 900, pixels(900, 900)); mask["/Width"] = d.newInt(4_000_000_000); mask["/Height"] = d.newInt(4_000_000_000); sound["/SMask"] = mask
+        for o in [photo, sound] {
+            let name = d.addResource(o, category: "/XObject", prefix: "Im", toPage: 0)
+            d.appendContent(Data("60 0 0 60 60 60 cm \(name) Do".utf8), toPage: d.page(0))
+        }
+        #expect(try await F.run("compress", [F.save(d)], ["level": .string("strong")]).files.count == 1)
+    }
+
     @Test func repairIsHonestAboutSoundAndHopelessFiles() async throws {
         let (file, _) = try classic()
         #expect(try await F.run("repair", [file]).message == "No damage was found. The copy loads faster on the web.")

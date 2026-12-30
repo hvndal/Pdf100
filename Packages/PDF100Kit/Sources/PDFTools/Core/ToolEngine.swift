@@ -18,7 +18,10 @@ public enum ToolEngine {
         do {
             return try await Task.detached(priority: .userInitiated) { try await type.init().run(job) }.valueWithCancellation
         } catch let e as ToolError { throw e } catch is CancellationError { throw CancellationError() } catch {
-            throw ToolError("That didn't work", (error as NSError).domain == NSCocoaErrorDomain ? "There may not be enough free space. Free some up and try again." : "The file may be damaged. Try repairing it first.", fix: "repair")
+            if (error as NSError).domain == NSCocoaErrorDomain { throw ToolError("That didn't work", "There may not be enough free space. Free some up and try again.") }
+            // Only a PDF can be repaired.
+            guard !job.files.isEmpty, job.files.allSatisfy({ $0.kind == .pdf }) else { throw ToolError("That didn't work", "The file may be damaged. Check that it opens in another app, or try another file.") }
+            throw ToolError("That didn't work", "The file may be damaged. Try repairing it first.", fix: "repair")
         }
     }
 }

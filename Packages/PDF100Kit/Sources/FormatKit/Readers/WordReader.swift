@@ -628,7 +628,11 @@ final class WordPage {
                 var look = CSS()
                 func line(_ side: String, _ alternative: String, inner: String, atEdge: Bool) -> XNode? {
                     let direct = tc?.first("tcBorders")
-                    return direct?.first(side) ?? direct?.first(alternative) ?? styled?.first(side) ?? styled?.first(alternative) ?? (atEdge ? nil : styled?.first(inner)) ?? (atEdge ? exception?.first(side) ?? edges?.first(side) ?? edges?.first(alternative) : exception?.first(inner) ?? edges?.first(inner))
+                    if let own = direct?.first(side) ?? direct?.first(alternative) { return own }
+                    if let own = styled?.first(side) ?? styled?.first(alternative) { return own }
+                    guard atEdge else { return styled?.first(inner) ?? exception?.first(inner) ?? edges?.first(inner) }
+                    if let own = exception?.first(side) { return own }
+                    return edges?.first(side) ?? edges?.first(alternative)
                 }
                 if let b = border(line("top", "top", inner: "insideH", atEdge: i == 0)) { look["border-top"] = b }
                 if let b = border(line("bottom", "bottom", inner: "insideH", atEdge: bottomRow >= rows.count - 1)) { look["border-bottom"] = b }

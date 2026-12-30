@@ -533,7 +533,11 @@ final class ODFPage {
         if kind == "axial" { stops = stops.reversed().map { ((1 - $0.at) / 2, $0.color) } + stops.map { (0.5 + $0.at / 2, $0.color) } }
         // Round gradients are written from the outside in.
         if radial { stops = stops.reversed().map { (1 - $0.at, $0.color) } }
-        let raw = g["draw:angle"] ?? "0", turn = raw.hasSuffix("deg") ? Double(raw.dropLast(3)) ?? 0 : raw.hasSuffix("rad") ? (Double(raw.dropLast(3)) ?? 0) * 180 / .pi : (Double(raw) ?? 0) / 10
+        let raw: String = g["draw:angle"] ?? "0"
+        let turn: Double
+        if raw.hasSuffix("deg") { turn = Double(raw.dropLast(3)) ?? 0 }
+        else if raw.hasSuffix("rad") { let radians: Double = Double(raw.dropLast(3)) ?? 0; turn = radians * 180 / Double.pi }
+        else { let tenths: Double = Double(raw) ?? 0; turn = tenths / 10 }
         return drawing.gradient(stops, angle: 90 - turn, radial: radial, center: (share("draw:cx") ?? 0.5, share("draw:cy") ?? 0.5))
     }
     private func paint(_ l: Look) -> Drawing.Paint? {

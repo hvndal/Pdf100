@@ -2,10 +2,12 @@ import Foundation
 import Testing
 import ToolModel
 #if canImport(UIKit)
+import CoreML
 import PDFKit
 import PDFTools
 import SwiftUI
 import UIKit
+import Vision
 #endif
 @testable import PDF100
 
@@ -521,6 +523,98 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         #expect(FileManager.default.fileExists(atPath: path))
         one = nil
         #expect(!FileManager.default.fileExists(atPath: path))
+    }
+}
+
+/// Reads a picture with large, clear words, the whole way the app does it.
+@Suite(.serialized) struct TextRecognitionTests {
+    private let folder = JobFolder()
+    private static let words = ["GARDEN", "WINDOW", "LETTER"], size = CGSize(width: 1200, height: 900)
+
+    private static func picture() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1; format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            let look: [NSAttributedString.Key: Any] = [.font: UIFont.boldSystemFont(ofSize: 130), .foregroundColor: UIColor.black]
+            for (n, word) in words.enumerated() { (word as NSString).draw(at: CGPoint(x: 120, y: 90 + 250 * n), withAttributes: look) }
+        }
+    }
+
+    @Test func aPhotoBecomesText() async throws {
+        let picture = Self.picture(), url = folder.url.appendingPathComponent("Photo.png")
+        try #require(picture.pngData()).write(to: url)
+        try await check("ocr-text", InputFile(url: url), picture) { $0.text ?? "" }
+    }
+
+    @Test func aScanBecomesSearchable() async throws {
+        let picture = Self.picture(), url = folder.url.appendingPathComponent("Scan.pdf")
+        let page = CGRect(x: 0, y: 0, width: 600, height: 450)
+        try UIGraphicsPDFRenderer(bounds: page).writePDF(to: url) { context in context.beginPage(); picture.draw(in: page) }
+        #expect((PDFDocument(url: url)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        try await check("ocr", InputFile(url: url), picture) { result in
+            let out = try #require(result.files.first)
+            return try #require(PDFDocument(url: out)).string ?? ""
+        }
+    }
+
+    /// Runs the real tool. The words must come out wherever Vision works, and the reason must be plain wherever it doesn't.
+    private func check(_ id: ToolID, _ file: InputFile, _ picture: UIImage, _ text: (ToolResult) throws -> String) async throws {
+        let probe = await Self.probe(try #require(picture.cgImage))
+        print(probe.text)
+        let job = try ToolJob(tool: id, files: [file], options: OptionValues(defaultsFor: tool(id)), directory: folder.url.appendingPathComponent("out"))
+        do {
+            let found = try text(try await ToolEngine.run(job)).uppercased()
+            for word in Self.words { #expect(found.contains(word), "\(word) is missing in \"\(found)\"\n\(probe.text)") }
+        } catch let error as ToolError {
+            guard !probe.works else { Issue.record("\(id): \(error.title). \(error.message)\n\(probe.text)"); return }
+            // Where Vision answers but never sees a word, the tool can't know more than that either.
+            let plain = ["The text couldn't be read", "Reading the text took too long"] + (probe.ran ? ["No text found"] : [])
+            #expect(plain.contains(error.title), "\(error.title). \(error.message)\n\(probe.text)")
+            withKnownIssue("Vision can't read text on this machine, so \(id) could only be checked for its message") { Issue.record("\(probe.text)") }
+        }
+    }
+
+    private struct Outcome: Sendable {
+        /// `ran` is true if Vision gave any answer without an error, even an empty one.
+        var works = false, ran = false, lines: [String] = []
+        var text: String { lines.map { "PROBE app, \($0)" }.joined(separator: "\n") }
+    }
+    /// Asks Vision directly, so a failure names its own error and not only ours.
+    private static func probe(_ image: CGImage) async -> Outcome {
+        let (answers, send) = AsyncStream.makeStream(of: Outcome.self)
+        DispatchQueue(label: "probe").async { send.yield(look(image)) }
+        DispatchQueue(label: "probe.clock").asyncAfter(deadline: .now() + 120) { send.yield(Outcome(lines: ["Vision gave no answer in 120 seconds"])) }
+        for await answer in answers { return answer }
+        return Outcome()
+    }
+    private static func look(_ image: CGImage) -> Outcome {
+        var out = Outcome(lines: ["\(ProcessInfo.processInfo.operatingSystemVersionString), \(ProcessInfo.processInfo.activeProcessorCount) cores"])
+        let ways: [(name: String, level: VNRequestTextRecognitionLevel, processor: Bool)] = [("accurate", .accurate, false), ("accurate on the processor", .accurate, true), ("fast on the processor", .fast, true)]
+        for way in ways {
+            do {
+                let request = VNRecognizeTextRequest()
+                request.recognitionLevel = way.level
+                request.recognitionLanguages = ["en-US"]
+                if way.processor {
+                    for (stage, devices) in try request.supportedComputeStageDevices {
+                        let processor = devices.first { if case .cpu = $0 { return true } else { return false } }
+                        if let processor { request.setComputeDevice(processor, for: stage) } else { out.lines.append("\(way.name): \(stage.rawValue) has no processor") }
+                    }
+                }
+                try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+                out.ran = true
+                let found = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+                if words.contains(where: { found.uppercased().contains($0) }) { out.works = true }
+                out.lines.append("\(way.name): read \"\(found)\"")
+            } catch {
+                let e = error as NSError
+                let line = "\(way.name): failed, domain \(e.domain), code \(e.code), \(e.localizedDescription), \(String(reflecting: error))"
+                out.lines.append(line.replacingOccurrences(of: "\n", with: " "))
+            }
+        }
+        return out
     }
 }
 #endif

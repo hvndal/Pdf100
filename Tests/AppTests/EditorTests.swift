@@ -524,6 +524,16 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
         model.undo()
         #expect(!model.hasMarks && !model.canRun)
     }
+    /// The system's writer can store "山田" as radicals. They look the same, so the search has to find them, once each.
+    @Test func findsNamesStoredAsRadicals() async throws {
+        let model = EditorModel(tool: try #require(Catalog.tool("redact")), file: try document("Name 山田 日本"))
+        model.load()
+        for words in ["山田", "日本"] {
+            let hits = await model.markAll(words)
+            let stored = (model.pdfPage(0)?.string ?? "").unicodeScalars.map { String($0.value, radix: 16) }
+            #expect(hits.found == 2 && hits.new == 2, "\(words) in \(stored)")
+        }
+    }
     @Test func stampsBecomePicturesWhenSaved() throws {
         let model = EditorModel(tool: try #require(Catalog.tool("stamp")), file: try document("Offer"))
         model.load()

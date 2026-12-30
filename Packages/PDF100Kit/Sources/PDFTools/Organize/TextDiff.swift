@@ -1,4 +1,5 @@
 import Foundation
+import QPDFKit
 
 /// Compares two lists of words.
 enum TextDiff {
@@ -19,9 +20,9 @@ enum TextDiff {
         }
         return out
     }
-    /// The same letters written differently (ligatures, curly quotes, soft hyphens) are the same word.
+    /// The same letters written differently (ligatures, curly quotes, soft hyphens, radicals) are the same word.
     static func normal(_ w: String) -> String {
-        var s = w.precomposedStringWithCompatibilityMapping
+        var s = CJKRadicals.fold(w).precomposedStringWithCompatibilityMapping
         for (a, b) in [("\u{2019}", "'"), ("\u{2018}", "'"), ("\u{201C}", "\""), ("\u{201D}", "\""), ("\u{00AD}", ""), ("\u{2010}", "-"), ("\u{2011}", "-")] where s.contains(a) { s = s.replacingOccurrences(of: a, with: b) }
         return s
     }

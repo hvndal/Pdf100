@@ -63,6 +63,14 @@ private enum Bare {
         #expect(abs((r.pages[0].allLines.first?.baseline ?? 0) - 80) < 0.1)
     }
 
+    @Test func radicalsBecomeOrdinaryCharacters() throws {
+        let d = Bare.document([Bare.text("abc", x: 72, y: 700)]) { d, _, _, resources in
+            guard let font = resources["/Font"]?["/F1"] else { return }
+            font["/ToUnicode"] = d.makeIndirect(d.newStream(Data("1 begincodespacerange <00> <FF> endcodespacerange 3 beginbfchar <61> <2F2D> <62> <2F65> <63> <FF21> endbfchar".utf8)))
+        }
+        // Other look-alikes, such as the wide A, stay as they are.
+        #expect(try Bare.words(d) == "山田Ａ")
+    }
     @Test func readsTurnedPagesUpright() throws {
         let d = Bare.document([Bare.text("Sideways", x: 72, y: 720)]) { d, _, page, _ in page["/Rotate"] = d.newInt(90) }
         let layout = try ExportReader(d).read(0).layout

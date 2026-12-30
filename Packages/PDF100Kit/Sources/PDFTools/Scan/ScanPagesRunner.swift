@@ -37,9 +37,8 @@ struct ScanPagesRunner: ToolRunner {
         var turned: [Int] = [], unsure: [Int] = []
         for i in 0..<count {
             try Task.checkCancellation()
-            try autoreleasepool {
-                guard let page = source.page(at: i) else { return }
-                switch try turn(page) {
+            if let page = source.page(at: i) {
+                switch try await turn(page) {
                 case .fine: break
                 case .unsure: unsure.append(i)
                 case let .by(quarters):
@@ -58,30 +57,33 @@ struct ScanPagesRunner: ToolRunner {
 
     private enum Turn { case fine, unsure, by(Int) }
 
-    private func turn(_ page: PDFPage) throws -> Turn {
+    private func turn(_ page: PDFPage) async throws -> Turn {
         let size = page.displaySize
         // Sharp enough to read normal print, small enough to try four ways.
         let dpi = min(130, 1500 / Double(max(size.width, size.height, 1)) * 72)
-        let image = try PageImage.render(page, dpi: CGFloat(dpi), gray: true)
-        var readings = [try reading(image)]
+        let image = try autoreleasepool { try PageImage.render(page, dpi: CGFloat(dpi), gray: true) }
+        var readings = [try await reading(image)]
         if UprightVote.isClear(readings[0]) { return .fine }
         for quarters in 1...3 {
             try Task.checkCancellation()
-            guard let turned = Self.rotate(image, quarters) else { return .unsure }
-            readings.append(try reading(turned))
+            guard let turned = autoreleasepool(invoking: { Self.rotate(image, quarters) }) else { return .unsure }
+            readings.append(try await reading(turned))
         }
         if readings.allSatisfy({ $0.characters < 3 }) {
             // An empty page has no wrong way up and needs no comment.
-            let map = try PageImage.map(page, side: 800)
+            let map = try autoreleasepool { try PageImage.map(page, side: 800) }
             return BlankTest.isBlank(map) ? .fine : .unsure
         }
         guard let best = UprightVote.decide(readings) else { return .unsure }
         return best == 0 ? .fine : .by(best)
     }
 
-    private func reading(_ image: CGImage) throws -> UprightVote.Reading {
+    private func reading(_ image: CGImage) async throws -> UprightVote.Reading {
+        let lines = try await OCR.recognize(image, language: "auto")
+        return try autoreleasepool { try weigh(lines, image) }
+    }
+    private func weigh(_ lines: [OCRLine], _ image: CGImage) throws -> UprightVote.Reading {
         var r = UprightVote.Reading(weight: 0, characters: 0)
-        let lines = try OCR.recognize(image, language: "auto")
         guard !lines.isEmpty, let c = PageImage.bitmap(width: image.width, height: image.height, gray: true) else { return r }
         c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         let map = try GrayMap(c), ink = map.ink(window: 31, offset: 25)

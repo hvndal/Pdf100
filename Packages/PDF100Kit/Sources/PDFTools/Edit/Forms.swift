@@ -113,14 +113,14 @@ struct DetectFieldsRunner: ToolRunner {
         var boxes = 0, letters = 0, scans = 0, pages = Set<Int>()
         for i in 0..<doc.pageCount {
             try Task.checkCancellation()
-            try autoreleasepool {
-                let g = doc.geometry(ofPage: i)
-                let content = try PageContent(document: doc, page: i)
-                var finder = FieldFinder(content, geometry: g)
-                if ScanReader.isScan(content, g) {
-                    if source == nil { source = try ScanReader(file) }
-                    if let read = try source?.finder(page: i, width: g.displayWidth, height: g.displayHeight) { finder = read; scans += 1 }
-                }
+            let g = doc.geometry(ofPage: i)
+            let content = try PageContent(document: doc, page: i)
+            var finder = FieldFinder(content, geometry: g)
+            if ScanReader.isScan(content, g) {
+                if source == nil { source = try ScanReader(file) }
+                if let read = try await source?.finder(page: i, width: g.displayWidth, height: g.displayHeight) { finder = read; scans += 1 }
+            }
+            autoreleasepool {
                 for f in existing.fields {
                     for w in f.widgets where w.page == i {
                         let r = g.rect(w.rect)
@@ -173,17 +173,30 @@ struct ScanReader {
         return content.glyphs.lazy.filter { !$0.isSpace && !content.shows[$0.show].isInvisible }.prefix(40).count < 40
     }
     /// Words of a rendered page, in points from the top left of the upright page.
+    static func words(_ image: CGImage, width: Double, height: Double) async throws -> [[FieldFinder.Text]] {
+        place(try await OCR.recognize(image, language: "auto"), width: width, height: height)
+    }
+    /// The same for code that can't suspend, see `OCR.recognizeInPlace`.
     static func words(_ image: CGImage, width: Double, height: Double) throws -> [[FieldFinder.Text]] {
-        try OCR.recognize(image, language: "auto").map { line in
+        place(try OCR.recognizeInPlace(image, language: "auto"), width: width, height: height)
+    }
+    private static func place(_ lines: [OCRLine], width: Double, height: Double) -> [[FieldFinder.Text]] {
+        lines.map { line in
             line.words.map { w in
                 let b = w.quad.box
                 return FieldFinder.Text(w.text, FieldFinder.Box(Double(b.minX) * width, (1 - Double(b.maxY)) * height, Double(b.maxX) * width, (1 - Double(b.minY)) * height))
             }
         }
     }
-    func finder(page index: Int, width: Double, height: Double) throws -> FieldFinder? {
+    func finder(page index: Int, width: Double, height: Double) async throws -> FieldFinder? {
         guard let page = document.page(at: index) else { return nil }
-        let image = try PageImage.render(page, dpi: 150, gray: true)
+        let image = try autoreleasepool { try PageImage.render(page, dpi: 150, gray: true) }
+        let columns = image.width, rows = image.height
+        guard let pixels = try Self.pixels(image) else { return nil }
+        let texts = try await Self.words(image, width: width, height: height).flatMap { $0 }
+        return FieldFinder(pixels: pixels, columns: columns, rows: rows, width: width, height: height, texts: texts)
+    }
+    private static func pixels(_ image: CGImage) throws -> [UInt8]? {
         let columns = image.width, rows = image.height
         guard let c = PageImage.bitmap(width: columns, height: rows, gray: true) else { throw ToolError("Not enough memory", "Close other apps and try again.") }
         c.draw(image, in: CGRect(x: 0, y: 0, width: columns, height: rows))
@@ -192,7 +205,6 @@ struct ScanReader {
         var pixels: [UInt8] = []
         pixels.reserveCapacity(columns * rows)
         for y in 0..<rows { pixels.append(contentsOf: UnsafeBufferPointer(start: bytes + y * stride, count: columns)) }
-        let texts = try Self.words(image, width: width, height: height).flatMap { $0 }
-        return FieldFinder(pixels: pixels, columns: columns, rows: rows, width: width, height: height, texts: texts)
+        return pixels
     }
 }

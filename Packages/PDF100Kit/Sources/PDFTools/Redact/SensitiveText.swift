@@ -1,4 +1,5 @@
 import Foundation
+import QPDFKit
 
 /// Finds private details in text: addresses, numbers with check digits, dates and chosen words.
 struct SensitiveText {
@@ -37,13 +38,14 @@ struct SensitiveText {
     var words: [String]
     init(kinds: Set<Kind>, words: [String] = []) {
         self.kinds = kinds
-        self.words = words.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        self.words = words.map { CJKRadicals.fold($0).trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         if !self.words.isEmpty { self.kinds.insert(.word) } else { self.kinds.remove(.word) }
     }
 
     /// `text` may hold line breaks anywhere; a number or name that runs over one is still found.
     func matches(in text: String) -> [Match] {
-        let scalars = Array(text.unicodeScalars)
+        // A name or a date written with radicals looks the same on the page, so it has to be found too. Positions stay the same.
+        let scalars = text.unicodeScalars.map { CJKRadicals.fold($0) }
         guard !scalars.isEmpty else { return [] }
         let flat = Flat(scalars)
         var found: [Match] = []
@@ -305,8 +307,14 @@ struct SensitiveText {
 
     /// Ignores capitals, accents, line breaks and hyphens at the end of a line. Finds whole words only.
     private static func words(_ words: [String], in scalars: [Unicode.Scalar]) -> [Range<Int>] {
+        // Chinese and Japanese lines end anywhere: inside a name, where the break is nothing, and between two names, where it is a space.
+        let found = self.words(words, in: scalars, joined: false)
+        return found + self.words(words, in: scalars, joined: true).filter { !found.contains($0) }
+    }
+    private static func words(_ words: [String], in scalars: [Unicode.Scalar], joined: Bool) -> [Range<Int>] {
         var cache: [Unicode.Scalar: [Unicode.Scalar]] = [:]
-        func fold(_ u: Unicode.Scalar) -> [Unicode.Scalar] {
+        func fold(_ raw: Unicode.Scalar) -> [Unicode.Scalar] {
+            let u = CJKRadicals.key(raw)
             if let c = cache[u] { return c }
             let v: [Unicode.Scalar]
             switch u.properties.generalCategory {
@@ -317,6 +325,12 @@ struct SensitiveText {
             }
             cache[u] = v
             return v
+        }
+        func isUnspaced(_ u: Unicode.Scalar) -> Bool {
+            switch u.value {
+            case 0x3005...0x3007, 0x3040...0x30FF, 0x3400...0x9FFF, 0xF900...0xFAFF, 0x20000...0x3FFFF: true
+            default: false
+            }
         }
         var text: [Unicode.Scalar] = [], map: [Int] = [], i = 0
         while i < scalars.count {
@@ -329,6 +343,11 @@ struct SensitiveText {
                     while j < scalars.count, scalars[j].properties.isWhitespace { j += 1 }
                     if j < scalars.count, scalars[j].properties.isAlphabetic { i = j; continue }
                 }
+            }
+            if joined, u == "\n" || u == "\r", i > 0, isUnspaced(scalars[i - 1]) {
+                var j = i
+                while j < scalars.count, scalars[j].properties.isWhitespace { j += 1 }
+                if j < scalars.count, isUnspaced(scalars[j]) { i = j; continue }
             }
             for v in fold(u) where v != " " || text.last != " " { text.append(v); map.append(i) }
             i += 1

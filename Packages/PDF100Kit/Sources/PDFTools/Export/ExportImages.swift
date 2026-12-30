@@ -10,7 +10,7 @@ enum ExportImages {
     static func original(_ image: PDFObject) -> Original? {
         guard image.isStream, image["/ImageMask"]?.bool != true, image["/SMask"]?.isStream != true, image["/Mask"] == nil || image["/Mask"]?.isNull == true else { return nil }
         let filter = image.filters.last
-        guard filter == "/DCTDecode" || filter == "/DCT" || filter == "/JPXDecode", let data = image.streamData(), data.count > 12 else { return nil }
+        guard filter == "/DCTDecode" || filter == "/DCT" || filter == "/JPXDecode", let data = file(image), data.count > 12 else { return nil }
         let head = [UInt8](data.prefix(12))
         if filter == "/JPXDecode" {
             // The transparency of such a file only counts if the PDF says so, and then it needs drawing.
@@ -24,6 +24,16 @@ enum ExportImages {
         let transform = image["/DecodeParms"]?["/ColorTransform"]?.int ?? image["/DecodeParms"]?.array?.last?["/ColorTransform"]?.int
         if info.parts == 3, transform == 0, !info.marked { return nil }
         return Original(data: data, ext: "jpg")
+    }
+    /// The picture file as it was put in. The engine undoes all of a stream's filters or none, so what is wrapped around the picture comes off on a copy.
+    private static func file(_ image: PDFObject) -> Data? {
+        guard let raw = image.streamData(.raw) else { return nil }
+        let outer = image.filters.dropLast(), d = image.document
+        guard !outer.isEmpty else { return raw }
+        let copy = d.newStream(raw)
+        copy["/Filter"] = d.newArray(outer.map { d.newName($0) })
+        if let settings = image["/DecodeParms"]?.array { copy["/DecodeParms"] = d.newArray(Array(settings.prefix(outer.count))) }
+        return copy.streamData()
     }
 
     private static func plain(_ decode: PDFObject?, parts: Int?) -> Bool {

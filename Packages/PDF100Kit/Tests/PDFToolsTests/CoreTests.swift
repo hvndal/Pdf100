@@ -41,6 +41,11 @@ enum Fixture {
         let d = try #require(PDFDocument(url: url))
         return (0..<d.pageCount).map { (d.page(at: $0)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     }
+    /// The same with radicals read as ordinary characters. Apple's PDF writer notes one character per shape, and where a font draws
+    /// "日" and the radical U+2F47 with one shape, that can be the radical. The page looks right either way, so tests of words compare this.
+    static func words(_ url: URL) throws -> [String] { try texts(url).map { CJKRadicals.fold($0) } }
+    /// Characters by number, for failures that look right in print.
+    static func scalars(_ s: String) -> String { s.unicodeScalars.map { String($0.value, radix: 16, uppercase: true) }.joined(separator: " ") }
 }
 
 @Suite struct CoreTests {

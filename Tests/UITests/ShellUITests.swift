@@ -3,6 +3,8 @@ import XCTest
 /// Walks through every shell screen and keeps a picture of each.
 final class ShellUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
+    /// Dark mode belongs to the phone, not the app, so it would stay on for every later test.
+    override func tearDown() async throws { await MainActor.run { XCUIDevice.shared.appearance = .light } }
 
     @MainActor private func launch(_ arguments: [String] = ["-uitest"], dark: Bool = false) -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
@@ -11,9 +13,9 @@ final class ShellUITests: XCTestCase {
         app.launch()
         return app
     }
-    @MainActor private func keep(_ name: String) {
+    @MainActor private func keep(_ name: String, settle: TimeInterval = 0.8) {
         // Lets the last animation finish, so the picture shows the screen at rest.
-        Thread.sleep(forTimeInterval: 0.8)
+        Thread.sleep(forTimeInterval: settle)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
@@ -24,6 +26,8 @@ final class ShellUITests: XCTestCase {
     @MainActor private func tap(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let e = find(id, in: app)
         XCTAssertTrue(e.waitForExistence(timeout: 10), "\(id) is missing", file: file, line: line)
+        // The opening animation or a closing sheet can still cover it.
+        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: e)], timeout: 5)
         e.tap()
     }
     @MainActor private func expect(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -62,9 +66,11 @@ final class ShellUITests: XCTestCase {
         tap("search", in: app)
         let field = app.textFields["search-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5)); keep("08 Search, ready")
+        field.tap()
         field.typeText("shrink")
         XCTAssertTrue(find("tool-compress", in: app).waitForExistence(timeout: 5)); keep("09 Search, results")
         app.buttons["Clear"].firstMatch.tap()
+        field.tap()
         field.typeText("zzzz")
         expect("No tool for", in: app); keep("10 Search, nothing found")
         app.buttons["Browse all tools"].tap()
@@ -89,7 +95,8 @@ final class ShellUITests: XCTestCase {
         XCTAssertTrue(delete.waitForExistence(timeout: 5)); keep("15 Files, swipe")
         delete.tap()
         let undo = find("undo", in: app)
-        XCTAssertTrue(undo.waitForExistence(timeout: 4)); keep("16 Files, undo")
+        // The offer to undo leaves after five seconds.
+        XCTAssertTrue(undo.waitForExistence(timeout: 10)); keep("16 Files, undo", settle: 0)
         undo.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
     }
@@ -100,6 +107,7 @@ final class ShellUITests: XCTestCase {
     }
     @MainActor func testLockedFile() {
         let app = launch(["-uitest", "-locked"])
+        expect("Locked statement.pdf", in: app)
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Locked statement.pdf'")).firstMatch.tap()
         let field = app.secureTextFields["password"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
@@ -129,7 +137,6 @@ final class ShellUITests: XCTestCase {
         expect("Lease agreement.pdf", in: app); keep("25 Home, dark")
         tap("tab-tools", in: app)
         XCTAssertTrue(find("group-organize", in: app).waitForExistence(timeout: 5)); keep("26 Tools, dark")
-        XCUIDevice.shared.appearance = .light
     }
     @MainActor func testDeepLink() throws {
         let app = launch()

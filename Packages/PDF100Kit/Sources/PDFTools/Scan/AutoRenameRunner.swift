@@ -14,7 +14,7 @@ struct AutoRenameRunner: ToolRunner {
         let pattern = job.options.string("pattern")
         let batch = try await Batch<Named>.run(job) { file, report in
             let document = try PDFSource.structure(file)
-            let page = try Self.firstPage(file, document)
+            let page = try await Self.firstPage(file, document)
             var notes: [String] = []
             let title = pattern == "date" ? nil : TitleGuess.stored(document.info("Title")) ?? TitleGuess.fromPage(page.lines, pageHeight: page.height)
             var day = pattern == "title" ? nil : Self.day(in: page.text)
@@ -39,30 +39,31 @@ struct AutoRenameRunner: ToolRunner {
         return ToolResult(files: batch.done.map(\.value.url), message: message, notes: batch.done.flatMap(\.value.notes) + batch.notes, report: [ReportSection("New names", rows)])
     }
 
-    private static func firstPage(_ file: InputFile, _ structure: QPDFDocument) throws -> (lines: [TitleGuess.Line], text: String, height: Double) {
+    private static func firstPage(_ file: InputFile, _ structure: QPDFDocument) async throws -> (lines: [TitleGuess.Line], text: String, height: Double) {
         // A page doesn't keep its document alive, and is useless without it.
         let document = try PDFSource.document(file)
-        return try withExtendedLifetime(document) { try document.page(at: 0).map { try read($0, structure) } ?? ([], "", 1) }
+        defer { withExtendedLifetime(document) {} }
+        guard let page = document.page(at: 0) else { return ([], "", 1) }
+        return try await read(page, structure)
     }
-    private static func read(_ page: PDFPage, _ structure: QPDFDocument) throws -> (lines: [TitleGuess.Line], text: String, height: Double) {
+    private static func read(_ page: PDFPage, _ structure: QPDFDocument) async throws -> (lines: [TitleGuess.Line], text: String, height: Double) {
         let g = page.uprightGeometry
         if PageText.isReadable(page, in: structure, index: 0), let all = page.selection(for: page.bounds(for: .cropBox)) {
             let lines: [TitleGuess.Line] = all.selectionsByLine().compactMap { s in
                 let b = s.bounds(for: page)
                 guard let text = s.string, b.height > 0 else { return nil }
                 let r = g.fromTop([Double(b.minX), Double(b.minY), Double(b.maxX), Double(b.maxY)])
-                return TitleGuess.Line(text: text, height: r.height, top: r.top)
+                return TitleGuess.Line(text: CJKRadicals.fold(text), height: r.height, top: r.top)
             }
-            return (lines, page.string ?? "", g.displayHeight)
+            return (lines, CJKRadicals.fold(page.string ?? ""), g.displayHeight)
         }
-        return try autoreleasepool {
-            let found = try OCR.recognize(PageImage.render(page, dpi: 200), language: "auto")
-            let lines = found.map { l -> TitleGuess.Line in
-                let b = l.quad.box
-                return TitleGuess.Line(text: l.text, height: Double(b.height) * g.displayHeight, top: (1 - Double(b.maxY)) * g.displayHeight)
-            }
-            return (lines, found.map(\.text).joined(separator: "\n"), g.displayHeight)
+        let image = try autoreleasepool { try PageImage.render(page, dpi: 200) }
+        let found = try await OCR.recognize(image, language: "auto")
+        let lines = found.map { l -> TitleGuess.Line in
+            let b = l.quad.box
+            return TitleGuess.Line(text: l.text, height: Double(b.height) * g.displayHeight, top: (1 - Double(b.maxY)) * g.displayHeight)
         }
+        return (lines, found.map(\.text).joined(separator: "\n"), g.displayHeight)
     }
 
     /// The first full date in a text, as year, month and day.

@@ -106,6 +106,7 @@ private struct ChapterSheet: View {
     @State private var title: String
     @State private var page: Double
     @FocusState private var typing: Bool
+    @FocusedValue(\.numberEntry) private var numberEntry
     @Environment(\.dismiss) private var dismiss
 
     init(item: BookmarkTree.Item, isNew: Bool, file: InputFile, pageCount: Int, onSave: @escaping (String, Int) -> Void) {
@@ -123,6 +124,8 @@ private struct ChapterSheet: View {
                 PrimaryButton(isNew ? "Add chapter" : "Save chapter", action: save).disabled(clean.isEmpty).accessibilityIdentifier("saveChapter")
             }.padding(.horizontal, Theme.gutter).padding(.top, 28).padding(.bottom, 16)
         }
+        // The sheet lies over the bar of the screen below, so it brings its own "Done".
+        .safeAreaInset(edge: .bottom) { if numberEntry == true { NumberDone().padding(.horizontal, Theme.gutter).padding(.vertical, 8).background(Theme.card) } }
         .scrollDismissesKeyboard(.interactively).background(Theme.card.ignoresSafeArea()).presentationDetents([.large, .height(460)]).presentationDragIndicator(.visible)
         .onAppear { typing = isNew }
     }

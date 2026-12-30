@@ -37,7 +37,7 @@ extension PDFForm {
         // A list shows all its options and marks the chosen ones, which can't be told from its letters.
         if case .choice = f.kind, !f.isCombo { return false }
         guard let c = try? PageContent(document: document, form: picture) else { return false }
-        func letters(_ s: String) -> String { s.filter { $0.isLetter || $0.isNumber } }
+        func letters(_ s: String) -> String { CJKRadicals.fold(s).filter { $0.isLetter || $0.isNumber } }
         let drawn = letters(c.glyphs.map { $0.text ?? "" }.joined()), value = letters(f.value)
         return drawn == value && (!value.isEmpty || f.value.allSatisfy(\.isWhitespace))
     }

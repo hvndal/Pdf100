@@ -227,6 +227,7 @@ public enum Comparison {
         let ink = CGColor.hex("#1B1A1C"), soft = CGColor.hex("#6B676D")
         let changed = pairs.filter { $0.kind != .same || visual[$0.id] != nil }
 
+        var signs: [Sign] = [], sheets = 0
         // Summary, as many sheets as it needs.
         var rest = changed.map { line($0, visual[$0.id] != nil) }, isFirst = true
         repeat {
@@ -248,7 +249,7 @@ public enum Comparison {
                 }
                 while !rest.isEmpty, y > margin + 6 { write(rest.removeFirst(), 12, ink); y -= 18 }
             }
-            isFirst = false
+            isFirst = false; sheets += 1
         } while !rest.isEmpty
 
         for (n, pair) in changed.enumerated() {
@@ -258,29 +259,66 @@ public enum Comparison {
                     fitted(line(pair, visual[pair.id] != nil), TextLine.font(12, bold: true), ink, sheet.width - 2 * margin).draw(in: c, at: CGPoint(x: margin, y: sheet.height - margin - 4))
                     let half = (sheet.width - 2 * margin - 18) / 2
                     let area = CGRect(x: margin, y: margin, width: half, height: sheet.height - 2 * margin - 40)
-                    side(c, area, pair.left.flatMap { old.page(at: $0) }, "Before", pair, [], isNew: false, soft)
-                    side(c, area.offsetBy(dx: half + 18, dy: 0), pair.right.flatMap { new.page(at: $0) }, "After", pair, visual[pair.id] ?? [], isNew: true, soft)
+                    signs += side(c, area, pair.left.flatMap { old.page(at: $0) }, "Before", pair, [], isNew: false, soft, sheet: sheets + n)
+                    signs += side(c, area.offsetBy(dx: half + 18, dy: 0), pair.right.flatMap { new.page(at: $0) }, "After", pair, visual[pair.id] ?? [], isNew: true, soft, sheet: sheets + n)
                 }
             }
             progress(n + 1, changed.count)
         }
-        return canvas.finish()
+        let data = canvas.finish()
+        guard !signs.isEmpty else { return data }
+        let doc = try QPDFDocument(data: data), writer = AnnotationWriter(doc, setter: EditSupport.setter(doc))
+        for (n, s) in signs.enumerated() {
+            try Task.checkCancellation()
+            try writer.add(s.kind, page: s.sheet, rect: .none, color: EditSupport.rgb(s.color), opacity: s.opacity, id: "change-\(n + 1)")
+        }
+        return try doc.write()
     }
-    private static func side(_ c: CGContext, _ area: CGRect, _ page: PDFPage?, _ label: String, _ pair: PagePair, _ visual: [PageMark.Rect], isNew: Bool, _ soft: CGColor) {
+    /// A mark in the report. A PDF note lies over the page, while a box drawn into it would cut its word out of the line when the text is read or copied.
+    private struct Sign { var kind: AnnotationWriter.Kind; var sheet: Int; var color: String; var opacity = 1.0 }
+
+    /// The same marks as in `drawMarks`, for a page shown in `rect`.
+    private static func signs(_ pair: PagePair, _ visual: [PageMark.Rect], isNew: Bool, in rect: CGRect, scale k: CGFloat, sheet: Int) -> [Sign] {
+        func boxes(_ list: [PageMark.Rect], grow d: CGFloat) -> [ContentRect] {
+            list.compactMap { r in
+                let whole = CGRect(x: rect.minX + CGFloat(r.x) * k, y: rect.maxY - CGFloat(r.y + r.height) * k, width: CGFloat(r.width) * k, height: CGFloat(r.height) * k)
+                let b = whole.insetBy(dx: -d * k, dy: -d * k).intersection(rect)
+                return b.isEmpty ? nil : ContentRect(left: Double(b.minX), bottom: Double(b.minY), right: Double(b.maxX), top: Double(b.maxY))
+            }
+        }
+        func frame(_ b: ContentRect, _ color: String, filled: Bool) -> Sign {
+            let from = ContentPoint(b.left, b.bottom), to = ContentPoint(b.right, b.top)
+            return Sign(kind: .shape(.rectangle, from: from, to: to, lineWidth: 1, filled: filled), sheet: sheet, color: color)
+        }
+        let color = isNew ? addedColor : removedColor, words = boxes(isNew ? pair.addedMarks : pair.removedMarks, grow: 1)
+        var out: [Sign] = []
+        if !words.isEmpty {
+            out.append(Sign(kind: .highlight(words), sheet: sheet, color: color, opacity: 0.24))
+            // An underline for new words and a line through old ones, so color isn't the only sign.
+            out.append(Sign(kind: isNew ? .underline(words) : .strikeout(words), sheet: sheet, color: color))
+        }
+        if isNew { out += boxes(pair.gapMarks, grow: 0).map { frame($0, removedColor, filled: true) } }
+        return out + boxes(visual, grow: 2).map { frame($0, color, filled: false) }
+    }
+    /// Draws one page with its label. Returns the marks that belong on it.
+    private static func side(_ c: CGContext, _ area: CGRect, _ page: PDFPage?, _ label: String, _ pair: PagePair, _ visual: [PageMark.Rect], isNew: Bool, _ soft: CGColor, sheet: Int) -> [Sign] {
         let number = isNew ? pair.right : pair.left
         TextLine(number.map { "\(label), page \($0 + 1)" } ?? "\(label): no such page", font: TextLine.font(10), color: soft).draw(in: c, at: CGPoint(x: area.minX, y: area.maxY + 8))
-        guard let page else { return }
+        guard let page else { return [] }
         let size = page.displaySize
-        guard size.width > 0, size.height > 0 else { return }
+        guard size.width > 0, size.height > 0 else { return [] }
         let k = min(area.width / size.width, area.height / size.height)
         let rect = CGRect(x: area.minX, y: area.maxY - size.height * k, width: size.width * k, height: size.height * k)
         c.saveGState()
         c.clip(to: rect)
         page.drawUpright(in: c, rect: rect)
         c.translateBy(x: rect.minX, y: rect.minY); c.scaleBy(x: k, y: k)
-        drawMarks(pair, visual, isNew: isNew, in: c, CGRect(origin: .zero, size: size))
+        let isWhole = pair.kind == .added || pair.kind == .removed
+        // A frame around the whole page parts no text.
+        if isWhole { drawMarks(pair, [], isNew: isNew, in: c, CGRect(origin: .zero, size: size)) }
         c.restoreGState()
         c.setStrokeColor(.hex("#C9C5CC")); c.setLineWidth(0.5); c.stroke(rect)
+        return isWhole ? [] : signs(pair, visual, isNew: isNew, in: rect, scale: k, sheet: sheet)
     }
     /// A line of text cut to fit, ending in three dots.
     static func fitted(_ text: String, _ font: CTFont, _ color: CGColor, _ width: CGFloat) -> TextLine {

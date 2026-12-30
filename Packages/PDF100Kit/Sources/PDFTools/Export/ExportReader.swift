@@ -381,8 +381,9 @@ final class ExportReader {
         return b.map { ExportEncodings.winAnsi[Int($0)] }.joined()
     }
 
-    /// Ligature characters become the letters they stand for, and odd spaces become plain ones.
-    static func clean(_ s: String) -> String {
+    /// Ligature characters become the letters they stand for, radicals the characters they look like, and odd spaces become plain ones.
+    static func clean(_ raw: String) -> String {
+        let s = CJKRadicals.fold(raw)
         guard s.unicodeScalars.contains(where: { $0.value < 0x20 || (0x7F...0xA0).contains($0.value) || (0x2000...0x200B).contains($0.value) || (0xFB00...0xFB06).contains($0.value) || $0.value == 0x3000 || $0.value == 0xFEFF }) else { return s }
         var out = ""
         for u in s.unicodeScalars {

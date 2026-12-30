@@ -1,9 +1,12 @@
 import CoreGraphics
+import CoreML
 import Foundation
+import os
 import PDFKit
 import QPDFKit
 import Testing
 import ToolModel
+import Vision
 @testable import PDFTools
 
 /// Builds files for the scan, protection and compression tests, and runs those tools.
@@ -95,12 +98,173 @@ enum ScanFixture {
     }
 }
 
+/// Whether this machine can read text in pictures at all. Asks Vision directly and in several ways, so a mistake in `OCR` still fails the tests.
+enum VisionProbe {
+    struct Outcome: Sendable {
+        /// `ran` is true if Vision gave any answer without an error, even an empty one.
+        var works = false, ran = false, lines: [String] = []
+        var text: String { lines.map { "PROBE package, \($0)" }.joined(separator: "\n") }
+    }
+    static var outcome: Outcome { get async { await task.value } }
+
+    private static let task = Task.detached { () -> Outcome in
+        let (answers, send) = AsyncStream.makeStream(of: Outcome.self)
+        DispatchQueue(label: "probe").async { send.yield(look()) }
+        DispatchQueue(label: "probe.clock").asyncAfter(deadline: .now() + 120) { send.yield(Outcome(lines: ["Vision gave no answer in 120 seconds"])) }
+        for await answer in answers { return answer }
+        return Outcome()
+    }
+    private static func look() -> Outcome {
+        var out = Outcome(lines: ["\(ProcessInfo.processInfo.operatingSystemVersionString), \(ProcessInfo.processInfo.activeProcessorCount) cores"])
+        let word = ScanFixture.Text(words: "Garden window", x: 40, y: 120, size: 50)
+        guard let image = try? ScanFixture.picture([word], width: 500, height: 200) else { out.lines.append("the test picture couldn't be drawn"); return out }
+        let ways: [(name: String, fast: Bool, finds: Bool, processor: Bool, revision: Int?)] = [
+            ("accurate", false, true, false, nil), ("accurate on the processor", false, true, true, nil), ("accurate in English on the processor", false, false, true, nil),
+            ("older model on the processor", false, false, true, VNRecognizeTextRequestRevision2), ("fast on the processor", true, false, true, nil),
+        ]
+        for way in ways {
+            let start = Date()
+            do {
+                let request = VNRecognizeTextRequest()
+                if let revision = way.revision { request.revision = revision }
+                request.recognitionLevel = way.fast ? .fast : .accurate
+                request.usesLanguageCorrection = way.finds
+                request.automaticallyDetectsLanguage = way.finds
+                if !way.finds { request.recognitionLanguages = ["en-US"] }
+                if way.processor {
+                    for (stage, devices) in try request.supportedComputeStageDevices {
+                        let processor = devices.first { if case .cpu = $0 { return true } else { return false } }
+                        if let processor { request.setComputeDevice(processor, for: stage) } else { out.lines.append("\(way.name): \(stage.rawValue) has no processor") }
+                    }
+                }
+                try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+                out.ran = true
+                let found = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+                if found.lowercased().contains("garden") { out.works = true }
+                out.lines.append("\(way.name): read \"\(found)\" in \(Int(Date().timeIntervalSince(start) * 1000)) ms")
+            } catch {
+                let e = error as NSError
+                out.lines.append("\(way.name): failed in \(Int(Date().timeIntervalSince(start) * 1000)) ms, domain \(e.domain), code \(e.code), \(e.localizedDescription), \(String(reflecting: error))".replacingOccurrences(of: "\n", with: " "))
+            }
+        }
+        return out
+    }
+}
+
+extension Trait where Self == ConditionTrait {
+    /// For tests that can only pass where Vision works. `thisMachineCanReadText` says so when it doesn't.
+    static var needsVision: Self { .enabled("Vision can't read text on this machine") { await VisionProbe.outcome.works } }
+}
+
 @Suite(.serialized) struct ScanTests {
     typealias F = ScanFixture
 
     // MARK: Text recognition
 
-    @Test func scanBecomesSearchableOnUprightAndTurnedPages() async throws {
+    @Test func thisMachineCanReadText() async throws {
+        let probe = await VisionProbe.outcome
+        print(probe.text)
+        guard !probe.works else { return }
+        withKnownIssue("Vision can't read text on this machine, so the tests that need it were left out") { Issue.record("\(probe.text)") }
+        // The tool must say so in plain words. It isn't the file's fault.
+        let scan = try F.scan([F.picture()])
+        let title = await F.title { _ = try await F.run("ocr-text", [scan]) }
+        // Where Vision answers but never sees a word, the tool can't know more than that either.
+        let plain = ["The text couldn't be read", "Reading the text took too long"] + (probe.ran ? ["No text found"] : [])
+        #expect(plain.contains(title ?? ""), "\(title ?? "no error")\n\(probe.text)")
+    }
+
+    /// Vision needs some of Swift's threads for itself, so more readings than there are threads used to wait for each other forever.
+    @Test(.needsVision) func manyReadingsAtOnceAllFinish() async throws {
+        let scan = try F.scan([F.picture()]), count = ProcessInfo.processInfo.activeProcessorCount * 3
+        let texts = try await withThrowingTaskGroup(of: String.self) { group in
+            for _ in 0..<count { group.addTask { try await F.run("ocr-text", [scan]).text ?? "" } }
+            return try await group.reduce(into: [String]()) { $0.append($1) }
+        }
+        #expect(texts.count == count && texts.allSatisfy { $0.lowercased().contains("lease agreement") })
+    }
+
+    private struct Late: Error {}
+    private struct Busy: Error {}
+
+    @Test func slowWorkRunsOneByOneAndHoldsNoThread() async throws {
+        let slow = SlowWork("test.one", limit: 20, late: Late()), running = OSAllocatedUnfairLock(initialState: 0)
+        // Far more than there are threads. Each looks whether another one runs at the same time.
+        let alone = try await withThrowingTaskGroup(of: Bool.self) { group in
+            for _ in 0..<60 {
+                group.addTask {
+                    try await slow.run { turn in
+                        try turn.step {}
+                        let first = running.withLock { n in n += 1; return n == 1 }
+                        usleep(2000)
+                        running.withLock { n in n -= 1 }
+                        return first
+                    }
+                }
+            }
+            return try await group.reduce(into: [Bool]()) { $0.append($1) }
+        }
+        #expect(alone.count == 60 && alone.allSatisfy { $0 })
+        await #expect(throws: Busy.self) { try await slow.run { _ -> Int in throw Busy() } }
+    }
+
+    @Test func slowWorkStopsWhenCancelled() async throws {
+        let slow = SlowWork("test.stop", limit: 20, late: Late()), stopped = DispatchSemaphore(value: 0)
+        let (started, start) = AsyncStream.makeStream(of: Void.self)
+        let running = Task {
+            try await slow.run { turn -> Int in
+                try turn.step { stopped.signal() }
+                start.yield()
+                _ = stopped.wait(timeout: .now() + 10)
+                try turn.check()
+                return 1
+            }
+        }
+        for await _ in started { break }
+        let waiting = Task { try await slow.run { _ in 2 } }
+        waiting.cancel()
+        await #expect(throws: CancellationError.self) { try await waiting.value }
+        running.cancel()
+        await #expect(throws: CancellationError.self) { try await running.value }
+        #expect(try await slow.run { _ in 3 } == 3)
+    }
+
+    @Test func slowWorkGivesUpOnAStepThatHangs() async throws {
+        let slow = SlowWork("test.late", limit: 1, late: Late()), end = DispatchSemaphore(value: 0)
+        let (started, start) = AsyncStream.makeStream(of: Void.self)
+        let stuck = Task { try await slow.run { turn -> Int in try turn.step {}; start.yield(); end.wait(); return 1 } }
+        for await _ in started { break }
+        let waiting = Task { try await slow.run { _ in 2 } }
+        await #expect(throws: Late.self) { try await stuck.value }
+        await #expect(throws: Late.self) { try await waiting.value }
+        await #expect(throws: Late.self) { try await slow.run { _ in 3 } }
+        // It works again once the step has returned after all.
+        end.signal()
+        var last: Int?
+        for _ in 0..<200 where last == nil { last = try? await slow.run { _ in 4 }; try await Task.sleep(for: .milliseconds(10)) }
+        #expect(last == 4)
+    }
+
+    @Test func waitingInPlaceLeavesAThreadFree() async throws {
+        let slow = SlowWork("test.place", limit: 20, late: Late(), places: 1), end = DispatchSemaphore(value: 0)
+        let (started, start) = AsyncStream.makeStream(of: Void.self)
+        let first = Task.detached { try slow.runInPlace(busy: Busy()) { turn -> Int in try turn.step {}; start.yield(); end.wait(); return 1 } }
+        for await _ in started { break }
+        let second = Task.detached { try slow.runInPlace(busy: Busy()) { _ in 2 } }
+        await #expect(throws: Busy.self) { try await second.value }
+        end.signal()
+        #expect(try await first.value == 1)
+        #expect(try await Task.detached { try slow.runInPlace(busy: Busy()) { _ in 3 } }.value == 3)
+    }
+
+    @Test func fallsBackToThePersonsOwnLanguages() {
+        let known = ["en-US", "fr-FR", "de-DE", "pt-BR", "zh-Hans", "zh-Hant"]
+        #expect(OCR.own(["en-DE", "de-DE", "en-US"], known: known) == ["en-US", "de-DE"])
+        #expect(OCR.own(["zh-Hant-TW", "nl-NL", "fr-CA"], known: known) == ["zh-Hant", "fr-FR"])
+        #expect(OCR.own(["ru-RU", "en-US"], known: known).isEmpty)
+    }
+
+    @Test(.needsVision) func scanBecomesSearchableOnUprightAndTurnedPages() async throws {
         let file = try F.scan([F.picture(), F.picture(quarters: 1)])
         // The second page is stored sideways and turned back by the viewer.
         let document = try PDFSource.structure(file)
@@ -156,7 +320,7 @@ enum ScanFixture {
         #expect(TextLayer.visualOrder("(2026)ab").joined() == "ab)2026(")
     }
 
-    @Test func textFromScansPhotosAndRealPages() async throws {
+    @Test func textFromRealPages() async throws {
         let real = try F.save(F.document([F.letter]), name: "Real")
         let out = try await F.run("ocr-text", [real])
         let text = try #require(out.text)
@@ -165,6 +329,9 @@ enum ScanFixture {
         let saved = try #require(out.files.first)
         #expect(saved.lastPathComponent == "Real.txt")
         #expect(try String(contentsOf: saved, encoding: .utf8) == text)
+    }
+
+    @Test(.needsVision) func textFromScansAndPhotos() async throws {
         let photo = try Fixture.folder().appendingPathComponent("Photo.png")
         try ImageCodec.encode(F.picture(), as: .png).write(to: photo)
         let both = try await F.run("ocr-text", [F.scan([F.picture()]), InputFile(url: photo)])
@@ -195,7 +362,7 @@ enum ScanFixture {
 
     // MARK: Turning and straightening
 
-    @Test func sidewaysPagesAreTurnedUpright() async throws {
+    @Test(.needsVision) func sidewaysPagesAreTurnedUpright() async throws {
         let blank = try F.picture([])
         let file = try F.scan([F.picture(), F.picture(quarters: 1), F.picture(quarters: 2), F.picture(quarters: 3), blank])
         let out = try await F.run("auto-rotate", [file])
@@ -276,10 +443,17 @@ enum ScanFixture {
         return try #require(c.makeImage())
     }
 
-    @Test(arguments: ["color", "gray", "mono"]) func removesShadowTintAndSpecks(_ look: String) async throws {
-        let file = try F.scan([dirty()])
-        let searchable = try #require(try await F.run("ocr", [file]).files.first)
-        let out = try await F.run("clean-scan", [InputFile(url: searchable)], ["look": .string(look)])
+    @Test(arguments: ["color", "gray", "mono"]) func removesShadowTintAndSpecks(_ look: String) async throws { _ = try await cleaned(F.scan([dirty()]), look) }
+
+    @Test(.needsVision, arguments: ["color", "gray", "mono"]) func cleaningKeepsTheWords(_ look: String) async throws {
+        let searchable = try #require(try await F.run("ocr", [F.scan([dirty()])]).files.first)
+        let url = try await cleaned(InputFile(url: searchable), look)
+        #expect(try F.words(url).lowercased().contains("lease agreement"))
+    }
+
+    /// Cleans the dirty page and checks how it looks.
+    private func cleaned(_ file: InputFile, _ look: String) async throws -> URL {
+        let out = try await F.run("clean-scan", [file], ["look": .string(look)])
         let url = try #require(out.files.first)
         let c = try F.with(url) { try PageImage.context($0, dpi: 150) }
         let p = try #require(c.data).assumingMemoryBound(to: UInt8.self)
@@ -289,10 +463,10 @@ enum ScanFixture {
         for y in 150..<200 { for x in 125..<500 { let q = p + y * c.bytesPerRow + x * 4; if max(q[0], q[1], q[2]) < 90 { dark += 1 } } }
         #expect(Double(white) > Double(total) * 0.999, "\(look): \(white) of \(total)")
         #expect(dark > 1200, "\(look): \(dark)")
-        #expect(try F.words(url).lowercased().contains("lease agreement"))
         let image = try #require(PageSurvey(QPDFDocument(url: url).page(0)).pictures.first?.image)
         #expect(image["/ColorSpace"]?.name == (look == "color" ? "/DeviceRGB" : "/DeviceGray"))
         #expect(image["/BitsPerComponent"]?.int == (look == "mono" ? 1 : 8))
+        return url
     }
 
     @Test func cleaningLeavesRealPagesAlone() async throws {
@@ -320,13 +494,19 @@ enum ScanFixture {
         let document = try QPDFDocument(url: url)
         #expect(document.pageCount == 3)
         #expect(abs(document.geometry(ofPage: 0).width - 460) < 6 && abs(document.geometry(ofPage: 1).width - 540) < 6 && document.geometry(ofPage: 2).width < 510, "\(document.geometry(ofPage: 0))")
-        let right = try F.with(url, page: 1) { OCRRunner.flow(try OCR.recognize(PageImage.render($0, dpi: 150), language: "auto"), width: 1, height: 1) }
-        #expect(right.contains("RIGHT"))
         let flipped = try await F.run("split-spreads", [file], ["rtl": .bool(true)])
         #expect(abs(try QPDFDocument(url: #require(flipped.files.first)).geometry(ofPage: 0).width - 540) < 6)
         let half = try await F.run("split-spreads", [file], ["detect": .bool(false)])
         #expect(abs(try QPDFDocument(url: #require(half.files.first)).geometry(ofPage: 0).width - 500) < 1)
         #expect(await F.title { _ = try await F.run("split-spreads", [file], ["coverSingle": .bool(true)]) } == "No spreads found")
+    }
+
+    @Test(.needsVision) func theRightHalfOfASpreadComesSecond() async throws {
+        let out = try await F.run("split-spreads", [F.scan([spread(fold: 0.46), F.picture()])])
+        let url = try #require(out.files.first)
+        let image = try F.with(url, page: 1) { try PageImage.render($0, dpi: 150) }
+        let right = OCRRunner.flow(try await OCR.recognize(image, language: "auto"), width: 1, height: 1)
+        #expect(right.contains("RIGHT"), "\(right)")
     }
 
     @Test func splitsAtBlankSheets() async throws {
@@ -366,13 +546,17 @@ enum ScanFixture {
     @Test func namesFilesAfterTheirContent() async throws {
         let plain = try F.save(F.document([F.letter]), name: "IMG_0042")
         let titled = try F.document([F.letter]); titled.setInfo("Title", "Microsoft Word - Garden plan: draft.docx")
-        let files = [plain, try F.save(titled, name: "b"), try F.scan([F.picture()], name: "Scan 7")]
-        let out = try await F.run("auto-rename", files)
-        #expect(out.files.map(\.lastPathComponent) == ["2026-03-14 Lease agreement.pdf", "2026-03-14 Garden plan- draft.pdf", "2026-03-14 Lease agreement 2.pdf"])
+        let out = try await F.run("auto-rename", [plain, F.save(titled, name: "b")])
+        #expect(out.files.map(\.lastPathComponent) == ["2026-03-14 Lease agreement.pdf", "2026-03-14 Garden plan- draft.pdf"])
         #expect(try Data(contentsOf: out.files[0]) == Data(contentsOf: plain.url))
         let title = try await F.run("auto-rename", [plain], ["pattern": .string("title")])
         #expect(title.message == "Named it Lease agreement.")
         #expect(try await F.run("auto-rename", [plain], ["pattern": .string("date")]).files.first?.lastPathComponent == "2026-03-14.pdf")
+    }
+
+    @Test(.needsVision) func namesScansAfterTheirContent() async throws {
+        let files = [try F.save(F.document([F.letter]), name: "IMG_0042"), try F.scan([F.picture()], name: "Scan 7")]
+        #expect(try await F.run("auto-rename", files).files.map(\.lastPathComponent) == ["2026-03-14 Lease agreement.pdf", "2026-03-14 Lease agreement 2.pdf"])
     }
 
     @Test func ignoresNamesThatProgramsMakeUp() {

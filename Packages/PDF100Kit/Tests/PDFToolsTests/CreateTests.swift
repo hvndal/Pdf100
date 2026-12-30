@@ -107,6 +107,10 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         let image = try #require(try QPDFDocument(url: mono.files[0]).page(0)["/Resources"]?["/XObject"]?["/Im0"])
         #expect(image["/BitsPerComponent"]?.int == 1)
         #expect(try sizes(mono.files[0]).count == 2 && color(mono.files[0], x: 5, y: 5) == [255, 255, 255])
+    }
+    @Test(.needsVision) func cameraPagesBecomeSearchable() async throws {
+        let page = try PageImage.render(try #require(PDFDocument(url: Fixture.pdf(texts: ["Invoice number\nTotal amount"]).url)?.page(at: 0)), dpi: 150)
+        let file = try save(ImageCodec.encode(page, as: .jpg, quality: 0.9), "p1.jpg")
         let gray = try await Fixture.run("from-camera", [file], ["look": .string("gray")])
         #expect(try Fixture.texts(gray.files[0])[0].contains("Invoice"))
         #expect(try FileManager.default.contentsOfDirectory(atPath: gray.files[0].deletingLastPathComponent().path).count == 1)
@@ -196,8 +200,10 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         #expect(pages.joined().contains("Item 150") && pages.joined().contains("1050"))
         #expect(try sizes(r.files[0]).allSatisfy { $0.width > $0.height })
         let old = try await Fixture.run("from-excel", [save(CreatePieces.oldWorkbook(), "Old.xls")])
-        let text = try Fixture.texts(old.files[0]).joined()
-        #expect(text.contains("Käse 日本") && text.contains("05.03.2024") && text.contains("Summe"))
+        // "Käse 日本" is wider than its column and the next cell is filled, so it takes two lines and its words are looked for one by one.
+        // Compared without radicals, see `Fixture.words`. What the page really says is printed if a word is missing.
+        let text = try Fixture.words(old.files[0]).joined(), raw = Fixture.scalars(try Fixture.texts(old.files[0]).joined())
+        for part in ["Käse", "日本", "05.03.2024", "Summe"] { #expect(text.contains(part), "\(part) in \(text), stored as \(raw)") }
     }
     @Test func slidesFillTheirPages() async throws {
         let slides = ["First slide", "Second slide"].map { SlideContent(width: 960, height: 540, boxes: [.init(x: 60, y: 60, width: 700, height: 100, paragraphs: [[.init($0, size: 32)]])]) }

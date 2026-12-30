@@ -1,6 +1,7 @@
 import CoreGraphics
 import PDFKit
 import PDFTools
+import QPDFKit
 import ToolModel
 import UIKit
 
@@ -89,7 +90,7 @@ actor PageWorker {
         let frame = page.editorFrame
         guard let all = page.selection(for: page.bounds(for: .cropBox)) else { return [] }
         return all.selectionsByLine().enumerated().compactMap { i, line -> PageItem? in
-            let text = (line.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = CJKRadicals.fold(line.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let rect = frame.display(line.bounds(for: page))
             guard !text.isEmpty, rect.width > 1, rect.height > 1 else { return nil }
             return PageItem(id: "line-\(i)", text: text, rect: rect)
@@ -100,7 +101,7 @@ actor PageWorker {
     func find(_ words: String) -> [Int: [PageMark.Rect]] {
         guard let doc = document() else { return [:] }
         var out: [Int: [PageMark.Rect]] = [:]
-        for match in doc.findString(words, withOptions: [.caseInsensitive, .diacriticInsensitive]) {
+        for match in doc.findString(CJKRadicals.fold(words), withOptions: [.caseInsensitive, .diacriticInsensitive]) {
             for line in match.selectionsByLine() {
                 for page in line.pages {
                     let rect = page.editorFrame.display(line.bounds(for: page)), n = doc.index(for: page)
@@ -108,7 +109,28 @@ actor PageWorker {
                 }
             }
         }
-        return out
+        // PDFs can store radicals in place of the characters that look the same. The search above can miss those, and a missed name stays readable.
+        for n in 0..<doc.pageCount {
+            autoreleasepool {
+                guard let page = doc.page(at: n), let text = page.string, CJKRadicals.fold(text) != text else { return }
+                for range in CJKRadicals.ranges(of: words, in: text) {
+                    let known = out[n] ?? []
+                    out[n] = known + TextPick.fresh(Self.boxes(range, of: text, on: page), notIn: known)
+                }
+            }
+        }
+        return out.filter { !$0.value.isEmpty }
+    }
+    /// One box per line for a range of a page's text.
+    private static func boxes(_ range: NSRange, of text: String, on page: PDFPage) -> [PageMark.Rect] {
+        let frame = page.editorFrame
+        func letters(_ s: String) -> String { s.filter { !$0.isWhitespace } }
+        // The selection can start elsewhere in files with odd fonts, so its text is checked.
+        if let s = page.selection(for: range), letters(s.string ?? "") == letters((text as NSString).substring(with: range)) {
+            let lines = s.selectionsByLine().map { frame.display($0.bounds(for: page)) }.filter { $0.width > 0.5 && $0.height > 0.5 }
+            if !lines.isEmpty { return lines }
+        }
+        return TextPick.lines((range.location..<NSMaxRange(range)).map { frame.display(page.characterBounds(at: $0)) })
     }
 
     /// The colors of the paper and the letters in a part of a page.

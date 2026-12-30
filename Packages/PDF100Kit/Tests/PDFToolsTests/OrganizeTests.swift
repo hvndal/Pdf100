@@ -322,6 +322,9 @@ enum HandPDF {
     @Test func wordsKeepTheirPlaces() {
         let w = TextDiff.words("  It\u{2019}s \u{FB01}ne\n\u{1F600} ok")
         #expect(w.map(\.word) == ["It's", "fine", "\u{1F600}", "ok"] && w[1].range == NSRange(location: 7, length: 3) && w[2].range.length == 2)
+        // Two programs can store the same characters differently, once as radicals. Nothing changed for the reader.
+        #expect(TextDiff.words("\u{2F2D}\u{2F65} \u{2EA0}").map(\.word) == TextDiff.words("山田 民").map(\.word))
+        #expect(TextDiff.normal("黑") != TextDiff.normal("黒"))
     }
     @Test func pictureChangesAreFoundAndSoftEdgesAreNot() {
         let w = 200, h = 300
@@ -370,6 +373,8 @@ enum HandPDF {
         #expect(words.count == 4)
         #expect(words.first?.contains("What changed") == true)
         #expect(words.dropFirst().first?.contains("quick red fox") == true, "\(words)")
+        // The marks lie over the page: behind the new word, under it, and the same for the old one.
+        #expect(report.page(at: 1)?.annotations.compactMap(\.type).sorted() == ["Highlight", "Highlight", "StrikeOut", "Underline"])
     }
     @Test func aMovedPictureIsAChangeEvenWithTheSameWords() async throws {
         func page(_ x: Int) throws -> InputFile { try H.file(H.pages(1, content: [1: "BT /F1 24 Tf 72 700 Td (Three words here) Tj ET 0 0 1 rg \(x) 200 90 90 re f"])) }

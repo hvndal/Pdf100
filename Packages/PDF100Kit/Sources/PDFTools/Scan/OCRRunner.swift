@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import PDFKit
 import QPDFKit
 import ToolModel
@@ -89,14 +90,34 @@ struct OCRRunner: ToolRunner {
 
     // MARK: Text
 
+    /// The pictures in a file one by one, like `ImageCodec.frames`, for work that suspends in between.
+    private struct Frames {
+        let source: CGImageSource, count: Int, name: String
+        init(_ url: URL) throws {
+            name = url.lastPathComponent
+            guard let s = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary), CGImageSourceGetCount(s) > 0 else { throw ToolError.unreadable(name) }
+            source = s; count = CGImageSourceGetCount(s)
+        }
+        func image(_ i: Int) throws -> CGImage {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 6000, kCGImageSourceShouldCacheImmediately: true,
+            ]
+            return try autoreleasepool {
+                guard let image = CGImageSourceCreateThumbnailAtIndex(source, i, options as CFDictionary) else { throw ToolError.unreadable(name) }
+                return image
+            }
+        }
+    }
+
     private struct Words { var text: String; var weak: Int }
 
     private func text(_ job: ToolJob) async throws -> ToolResult {
         let language = job.options.string("language")
         let batch = try await Batch<Words>.run(job) { file, report in
             var pages: [String] = [], weak = 0
-            func read(_ image: CGImage) throws -> String {
-                let lines = try OCR.recognize(image, language: language)
+            func read(_ image: CGImage) async throws -> String {
+                let lines = try await OCR.recognize(image, language: language)
                 let letters = lines.reduce(0) { $0 + $1.text.count }
                 let sure = lines.reduce(0.0) { $0 + $1.confidence * Double($1.text.count) }
                 if letters > 0, sure < Double(letters) * 0.45 { weak += 1 }
@@ -107,17 +128,19 @@ struct OCRRunner: ToolRunner {
                 let chosen = try PDFSource.selection(job, count: document.pageCount)
                 for (n, i) in chosen.enumerated() {
                     try Task.checkCancellation()
-                    try autoreleasepool {
-                        guard let page = document.page(at: i) else { return }
-                        if PageText.isReadable(page, in: structure, index: i) { pages.append(Self.existing(page)) } else { pages.append(try read(PageImage.render(page, dpi: 300))) }
+                    if let page = document.page(at: i) {
+                        let ready = autoreleasepool { PageText.isReadable(page, in: structure, index: i) ? Self.existing(page) : nil }
+                        if let ready { pages.append(ready) } else { pages.append(try await read(autoreleasepool { try PageImage.render(page, dpi: 300) })) }
                     }
                     report(n + 1, chosen.count)
                     await Task.yield()
                 }
             } else {
-                try ImageCodec.frames(file.url) { image, i, count in
-                    pages.append(try read(image))
-                    report(i + 1, count)
+                let frames = try Frames(file.url)
+                for i in 0..<frames.count {
+                    try Task.checkCancellation()
+                    pages.append(try await read(frames.image(i)))
+                    report(i + 1, frames.count)
                 }
             }
             let text = pages.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
@@ -143,7 +166,8 @@ struct OCRRunner: ToolRunner {
     }
 
     /// Text the page already has, in reading order.
-    static func existing(_ page: PDFPage) -> String {
+    static func existing(_ page: PDFPage) -> String { CJKRadicals.fold(raw(page)) }
+    private static func raw(_ page: PDFPage) -> String {
         let g = page.uprightGeometry
         guard let all = page.selection(for: page.bounds(for: .cropBox)) else { return page.string ?? "" }
         var lines: [TextFlow.Line] = []

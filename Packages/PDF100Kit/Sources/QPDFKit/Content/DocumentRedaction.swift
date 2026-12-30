@@ -63,11 +63,11 @@ public struct RemovedText {
     /// Korean is here too: it has spaces, but attaches endings to names.
     static func isUnspaced(_ c: Character) -> Bool {
         switch c.unicodeScalars.first?.value ?? 0 {
-        case 0x0E00...0x0EFF, 0x1000...0x109F, 0x1780...0x17FF, 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0x20000...0x3FFFF: true
+        case 0x0E00...0x0EFF, 0x1000...0x109F, 0x1780...0x17FF, 0x2E80...0x2FD5, 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xAC00...0xD7AF, 0xF900...0xFAFF, 0x20000...0x3FFFF: true
         default: false
         }
     }
-    private static func plain(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).lowercased() }
+    private static func plain(_ s: String) -> String { CJKRadicals.key(s).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).lowercased() }
     /// A line as a whole, and what matters most in it: what follows a label such as "Name:", addresses, and names.
     private static func parts(_ text: String) -> [String] {
         // Addresses count on their own, because half of one is only the company it belongs to.

@@ -141,8 +141,9 @@ import ToolModel
         let page = try #require(PDFDocument(url: r.files[0])?.page(at: 0))
         #expect(page.annotations.count == 3)
         let flat = try await Fixture.run("flatten", [InputFile(url: r.files[0])])
-        let text = try Fixture.texts(flat.files[0])[0]
-        #expect(text.contains("Zoë") && text.contains("山田"))
+        // Compared without radicals, see `Fixture.words`. What the page really says is printed if a word is missing.
+        let text = try Fixture.words(flat.files[0])[0], raw = Fixture.scalars(try Fixture.texts(flat.files[0])[0])
+        for part in ["Zoë", "山田"] { #expect(text.contains(part), "\(part) in \(text), stored as \(raw)") }
         await #expect(throws: ToolError.self) { try await Fixture.run("fill-form", [try Fixture.pdf()], payload: .formValues(["a": "b"])) }
     }
     @Test func findsPlacesToWrite() async throws {
@@ -247,10 +248,14 @@ import ToolModel
         let back = try BookmarkReader.read(InputFile(url: r.files[0]))
         #expect(back.map(\.title) == ["Einführung 日本", "End"] && back.map(\.page) == [0, 3])
         #expect(back[0].children.map(\.title) == ["Part", "Page 4"] && back[0].children.map(\.page) == [1, 3] && r.notes.count == 1)
-        let outline = try #require(PDFDocument(url: r.files[0])?.outlineRoot)
-        #expect(outline.numberOfChildren == 2)
-        #expect(outline.child(at: 0)?.numberOfChildren == 2)
-        #expect(outline.child(at: 0)?.label == "Einführung 日本")
+        // An outline finds its entries through its document but doesn't keep it, so the document has to outlive the checks.
+        let read = try #require(PDFDocument(url: r.files[0]))
+        try withExtendedLifetime(read) {
+            let outline = try #require(read.outlineRoot)
+            #expect(outline.numberOfChildren == 2)
+            #expect(outline.child(at: 0)?.numberOfChildren == 2)
+            #expect(outline.child(at: 0)?.label == "Einführung 日本")
+        }
         let none = try await Fixture.run("bookmarks", [InputFile(url: r.files[0])], payload: .bookmarks([]))
         #expect(try BookmarkReader.read(InputFile(url: none.files[0])).isEmpty)
     }

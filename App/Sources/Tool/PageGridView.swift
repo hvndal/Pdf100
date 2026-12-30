@@ -9,6 +9,7 @@ struct PageGridView: View {
     let onRun: (ToolPayload) -> Void
     @State private var grid: GridPages
     @State private var history: [GridPages] = []
+    @FocusedValue(\.numberEntry) private var numberEntry
 
     init(session: ToolSession, file: InputFile, pageCount: Int, onRun: @escaping (ToolPayload) -> Void) {
         self.session = session; self.file = file; self.onRun = onRun
@@ -28,11 +29,13 @@ struct PageGridView: View {
             PageCollection(file: file, grid: $grid, canDrag: mode.canDrag) { remember() }
         }
         .screen()
-        .bottomBar {
+        .bottomBar(holdsNumbers: true) {
             if !mode.actions.isEmpty { actionBar }
             if !session.tool.options.isEmpty { OptionsForm(tool: session.tool, state: $session.form, pageCount: grid.pageCount, picks: session.picks.url) }
             if let problem = grid.problem(mode) { FieldNote(text: problem, isProblem: true) }
-            PrimaryButton(grid.buttonTitle(mode, action: verb)) { onRun(grid.payload(mode)) }.disabled(!grid.canRun(mode)).accessibilityIdentifier("run")
+            if numberEntry == true { NumberDone() } else {
+                PrimaryButton(grid.buttonTitle(mode, action: verb)) { onRun(grid.payload(mode)) }.disabled(!grid.canRun(mode)).accessibilityIdentifier("run")
+            }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -149,9 +152,11 @@ private struct PageCollection: UIViewRepresentable {
         UICollectionViewCompositionalLayout { _, environment in
             let big = environment.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
             let columns = big ? 2 : 3, gap: CGFloat = 12, side: CGFloat = 20
-            let width = (environment.container.effectiveContentSize.width - side * 2 - gap * CGFloat(columns - 1)) / CGFloat(columns)
+            let room = environment.container.effectiveContentSize.width - side * 2 - gap * CGFloat(columns - 1)
+            // Whole pixels, rounded down, so the last page of a row always fits.
+            let dots = max(1, environment.traitCollection.displayScale), width = max(40, (room / CGFloat(columns) * dots).rounded(.down) / dots)
             let height = max(60, width * 1.33 + (big ? 52 : 28))
-            let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(max(40, width.rounded(.down))), heightDimension: .fractionalHeight(1)))
+            let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(widthDimension: .absolute(width), heightDimension: .fractionalHeight(1)))
             let row = NSCollectionLayoutGroup.horizontal(layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .absolute(height)),
                                                          repeatingSubitem: item, count: columns)
             row.interItemSpacing = .fixed(gap)

@@ -140,6 +140,14 @@ import ToolModel
         let rows = try #require(r.report.first).rows
         #expect(rows.first { $0.label == "Card and account numbers" }?.value == "1" && rows.first { $0.label == "Phone numbers" }?.value == "1" && rows.first { $0.label == "Chosen words" }?.value == "1")
     }
+    /// The system's writer can store "山田" and "日" as radicals, which look the same and must not be missed.
+    @Test func removesNamesHoweverTheirCharactersAreStored() async throws {
+        let file = try Fixture.pdf(texts: ["Name 山田\n2024年3月5日\nStays"])
+        let r = try await Fixture.run("auto-redact", [file], ["words": .strings(["山田"]), "dates": .bool(true)])
+        let url = try #require(r.files.first), text = try Fixture.words(url)[0], raw = Fixture.scalars(try Fixture.texts(url)[0])
+        for gone in ["山", "田", "2024", "月"] { #expect(!text.contains(gone), "\(gone) in \(text), stored as \(raw)") }
+        #expect(text.contains("Name") && text.contains("Stays"))
+    }
     @Test func findsDetailsThatNoPageShows() async throws {
         let doc = try PDFSource.structure(try Fixture.pdf(texts: ["Nothing private here"]))
         doc.root["/Metadata"] = doc.newStream(Data("<x:xmpmeta><rdf:RDF><rdf:Description><dc:creator><rdf:Seq><rdf:li>jane@example.com</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>".utf8))
@@ -153,7 +161,7 @@ import ToolModel
         let off: [String: OptionValue] = ["emails": .bool(false), "phones": .bool(false), "cards": .bool(false), "ids": .bool(false)]
         await #expect(throws: ToolError.self) { try await Fixture.run("auto-redact", [try Fixture.pdf()], off) }
     }
-    @Test func readsScans() async throws {
+    @Test(.needsVision) func readsScans() async throws {
         let page = try #require(PDFDocument(url: try Fixture.pdf(texts: ["Please write to\njane@example.com\nabout the garden"]).url)?.page(at: 0))
         let scan = try PageImage.render(page, dpi: 150)
         let canvas = try PDFCanvas()
@@ -198,6 +206,18 @@ import ToolModel
         #expect(found("Born 03/14/1985, signed 14.03.2024 and 2024-03-14.", .date) == ["03/14/1985", "14.03.2024", "2024-03-14"])
         #expect(found("On March 3rd, 2021 and 3 de marzo de 2021, or 12. März 2020.", .date) == ["March 3rd, 2021", "3 de marzo de 2021", "12. März 2020"])
         #expect(found("Version 1.2.3, page 12/40, 99/99/2020, ratio 3-4-5 and may be", .date).isEmpty)
+    }
+    /// U+2F47 for "日" and the like. The positions have to be those in the original text.
+    @Test func radicalsCountAsOrdinaryCharacters() {
+        let text = "\u{1F600} \u{2F2D}\u{2F65}太郎 2024年3\u{2F49}5\u{2F47}生"
+        let m = SensitiveText(kinds: [.date], words: ["山田"]).matches(in: text)
+        #expect(m.map(\.text) == ["山田", "2024年3月5日"] && m.map(\.range) == [2..<4, 7..<16], "\(m)")
+        #expect(SensitiveText(kinds: [], words: ["\u{2F2D}\u{2F65}"]).matches(in: "山田太郎").count == 1)
+        // Japanese fonts draw 黒 and 戸 with the shapes of these radicals, though they stand for 黑 and 戶.
+        #expect(SensitiveText(kinds: [], words: ["黒田", "神戸"]).matches(in: "\u{2FCA}\u{2F65}、神\u{2F3E}市").map(\.range) == [0..<2, 3..<5])
+        // A line can end inside a name. A space there makes it two words.
+        #expect(SensitiveText(kinds: [], words: ["山田"]).matches(in: "氏名 山\n田太郎 山 田").map(\.range) == [3..<6])
+        #expect(SensitiveText(kinds: [], words: ["山田 太郎"]).matches(in: "氏名 山田\n太郎").map(\.range) == [3..<8])
     }
     @Test func phones() {
         #expect(found("Call +49 (0)30 901820 or (415) 555-2671 or 020 7946 0958.", .phone) == ["+49 (0)30 901820", "(415) 555-2671", "020 7946 0958"])

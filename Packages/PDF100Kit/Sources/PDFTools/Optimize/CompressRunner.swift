@@ -128,7 +128,7 @@ struct CompressRunner: ToolRunner {
         guard g.displayWidth > 0, g.displayHeight > 0, let all = page.selection(for: page.bounds(for: .cropBox)) else { return [] }
         return all.selectionsByLine().compactMap { line -> OCRLine? in
             let b = line.bounds(for: page)
-            guard let text = line.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, b.width > 0, b.height > 0 else { return nil }
+            guard let text = line.string.map({ CJKRadicals.fold($0.trimmingCharacters(in: .whitespacesAndNewlines)) }), !text.isEmpty, b.width > 0, b.height > 0 else { return nil }
             let r = g.fromTop([Double(b.minX), Double(b.minY), Double(b.maxX), Double(b.maxY)])
             let x = r.left / g.displayWidth, y = 1 - (r.top + r.height) / g.displayHeight, w = r.width / g.displayWidth, h = r.height / g.displayHeight
             // Letters share the line evenly. That's close enough to find a word and mark it.

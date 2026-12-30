@@ -100,8 +100,9 @@ struct EditContentRunner: ToolRunner {
                 let box = g.box(m.rect)
                 switch m.kind {
                 case let .replaceText(original, new):
+                    let known = CJKRadicals.fold(original)
                     let free: [(Int, ContentLine)] = lines.filter { !used.contains($0.0) }
-                    let same: [(Int, ContentLine)] = free.filter { $0.1.text == original }
+                    let same: [(Int, ContentLine)] = free.filter { $0.1.text == known }
                     let near: [(Int, ContentLine)] = free.filter { $0.1.box.overlaps(box) }
                     guard let hit = Self.nearest(same.isEmpty ? near : same, to: box, box: { $0.1.box }) else {
                         notes.append("“\(short(original))” on page \(page + 1) wasn't found and stays as it was.")

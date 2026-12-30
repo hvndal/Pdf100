@@ -269,7 +269,9 @@ public final class ContentFont {
         return (verticalWidth, width(c) / 2, verticalOrigin)
     }
 
-    public func unicode(_ c: Code) -> String? {
+    /// What a glyph means. Radicals count as the ordinary characters they share a shape with, because systems and fonts often name the radical where the ordinary character was written.
+    public func unicode(_ c: Code) -> String? { stored(c).map(CJKRadicals.fold) }
+    private func stored(_ c: Code) -> String? {
         if let s = toUnicode?.text[c.value], !s.isEmpty, s != "\u{0}", s != "\u{FFFD}" { return s }
         if composite {
             if encodingMap == nil {
@@ -313,6 +315,7 @@ public final class ContentFont {
 
     /// The code for a character, or nil if this font can't show it.
     public func code(for character: String) -> Code? {
+        let character = CJKRadicals.fold(character)
         if reverse == nil {
             var r: [String: Code] = [:]
             func add(_ c: Code) {
@@ -331,7 +334,8 @@ public final class ContentFont {
             } else { for v in 0..<256 { add(Code(value: v, length: 1)) } }
             reverse = r
         }
-        func find(_ s: String) -> Code? { reverse?[s].flatMap { canShow($0, s) ? $0 : nil } }
+        // A font file can list the shape under the radical or under the ordinary character.
+        func find(_ s: String) -> Code? { reverse?[s].flatMap { canShow($0, s) || canShow($0, stored($0) ?? s) ? $0 : nil } }
         if let c = find(character) { return c }
         // The same letter can be stored composed or decomposed, and look-alikes exist for spaces and hyphens.
         let twins: [String: String] = [" ": "\u{A0}", "\u{A0}": " ", "-": "\u{AD}", "\u{2010}": "-", "\u{2011}": "-", "\u{B5}": "\u{3BC}", "\u{3BC}": "\u{B5}"]

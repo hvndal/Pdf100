@@ -340,7 +340,7 @@ final class ExportFont {
         for start in stride(from: 0, to: used.count, by: 100) {
             let part = used[start..<min(start + 100, used.count)]
             out += "\(part.count) beginbfchar\n"
-            for g in part { out += "<" + String(format: "%0\(2 * g.length)X", g.code) + "> <" + g.text.utf16.map { String(format: "%04X", $0) }.joined() + ">\n" }
+            for g in part { out += "<" + String(format: "%0\(2 * g.length)X", g.code) + "> <" + CJKRadicals.fold(g.text).utf16.map { String(format: "%04X", $0) }.joined() + ">\n" }
             out += "endbfchar\n"
         }
         return Data((out + "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n").utf8)

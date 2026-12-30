@@ -166,24 +166,29 @@ extension View {
     func appear(_ index: Int = 0) -> some View { modifier(Appear(index: index)) }
     /// The standard screen background.
     func screen() -> some View { frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.paper.ignoresSafeArea()) }
-    /// Pins the main button above the home indicator.
-    func bottomBar<V: View>(@ViewBuilder _ content: () -> V) -> some View { modifier(BottomBar(bar: content())) }
+    /// Pins the main button above the home indicator, and "Done" above the keyboard while a number is typed.
+    /// A bar with number fields of its own must stay, or typing in them would end at once. It brings its own "Done".
+    func bottomBar<V: View>(holdsNumbers: Bool = false, @ViewBuilder _ content: () -> V) -> some View { modifier(BottomBar(holdsNumbers: holdsNumbers, bar: content())) }
 }
 
 extension FocusedValues {
-    /// True while a number is typed. Number keyboards need a "Done" button of their own.
+    /// True while a number is typed.
     @Entry var numberEntry: Bool?
 }
 
+/// Closes a number keyboard, which has no key for it. As tall as the main button it stands in for, so nothing moves.
+struct NumberDone: View {
+    var body: some View { SecondaryButton("Done") { Keyboard.hide() }.accessibilityIdentifier("number-done") }
+}
+
 private struct BottomBar<Bar: View>: ViewModifier {
+    let holdsNumbers: Bool
     let bar: Bar
     @FocusedValue(\.numberEntry) private var numberEntry
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom) {
-            // Makes room for "Done", which would sit on top of the main button.
-            if numberEntry != true {
-                VStack(spacing: 10) { bar }.padding(.horizontal, Theme.gutter).padding(.top, 12).padding(.bottom, 8).background(Theme.paper.opacity(0.96))
-            }
+            VStack(spacing: 10) { if numberEntry == true, !holdsNumbers { NumberDone() } else { bar } }
+                .padding(.horizontal, Theme.gutter).padding(.top, 12).padding(.bottom, 8).background(Theme.paper.opacity(0.96))
         }
     }
 }

@@ -3,7 +3,7 @@
 R=hvndal/Pdf100; SHA=$(git rev-parse HEAD)
 for _ in $(seq 1 ${1:-55}); do
   J=$(gh api "repos/$R/actions/runs?head_sha=$SHA&per_page=1" --jq '.workflow_runs[0] | "\(.id) \(.status) \(.conclusion)"' 2>/dev/null)
-  [[ "$J" == *completed* ]] && break; sleep 10
+  [[ "$J" == *completed* ]] && break; sleep 6
 done
 echo "run $J"; ID=${J%% *}
 gh api "repos/$R/actions/runs/$ID/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.status) \(.conclusion)"' | while read -r id name st c; do

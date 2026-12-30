@@ -1,0 +1,809 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0C4E20C8E03F05B070A34D55 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2C15875F58055C292D53116 /* RootView.swift */; };
+		15E9A2DAD19E0A2C4829FF85 /* LaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 570FA3C77F1E2973AD1CFBF5 /* LaunchTests.swift */; };
+		19808F5A7AD04E19F190FB54 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938E5E37CDED416C6A82A327 /* Library.swift */; };
+		1C3E2B0B487CE09F12F03290 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22926672978BA8CBF284CEC6 /* ShareViewController.swift */; };
+		1ED4A60E41B5097858170010 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B9C476B892F86C095B5793A /* Store.swift */; };
+		296DE8136C85DEB5493027FD /* Ads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F49E32785EEBCED840F6F45 /* Ads.swift */; };
+		3B02871AD89693D03C4B0D6B /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC9B8D3C27CDE5F1A3E0120 /* Theme.swift */; };
+		4EAF05E43A6E5804C0C72FC7 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14D648440732D4080F46EE0 /* AppModel.swift */; };
+		78C2F44DB0DB8AF7F3B784C4 /* FormatKit in Frameworks */ = {isa = PBXBuildFile; productRef = C339ABC4396545C0B9EFEC89 /* FormatKit */; };
+		8E88EA6CC6008F9EEE1E0BB3 /* PDFTools in Frameworks */ = {isa = PBXBuildFile; productRef = E4E00E6B13EB4325E7EAC670 /* PDFTools */; };
+		90F8724AB3DB84F13646A820 /* PDF100App.swift in Sources */ = {isa = PBXBuildFile; fileRef = B968D143F5CB6040AD8A745B /* PDF100App.swift */; };
+		91D4B485A8BA53A63B3AAD73 /* ToolModel in Frameworks */ = {isa = PBXBuildFile; productRef = 7CC168CAE166C75366078A3A /* ToolModel */; };
+		9AA9FFFB2BD1A9629AA0BF68 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 520784191CAA6EFE58B70D97 /* Assets.xcassets */; };
+		9D6C86C32C7FEE6A7A6C3011 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01F75E4E6E5E98F73C168F1 /* Components.swift */; };
+		CA04CDE80FD7C4780A7067CE /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = DAF9EBAD8ABADBC2A6A416BB /* GoogleMobileAds */; };
+		CA1BEB0435A05CAC1701596A /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABAFE06A6BE38DC1FBE3321 /* StoreTests.swift */; };
+		CEACF4FCA3CBF77BFFEE8741 /* QPDFKit in Frameworks */ = {isa = PBXBuildFile; productRef = 7DA80F475C1354912CD8762E /* QPDFKit */; };
+		D8DB71C847AD0CE025CCB17F /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1A3B2EA06E0EAF725190DDF6 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		96D43E41918DE0A6388208D0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 71331CFEDC1F7ECC4C55F7C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2E095F95DEF0FB97F491A3DD;
+			remoteInfo = PDF100;
+		};
+		9E5B77D9D33292D83A98E5DB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 71331CFEDC1F7ECC4C55F7C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2E095F95DEF0FB97F491A3DD;
+			remoteInfo = PDF100;
+		};
+		EB369A2B4445F8704C087531 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 71331CFEDC1F7ECC4C55F7C3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E09E6E8FA974AA2EA5D89872;
+			remoteInfo = ShareExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7DC5DEDE9E49CF4ECDCE1C89 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D8DB71C847AD0CE025CCB17F /* ShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		051C5FF355B98B3586E04C63 /* UITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A3B2EA06E0EAF725190DDF6 /* ShareExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		1B9C476B892F86C095B5793A /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		20CAB823C3F91EEC22D7A36F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		22926672978BA8CBF284CEC6 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		49A63DA2466B5A7A6D8ABAD2 /* ShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShareExtension.entitlements; sourceTree = "<group>"; };
+		520784191CAA6EFE58B70D97 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		570FA3C77F1E2973AD1CFBF5 /* LaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchTests.swift; sourceTree = "<group>"; };
+		65F98413F75715452BD833CA /* PDF100.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PDF100.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		938E5E37CDED416C6A82A327 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		9F49E32785EEBCED840F6F45 /* Ads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ads.swift; sourceTree = "<group>"; };
+		AABAFE06A6BE38DC1FBE3321 /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTests.swift; sourceTree = "<group>"; };
+		ADC9B8D3C27CDE5F1A3E0120 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B968D143F5CB6040AD8A745B /* PDF100App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDF100App.swift; sourceTree = "<group>"; };
+		C14D648440732D4080F46EE0 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		D2C15875F58055C292D53116 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		E01F75E4E6E5E98F73C168F1 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		F203154ACA3E7848FA96D343 /* PDF100Kit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PDF100Kit; path = Packages/PDF100Kit; sourceTree = SOURCE_ROOT; };
+		F76180950EDFE0CB3DCE0BAE /* AppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4CD849DF336CD65E86373257 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				91D4B485A8BA53A63B3AAD73 /* ToolModel in Frameworks */,
+				8E88EA6CC6008F9EEE1E0BB3 /* PDFTools in Frameworks */,
+				CEACF4FCA3CBF77BFFEE8741 /* QPDFKit in Frameworks */,
+				78C2F44DB0DB8AF7F3B784C4 /* FormatKit in Frameworks */,
+				CA04CDE80FD7C4780A7067CE /* GoogleMobileAds in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1574C368E2552CD2BE5D3E57 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				964B2644388D981214E07B27 /* Resources */,
+				434B99118CE03459914DF53F /* Sources */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		2B85CFE519FDB26CD4BF97B6 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				C14D648440732D4080F46EE0 /* AppModel.swift */,
+				938E5E37CDED416C6A82A327 /* Library.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		3905DEFE885422E4ECF0F61C = {
+			isa = PBXGroup;
+			children = (
+				1574C368E2552CD2BE5D3E57 /* App */,
+				93262457D1A512C1FAA5C1C2 /* Packages */,
+				6B2F2A7F9E203BA02864C4F1 /* ShareExtension */,
+				DE8AD888AEB668CD28DAE75C /* Tests */,
+				53ACBF0996980F113EE5F561 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		434B99118CE03459914DF53F /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				B968D143F5CB6040AD8A745B /* PDF100App.swift */,
+				8EAFE9216D1B2A742F4CEDFA /* Design */,
+				2B85CFE519FDB26CD4BF97B6 /* Model */,
+				9C0EBCDB600A4505C7C988DD /* Shell */,
+				508113AC67A03EEEE6A00CD8 /* Store */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		508113AC67A03EEEE6A00CD8 /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				9F49E32785EEBCED840F6F45 /* Ads.swift */,
+				1B9C476B892F86C095B5793A /* Store.swift */,
+			);
+			path = Store;
+			sourceTree = "<group>";
+		};
+		53ACBF0996980F113EE5F561 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F76180950EDFE0CB3DCE0BAE /* AppTests.xctest */,
+				65F98413F75715452BD833CA /* PDF100.app */,
+				1A3B2EA06E0EAF725190DDF6 /* ShareExtension.appex */,
+				051C5FF355B98B3586E04C63 /* UITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		6B2F2A7F9E203BA02864C4F1 /* ShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				20CAB823C3F91EEC22D7A36F /* Info.plist */,
+				49A63DA2466B5A7A6D8ABAD2 /* ShareExtension.entitlements */,
+				22926672978BA8CBF284CEC6 /* ShareViewController.swift */,
+			);
+			path = ShareExtension;
+			sourceTree = "<group>";
+		};
+		8832A54BE7FB328177C3EBF4 /* AppTests */ = {
+			isa = PBXGroup;
+			children = (
+				AABAFE06A6BE38DC1FBE3321 /* StoreTests.swift */,
+			);
+			path = AppTests;
+			sourceTree = "<group>";
+		};
+		8EAFE9216D1B2A742F4CEDFA /* Design */ = {
+			isa = PBXGroup;
+			children = (
+				E01F75E4E6E5E98F73C168F1 /* Components.swift */,
+				ADC9B8D3C27CDE5F1A3E0120 /* Theme.swift */,
+			);
+			path = Design;
+			sourceTree = "<group>";
+		};
+		93262457D1A512C1FAA5C1C2 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				F203154ACA3E7848FA96D343 /* PDF100Kit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		964B2644388D981214E07B27 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				520784191CAA6EFE58B70D97 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		9C0EBCDB600A4505C7C988DD /* Shell */ = {
+			isa = PBXGroup;
+			children = (
+				D2C15875F58055C292D53116 /* RootView.swift */,
+			);
+			path = Shell;
+			sourceTree = "<group>";
+		};
+		DE8AD888AEB668CD28DAE75C /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				8832A54BE7FB328177C3EBF4 /* AppTests */,
+				E28667F6E731A58BA8908BCA /* UITests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		E28667F6E731A58BA8908BCA /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				570FA3C77F1E2973AD1CFBF5 /* LaunchTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2E095F95DEF0FB97F491A3DD /* PDF100 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 11E3A6FB20AE2A64BCE9B0AE /* Build configuration list for PBXNativeTarget "PDF100" */;
+			buildPhases = (
+				19820EFD98D0A6FE4BD6196A /* Sources */,
+				397F8357B81FD9A969F6D88E /* Resources */,
+				4CD849DF336CD65E86373257 /* Frameworks */,
+				7DC5DEDE9E49CF4ECDCE1C89 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				617F91BD7CCDB13EA3DD9774 /* PBXTargetDependency */,
+			);
+			name = PDF100;
+			packageProductDependencies = (
+				7CC168CAE166C75366078A3A /* ToolModel */,
+				E4E00E6B13EB4325E7EAC670 /* PDFTools */,
+				7DA80F475C1354912CD8762E /* QPDFKit */,
+				C339ABC4396545C0B9EFEC89 /* FormatKit */,
+				DAF9EBAD8ABADBC2A6A416BB /* GoogleMobileAds */,
+			);
+			productName = PDF100;
+			productReference = 65F98413F75715452BD833CA /* PDF100.app */;
+			productType = "com.apple.product-type.application";
+		};
+		3CB792C87310A6CB0F6DA78D /* AppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 84F4CDECC181E6F42F2E59C5 /* Build configuration list for PBXNativeTarget "AppTests" */;
+			buildPhases = (
+				0FE78778C0BB3112D9D63F21 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F05E7040311ECCE876E55DF8 /* PBXTargetDependency */,
+			);
+			name = AppTests;
+			packageProductDependencies = (
+			);
+			productName = AppTests;
+			productReference = F76180950EDFE0CB3DCE0BAE /* AppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D17D00B77263E7ACF8062669 /* UITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 39D226345D88F8D900B7C4C9 /* Build configuration list for PBXNativeTarget "UITests" */;
+			buildPhases = (
+				3E91FA9752855CBEA48FCF3A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				973BD665385F65014AA5E6EB /* PBXTargetDependency */,
+			);
+			name = UITests;
+			packageProductDependencies = (
+			);
+			productName = UITests;
+			productReference = 051C5FF355B98B3586E04C63 /* UITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		E09E6E8FA974AA2EA5D89872 /* ShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5AE7FA4FB4DFD5ECC68917EC /* Build configuration list for PBXNativeTarget "ShareExtension" */;
+			buildPhases = (
+				5DD3A2F8A096660C44CF648D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShareExtension;
+			packageProductDependencies = (
+			);
+			productName = ShareExtension;
+			productReference = 1A3B2EA06E0EAF725190DDF6 /* ShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		71331CFEDC1F7ECC4C55F7C3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					2E095F95DEF0FB97F491A3DD = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					3CB792C87310A6CB0F6DA78D = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					D17D00B77263E7ACF8062669 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+						TestTargetID = 2E095F95DEF0FB97F491A3DD;
+					};
+					E09E6E8FA974AA2EA5D89872 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = BCDDA847198D23A6243C48D7 /* Build configuration list for PBXProject "PDF100" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 3905DEFE885422E4ECF0F61C;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				EEDDF93A8C03155535986E5F /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+				D1EAE9AA25F76994DFDDE68F /* XCLocalSwiftPackageReference "Packages/PDF100Kit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 53ACBF0996980F113EE5F561 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2E095F95DEF0FB97F491A3DD /* PDF100 */,
+				E09E6E8FA974AA2EA5D89872 /* ShareExtension */,
+				3CB792C87310A6CB0F6DA78D /* AppTests */,
+				D17D00B77263E7ACF8062669 /* UITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		397F8357B81FD9A969F6D88E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9AA9FFFB2BD1A9629AA0BF68 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0FE78778C0BB3112D9D63F21 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA1BEB0435A05CAC1701596A /* StoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		19820EFD98D0A6FE4BD6196A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				296DE8136C85DEB5493027FD /* Ads.swift in Sources */,
+				4EAF05E43A6E5804C0C72FC7 /* AppModel.swift in Sources */,
+				9D6C86C32C7FEE6A7A6C3011 /* Components.swift in Sources */,
+				19808F5A7AD04E19F190FB54 /* Library.swift in Sources */,
+				90F8724AB3DB84F13646A820 /* PDF100App.swift in Sources */,
+				0C4E20C8E03F05B070A34D55 /* RootView.swift in Sources */,
+				1ED4A60E41B5097858170010 /* Store.swift in Sources */,
+				3B02871AD89693D03C4B0D6B /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3E91FA9752855CBEA48FCF3A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				15E9A2DAD19E0A2C4829FF85 /* LaunchTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DD3A2F8A096660C44CF648D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1C3E2B0B487CE09F12F03290 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		617F91BD7CCDB13EA3DD9774 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E09E6E8FA974AA2EA5D89872 /* ShareExtension */;
+			targetProxy = EB369A2B4445F8704C087531 /* PBXContainerItemProxy */;
+		};
+		973BD665385F65014AA5E6EB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2E095F95DEF0FB97F491A3DD /* PDF100 */;
+			targetProxy = 9E5B77D9D33292D83A98E5DB /* PBXContainerItemProxy */;
+		};
+		F05E7040311ECCE876E55DF8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2E095F95DEF0FB97F491A3DD /* PDF100 */;
+			targetProxy = 96D43E41918DE0A6388208D0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		364A3576290AC5C9A2CDA8DF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.UITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PDF100;
+			};
+			name = Debug;
+		};
+		3C52859ECB80BC7D47E1A35C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.UITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = PDF100;
+			};
+			name = Release;
+		};
+		4E52E3F6921F4BE77915B171 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.AppTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PDF100.app/PDF100";
+			};
+			name = Debug;
+		};
+		54D474B0DA499284E8AA4CD9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7A10372D6A0DB82F2D28835A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Crimson;
+				CODE_SIGN_ENTITLEMENTS = App/PDF100.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A1AF71D2792E11158BB133A2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.AppTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PDF100.app/PDF100";
+			};
+			name = Release;
+		};
+		B97195FBD9A7ECC2F1DE5768 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		BB296BD5AE72CE77DE1CA32F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = Crimson;
+				CODE_SIGN_ENTITLEMENTS = App/PDF100.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D873C786F40FCA9834A25E97 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.app.share;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		EB7A0DCE14F982DC5C9E04B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.pdf100.app.share;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		11E3A6FB20AE2A64BCE9B0AE /* Build configuration list for PBXNativeTarget "PDF100" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB296BD5AE72CE77DE1CA32F /* Debug */,
+				7A10372D6A0DB82F2D28835A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		39D226345D88F8D900B7C4C9 /* Build configuration list for PBXNativeTarget "UITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				364A3576290AC5C9A2CDA8DF /* Debug */,
+				3C52859ECB80BC7D47E1A35C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5AE7FA4FB4DFD5ECC68917EC /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EB7A0DCE14F982DC5C9E04B2 /* Debug */,
+				D873C786F40FCA9834A25E97 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		84F4CDECC181E6F42F2E59C5 /* Build configuration list for PBXNativeTarget "AppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E52E3F6921F4BE77915B171 /* Debug */,
+				A1AF71D2792E11158BB133A2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BCDDA847198D23A6243C48D7 /* Build configuration list for PBXProject "PDF100" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B97195FBD9A7ECC2F1DE5768 /* Debug */,
+				54D474B0DA499284E8AA4CD9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D1EAE9AA25F76994DFDDE68F /* XCLocalSwiftPackageReference "Packages/PDF100Kit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PDF100Kit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		EEDDF93A8C03155535986E5F /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.4.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7CC168CAE166C75366078A3A /* ToolModel */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ToolModel;
+		};
+		7DA80F475C1354912CD8762E /* QPDFKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = QPDFKit;
+		};
+		C339ABC4396545C0B9EFEC89 /* FormatKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FormatKit;
+		};
+		DAF9EBAD8ABADBC2A6A416BB /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EEDDF93A8C03155535986E5F /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+		E4E00E6B13EB4325E7EAC670 /* PDFTools */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PDFTools;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 71331CFEDC1F7ECC4C55F7C3 /* Project object */;
+}

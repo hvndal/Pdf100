@@ -18,9 +18,13 @@ jobs:
       - uses: actions/cache@v4
         with: { path: Packages/PDF100Kit/.build, key: "kit-${{ github.run_id }}", restore-keys: "kit-" }
       - name: Build the engine and its tests
-        run: cd Packages/PDF100Kit && set -o pipefail && swift build --build-tests 2>&1 | grep -E "error:|warning: var|Compiling|Build" | grep -vE "^\[" | sort -u | tee out.txt; ! grep -q "error:" out.txt
+        run: |
+          cd Packages/PDF100Kit
+          swift build --build-tests > out.txt 2>&1 && echo "BUILD OK" || { grep -A3 "error:" out.txt | sort -u | head -300; tail -5 out.txt; exit 1; }
       - name: Test all tools
-        run: cd Packages/PDF100Kit && set -o pipefail && swift test --skip-build 2>&1 | grep -E "✘|↳|Test run|Fatal|crash|signal|error:" | tail -200
+        run: |
+          cd Packages/PDF100Kit && set -o pipefail
+          swift test --skip-build 2>&1 | grep -E "✘|↳|Test run|Fatal|crash|signal|error:" | tail -300
   app:
     runs-on: xcode-27
     timeout-minutes: 45

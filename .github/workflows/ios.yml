@@ -13,7 +13,7 @@ jobs:
   # One job, because hosted Macs are scarce and a second one may never be assigned.
   mac:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -22,20 +22,30 @@ jobs:
         run: |
           cd Packages/PDF100Kit
           swift build --build-tests > out.txt 2>&1 && echo "ENGINE BUILD OK" || { grep -A3 "error:" out.txt | sort -u | head -300; tail -5 out.txt; exit 1; }
-      - name: Test all tools
-        run: |
-          cd Packages/PDF100Kit && set -o pipefail
-          swift test --skip-build 2>&1 | grep -E "✘|↳|Test run|Fatal|crash|signal|error:" | tail -300
       - name: Build the app
         if: always()
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|BUILD|TEST BUILD" | sort -u
-      - name: Test the app
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -400; exit 1; }; echo TEST BUILD SUCCEEDED
+      - name: Test all tools
+        if: always()
+        timeout-minutes: 20
+        run: cd Packages/PDF100Kit && swift test --skip-build > test.txt 2>&1
+      - name: Tool test results
         if: always()
         run: |
-          set -o pipefail
-          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd -resultBundlePath r.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|passed|failed|TEST|✘|Test run" | tail -120
+          cd Packages/PDF100Kit && [ -f test.txt ] || exit 0
+          grep -E "✘|↳|Test run with|Fatal|crash|signal|error:" test.txt | grep -v "Testing Library\|Target Platform" | head -400
+          echo "NEVER FINISHED:"; grep -oE "Test \S+ started" test.txt | awk '{print $2}' | sort -u > a.txt; grep -oE "Test \S+ (passed|failed)" test.txt | awk '{print $2}' | sort -u > b.txt; comm -23 a.txt b.txt | sed 's/^/error: hung /'
+      - name: Test the app
+        if: always()
+        timeout-minutes: 40
+        run: |
+          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO > app.txt 2>&1
+      - name: App test results
+        if: always()
+        run: |
+          [ -f app.txt ] && grep -E "error:|failed|TEST |✘|↳|Test run with|Executed|Fatal|crash" app.txt | grep -vE "commcenter|IDELaunch|CoreData|\[Client\]" | sort -u | head -300 || true
       - name: Screens
         if: always()
         run: mkdir -p shots && xcrun xcresulttool export attachments --path r.xcresult --output-path shots || true

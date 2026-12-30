@@ -7,5 +7,5 @@ for _ in $(seq 1 ${1:-300}); do
 done
 echo "run $J"; ID=${J%% *}
 gh api "repos/$R/actions/runs/$ID/jobs" --jq '.jobs[] | "\(.id) \(.name) \(.status) \(.conclusion)"' | while read -r id name st c; do
-  echo "=== $name: $st $c"; [[ $st == completed ]] && gh api "repos/$R/actions/jobs/$id/logs" | sed -E 's/^[0-9T:.Z-]+ //' | grep -vE "commcenter|IDELaunch" | grep -E "error:|✘|↳|Test run with|TEST |BUILD|Fatal|crash|passed \(|failed" | grep -v "grep -" | sed 's#/Users/runner/work/Pdf100/Pdf100/##' | sort -u | head -${2:-150}
+  echo "=== $name: $st $c"; [[ $st == completed ]] && gh api "repos/$R/actions/jobs/$id/logs" | sed -E 's/^[0-9T:.Z-]+ //' | grep -vE "commcenter|IDELaunch" | grep -E "error:|hung|✘|↳|Test run with|TEST |BUILD|Fatal|crash|passed \(|failed" | grep -v "grep -" | sed 's#/Users/runner/work/Pdf100/Pdf100/##' | sort -u | head -${2:-150}
 done

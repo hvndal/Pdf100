@@ -1,0 +1,30 @@
+{
+  "identifier": "PDF100",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "6.99",
+      "familyShareable": true,
+      "internalID": "6700000001",
+      "localizations": [
+        {
+          "description": "Removes all ads, forever. One payment.",
+          "displayName": "PDF 100 Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.pdf100.app.lifetime",
+      "referenceName": "Lifetime unlock",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

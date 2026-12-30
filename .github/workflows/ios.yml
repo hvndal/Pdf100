@@ -2,6 +2,7 @@ name: iOS
 on:
   push:
     branches: ["claude/**"]
+    paths-ignore: ["design/**", "brand/**", "docs/**", "**.md"]
   workflow_dispatch:
 concurrency:
   group: ios-${{ github.ref }}
@@ -9,25 +10,33 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  probe:
+  engine:
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Toolchain
+      - uses: actions/cache@v4
+        with: { path: Packages/PDF100Kit/.build, key: "kit-${{ github.run_id }}", restore-keys: "kit-" }
+      - name: Build the engine and its tests
+        run: cd Packages/PDF100Kit && set -o pipefail && swift build --build-tests 2>&1 | grep -E "error:|warning: var|Compiling|Build" | grep -vE "^\[" | sort -u | tee out.txt; ! grep -q "error:" out.txt
+      - name: Test all tools
+        run: cd Packages/PDF100Kit && set -o pipefail && swift test --skip-build 2>&1 | grep -E "✘|↳|Test run|Fatal|crash|signal|error:" | tail -200
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app
         run: |
-          xcodebuild -version
-          swift --version
-          xcrun simctl list devices available | head -40
-          which xcodegen xcbeautify || true
-      - name: SDK facts
+          set -o pipefail
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|BUILD|TEST BUILD" | sort -u
+      - name: Test the app
         run: |
-          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
-          echo "PDFA:"; grep -rhoE "kCGPDF(ContextCreatePDFA|ContextCreateLinearizedPDF|XOutputIntent|ContextOutputIntent)[A-Za-z]*" $SDK/System/Library/Frameworks/CoreGraphics.framework/Headers | sort -u
-          echo "PDFKit options:"; grep -rhoE "PDFDocument[A-Za-z]*Option" $SDK/System/Library/Frameworks/PDFKit.framework/Headers | sort -u
-          cat > /tmp/t.swift <<'S'
-          import ImageIO
-          import UniformTypeIdentifiers
-          print((CGImageDestinationCopyTypeIdentifiers() as! [String]).sorted().joined(separator: "\n"))
-          S
-          swift /tmp/t.swift
+          set -o pipefail
+          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' -derivedDataPath dd -resultBundlePath r.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|passed|failed|TEST|✘|Test run" | tail -120
+      - name: Screens
+        if: always()
+        run: mkdir -p shots && xcrun xcresulttool export attachments --path r.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: shots, retention-days: 7 }

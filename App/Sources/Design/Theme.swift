@@ -1,0 +1,64 @@
+import SwiftUI
+import UIKit
+
+/// Design tokens from the Figma file, section 8. Every screen uses these; no screen defines its own colors or sizes.
+enum Theme {
+    static let crimson = dynamic(0xC2183C, 0xE5486A)
+    static let tint = dynamic(0xFCEDF0, 0x3A1A22)
+    static let paper = dynamic(0xFBFAF8, 0x111012)
+    static let card = dynamic(0xFFFFFF, 0x1C1B1E)
+    static let soft = dynamic(0xF4F2EE, 0x262428)
+    static let line = dynamic(0xECEAE6, 0x2F2D31)
+    static let ink = dynamic(0x1B1A1C, 0xF5F3F1)
+    static let inkSoft = dynamic(0x6F6C72, 0xA5A1A8)
+    static let green = dynamic(0x1F8A5B, 0x4CC38A)
+    static let amber = dynamic(0x8A5A12, 0xF0B455)
+    static let amberSoft = dynamic(0xFDF3E1, 0x33270F)
+    static let onCrimson = Color.white
+    /// The filled button color. The same in both modes so white text stays readable.
+    static let crimsonFill = Color(red: 0xC2 / 255, green: 0x18 / 255, blue: 0x3C / 255)
+
+    static let gutter: CGFloat = 20
+    static let cardRadius: CGFloat = 18
+    static let buttonRadius: CGFloat = 16
+    static let buttonHeight: CGFloat = 54
+
+    static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
+        func c(_ v: UInt32) -> UIColor { UIColor(red: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1) }
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? c(dark) : c(light) })
+    }
+}
+
+/// Type scale. Built on Dynamic Type styles, so text grows with the person's setting.
+extension Font {
+    static let screenTitle = Font.system(.largeTitle, weight: .bold)
+    static let sectionTitle = Font.system(.title3, weight: .semibold)
+    static let rowTitle = Font.system(.body, weight: .semibold)
+    static let bodyText = Font.system(.body)
+    static let caption100 = Font.system(.subheadline)
+    static let small = Font.system(.footnote)
+    static let button100 = Font.system(.body, weight: .semibold)
+}
+
+/// Motion tokens. Every animation in the app is one of these.
+enum Motion {
+    /// Presses, toggles and selection.
+    static let quick = Animation.snappy(duration: 0.18)
+    /// Things that move or resize.
+    static let settle = Animation.spring(response: 0.38, dampingFraction: 0.82)
+    /// Screens and sheets.
+    static let glide = Animation.smooth(duration: 0.42)
+    /// Celebration only: the check mark and the mascot.
+    static let bounce = Animation.spring(response: 0.5, dampingFraction: 0.58)
+    /// Delay for item `n` of a list that appears for the first time.
+    static func stagger(_ n: Int) -> Double { Double(min(n, 10)) * 0.035 }
+}
+
+@MainActor enum Haptics {
+    static func tick() { UISelectionFeedbackGenerator().selectionChanged() }
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func thud() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    static func error() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+}

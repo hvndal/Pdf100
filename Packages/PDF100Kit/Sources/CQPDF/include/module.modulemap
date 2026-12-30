@@ -1,0 +1,4 @@
+module CQPDF {
+    header "CQPDF.h"
+    export *
+}

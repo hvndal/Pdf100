@@ -1,0 +1,144 @@
+import SwiftUI
+
+/// Shrinks slightly while pressed. Used by everything tappable.
+struct PressStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+    @Environment(\.accessibilityReduceMotion) private var still
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !still ? scale : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(Motion.quick, value: configuration.isPressed)
+    }
+}
+
+/// The one main button on a screen.
+struct PrimaryButton: View {
+    let title: String
+    var icon: String?
+    var isBusy = false
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+    init(_ title: String, icon: String? = nil, isBusy: Bool = false, action: @escaping () -> Void) { self.title = title; self.icon = icon; self.isBusy = isBusy; self.action = action }
+    var body: some View {
+        Button { Haptics.tap(); action() } label: {
+            HStack(spacing: 8) {
+                if isBusy { ProgressView().tint(.white) } else if let icon { Image(systemName: icon) }
+                Text(title).contentTransition(.numericText())
+            }
+            .font(.button100).foregroundStyle(isEnabled ? Theme.onCrimson : Theme.inkSoft)
+            .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+            .background(isEnabled ? Theme.crimsonFill : Theme.soft, in: .rect(cornerRadius: Theme.buttonRadius, style: .continuous))
+        }
+        .buttonStyle(PressStyle()).disabled(isBusy).animation(Motion.quick, value: isEnabled)
+    }
+}
+
+struct SecondaryButton: View {
+    let title: String
+    var icon: String?
+    let action: () -> Void
+    init(_ title: String, icon: String? = nil, action: @escaping () -> Void) { self.title = title; self.icon = icon; self.action = action }
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) { if let icon { Image(systemName: icon) }; Text(title) }
+                .font(.button100).foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight)
+                .background(Theme.soft, in: .rect(cornerRadius: Theme.buttonRadius, style: .continuous))
+        }.buttonStyle(PressStyle())
+    }
+}
+
+/// A white card that groups rows.
+struct Card<Content: View>: View {
+    var padding: CGFloat = 0
+    @ViewBuilder let content: Content
+    var body: some View {
+        VStack(spacing: 0) { content }
+            .padding(padding).frame(maxWidth: .infinity)
+            .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.line, lineWidth: 1) }
+    }
+}
+
+/// Icon, title, one line of detail and something on the right. The standard row for tools and settings.
+struct Row<Trailing: View>: View {
+    let icon: String
+    let title: String
+    var detail: String?
+    var highlighted = false
+    @ViewBuilder var trailing: Trailing
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.system(size: 18, weight: .medium)).foregroundStyle(highlighted ? Theme.crimson : Theme.ink)
+                .frame(width: 40, height: 40).background(highlighted ? Theme.tint : Theme.soft, in: .rect(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.rowTitle).foregroundStyle(Theme.ink)
+                if let detail { Text(detail).font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(2) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            trailing
+        }
+        .padding(.horizontal, 14).padding(.vertical, 11).frame(minHeight: 62).contentShape(.rect)
+    }
+}
+extension Row where Trailing == Image {
+    /// A row that opens something.
+    init(icon: String, title: String, detail: String? = nil, highlighted: Bool = false) {
+        self.init(icon: icon, title: title, detail: detail, highlighted: highlighted) { Image(systemName: "chevron.right") }
+    }
+}
+struct RowDivider: View { var body: some View { Theme.line.frame(height: 1).padding(.leading, 68) } }
+
+/// A grey placeholder with a slow band of light. Shown only when loading takes longer than 150 ms.
+struct Skeleton: View {
+    var radius: CGFloat = 8
+    @State private var phase: CGFloat = -1
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.soft)
+            .overlay { GeometryReader { g in
+                LinearGradient(colors: [.clear, Theme.card.opacity(0.8), .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: g.size.width * 0.7).offset(x: phase * g.size.width * 1.4)
+            } }
+            .clipShape(.rect(cornerRadius: radius, style: .continuous))
+            .onAppear { guard !still else { return }; withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1.2 } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// An amber note. For honest limits and partial results.
+struct NoteBox: View {
+    let text: String
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle").accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(.caption100).foregroundStyle(Theme.amber).padding(14)
+        .background(Theme.amberSoft, in: .rect(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// Fades and lifts content in once, staggered down a list.
+struct Appear: ViewModifier {
+    let index: Int
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        content.opacity(shown ? 1 : 0).offset(y: shown || still ? 0 : 10)
+            .onAppear { withAnimation(Motion.settle.delay(Motion.stagger(index))) { shown = true } }
+    }
+}
+extension View {
+    func appear(_ index: Int = 0) -> some View { modifier(Appear(index: index)) }
+    /// The standard screen background.
+    func screen() -> some View { frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.paper.ignoresSafeArea()) }
+    /// Pins the main button above the home indicator.
+    func bottomBar<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        safeAreaInset(edge: .bottom) { VStack(spacing: 10) { content() }.padding(.horizontal, Theme.gutter).padding(.top, 12).padding(.bottom, 8).background(Theme.paper.opacity(0.96)) }
+    }
+}

@@ -12,18 +12,32 @@ permissions:
   contents: read
 jobs:
   film:
-    runs-on: xcode-27
+    # Hosted Macs are scarce, so two kinds are asked and either one can film.
+    strategy:
+      fail-fast: false
+      matrix: { os: [xcode-27, macos-26] }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    env:
-      DEVICE: iPhone 18 Pro
     steps:
       - uses: actions/checkout@v4
+      - name: Choose an iPhone
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          best=None
+          for r,ds in json.load(sys.stdin)['devices'].items():
+              m=re.search(r'iOS-(\d+)-(\d+)$',r)
+              if not m: continue
+              for d in ds:
+                  if re.fullmatch(r'iPhone \d+ Pro',d['name']): best=max(best or ((0,),),((int(m[1]),int(m[2])),d['name'],d['udid']))
+          print(best[2]); print(best[:2],file=sys.stderr)")
+          echo "ID=$ID" >> "$GITHUB_ENV"
       - name: Build the app
         run: |
-          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "platform=iOS Simulator,name=$DEVICE,OS=27.0" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 && echo "TEST BUILD SUCCEEDED" || { grep -A3 "error:" build.txt | awk '!s[$0]++' | head -500; exit 1; }
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 && echo "TEST BUILD SUCCEEDED" || { grep -A3 "error:" build.txt | awk '!s[$0]++' | head -500; exit 1; }
       - name: Film the tour
         run: |
-          ID=$(xcrun simctl list devices "iOS 27.0" | grep "$DEVICE (" | head -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           mkdir -p out
@@ -38,4 +52,4 @@ jobs:
           rm -rf out/r.xcresult; ls -la out
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: demo, path: out, retention-days: 7 }
+        with: { name: "demo-${{ matrix.os }}", path: out, retention-days: 7 }

@@ -457,7 +457,8 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         let document = try #require(PDFDocument(url: copy.url))
         #expect(document.pageCount == 3 && copy.name == file.name)
         #expect(document.page(at: 0)?.string?.contains("Three") == true)
-        #expect((document.page(at: 1)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        let middle = (document.page(at: 1)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(middle.isEmpty)
         #expect(document.page(at: 2)?.string?.contains("One") == true)
     }
     @Test func seesARealDifferenceOnly() throws {

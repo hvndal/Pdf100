@@ -472,7 +472,14 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
 @MainActor @Suite struct EditorPictureTests {
     private func pixels(_ data: Data) throws -> (bytes: [UInt8], width: Int, height: Int) {
         let image = try #require(UIImage(data: data)?.cgImage)
-        return (try #require(Pixels.rgba(image)), image.width, image.height)
+        // `Pixels.rgba` leaves out how see-through a pixel is, and that is what these tests are about.
+        let w = image.width, h = image.height
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        try bytes.withUnsafeMutableBytes { raw in
+            let c = try #require(CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            c.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        return (bytes, w, h)
     }
     private func document(_ words: String) throws -> InputFile {
         let url = FileManager.default.temporaryDirectory.appending(path: "editor-\(UUID().uuidString).pdf")

@@ -200,10 +200,10 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         #expect(pages.joined().contains("Item 150") && pages.joined().contains("1050"))
         #expect(try sizes(r.files[0]).allSatisfy { $0.width > $0.height })
         let old = try await Fixture.run("from-excel", [save(CreatePieces.oldWorkbook(), "Old.xls")])
-        // "Käse 日本" is wider than its column and the next cell is filled, so it takes two lines and its words are looked for one by one.
+        // "Käse 日本" is wider than its column and the next cell is filled, so it takes two lines. Japanese can break after any character, so line breaks are left out.
         // Compared without radicals, see `Fixture.words`. What the page really says is printed if a word is missing.
-        let text = try Fixture.words(old.files[0]).joined(), raw = Fixture.scalars(try Fixture.texts(old.files[0]).joined())
-        for part in ["Käse", "日本", "05.03.2024", "Summe"] { #expect(text.contains(part), "\(part) in \(text), stored as \(raw)") }
+        let text = try Fixture.words(old.files[0]).joined().filter { !$0.isWhitespace }, raw = Fixture.scalars(try Fixture.texts(old.files[0]).joined())
+        for part in ["Käse日本", "05.03.2024", "Summe"] { #expect(text.contains(part), "\(part) in \(text), stored as \(raw)") }
     }
     @Test func slidesFillTheirPages() async throws {
         let slides = ["First slide", "Second slide"].map { SlideContent(width: 960, height: 540, boxes: [.init(x: 60, y: 60, width: 700, height: 100, paragraphs: [[.init($0, size: 32)]])]) }

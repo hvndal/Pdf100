@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Shrinks slightly while pressed. Used by everything tappable.
 struct PressStyle: ButtonStyle {
-    var scale: CGFloat = 0.97
+    var scale: CGFloat = 0.96
     @Environment(\.accessibilityReduceMotion) private var still
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -21,7 +21,7 @@ struct PrimaryButton: View {
     @Environment(\.isEnabled) private var isEnabled
     init(_ title: String, icon: String? = nil, isBusy: Bool = false, action: @escaping () -> Void) { self.title = title; self.icon = icon; self.isBusy = isBusy; self.action = action }
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button(action: action) {
             HStack(spacing: 8) {
                 if isBusy { ProgressView().tint(.white) } else if let icon { Image(systemName: icon) }
                 Text(title).contentTransition(.numericText())
@@ -133,6 +133,35 @@ struct Appear: ViewModifier {
             .onAppear { withAnimation(Motion.settle.delay(Motion.stagger(index))) { shown = true } }
     }
 }
+/// Lets a file's thumbnail grow into the screen it opens, and shrink back on return.
+/// Each tab gives its screens one shared space through the environment.
+private struct ZoomSpaceKey: EnvironmentKey { static let defaultValue: Namespace.ID? = nil }
+extension EnvironmentValues { var zoomSpace: Namespace.ID? { get { self[ZoomSpaceKey.self] } set { self[ZoomSpaceKey.self] = newValue } } }
+struct ZoomSpace<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Namespace private var space
+    var body: some View { content.environment(\.zoomSpace, space) }
+}
+private struct ZoomSource: ViewModifier {
+    let id: String
+    @Environment(\.zoomSpace) private var space
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), let space { content.matchedTransitionSource(id: id, in: space) } else { content }
+    }
+}
+private struct ZoomTarget: ViewModifier {
+    let id: String
+    @Environment(\.zoomSpace) private var space
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 18.0, *), let space { content.navigationTransition(.zoom(sourceID: id, in: space)) } else { content }
+    }
+}
+extension View {
+    /// Marks what a screen grows out of. Before iOS 18 the standard push is used.
+    func zoomSource(_ id: String) -> some View { modifier(ZoomSource(id: id)) }
+    func zoomTarget(_ id: String) -> some View { modifier(ZoomTarget(id: id)) }
+}
+
 extension View {
     func appear(_ index: Int = 0) -> some View { modifier(Appear(index: index)) }
     /// The standard screen background.

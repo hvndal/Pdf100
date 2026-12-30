@@ -263,11 +263,18 @@ private struct OutputRow: View {
 /// The check mark that draws itself.
 private struct DrawnCheck: View {
     @State private var amount: CGFloat = 0
+    @State private var landed = false
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
         CheckShape().trim(from: 0, to: amount).stroke(Theme.crimson, style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
             .frame(width: 24, height: 18).frame(width: 64, height: 64).background(Theme.tint, in: .circle).accessibilityHidden(true)
-            .onAppear { if still { amount = 1 } else { withAnimation(.easeOut(duration: 0.4).delay(0.12)) { amount = 1 } } }
+            // The disc lands first, then the mark is drawn on it.
+            .scaleEffect(landed || still ? 1 : 0.8)
+            .onAppear {
+                guard !still else { amount = 1; return }
+                withAnimation(Motion.bounce) { landed = true }
+                withAnimation(.easeOut(duration: 0.3).delay(0.14)) { amount = 1 }
+            }
     }
 }
 private struct CheckShape: Shape {

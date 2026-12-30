@@ -1,0 +1,41 @@
+name: Demo video
+# Builds the app, walks through it in the simulator and films the screen.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["Tests/UITests/DemoTour.swift", ".github/workflows/demo.yml"]
+  workflow_dispatch:
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVICE: iPhone 18 Pro
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app
+        run: |
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "platform=iOS Simulator,name=$DEVICE,OS=27.0" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 && echo "TEST BUILD SUCCEEDED" || { grep -A3 "error:" build.txt | awk '!s[$0]++' | head -500; exit 1; }
+      - name: Film the tour
+        run: |
+          ID=$(xcrun simctl list devices "iOS 27.0" | grep "$DEVICE (" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          mkdir -p out
+          # A first quiet run warms the simulator, so the filmed one is smooth.
+          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests/LaunchTests CODE_SIGNING_ALLOWED=NO > warm.txt 2>&1 || true
+          xcrun simctl io "$ID" recordVideo --codec h264 --force out/tour.mp4 & REC=$!
+          sleep 2
+          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests/DemoTour -resultBundlePath out/r.xcresult CODE_SIGNING_ALLOWED=NO > tour.txt 2>&1 || true
+          kill -INT $REC; wait $REC || true
+          grep -E "error:|passed|failed|TEST " tour.txt | grep -v commcenter | awk '!s[$0]++' | head -60
+          xcrun xcresulttool export attachments --path out/r.xcresult --output-path out/shots || true
+          rm -rf out/r.xcresult; ls -la out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: demo, path: out, retention-days: 7 }

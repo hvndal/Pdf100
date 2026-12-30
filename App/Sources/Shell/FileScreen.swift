@@ -90,7 +90,7 @@ struct FileScreen: View {
 
     @ViewBuilder private var head: some View {
         if files.count == 1, let file = files.first {
-            Button { Haptics.tap(); app.open(.viewer(file)) } label: {
+            Button { app.open(.viewer(file)) } label: {
                 HStack(alignment: .top, spacing: 16) {
                     ShellThumb(file: file, width: 84, height: 112)
                     VStack(alignment: .leading, spacing: 6) {

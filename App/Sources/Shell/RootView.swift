@@ -127,7 +127,7 @@ private struct MainTabs: View {
     /// Tabs keep their place while hidden. Each is built the first time it's opened.
     @ViewBuilder private func tab<V: View>(_ t: AppTab, @ViewBuilder _ content: () -> V) -> some View {
         if visited.contains(t) || app.tab == t {
-            content()
+            ZoomSpace { content() }
                 .opacity(app.tab == t ? 1 : 0)
                 .allowsHitTesting(app.tab == t)
                 .accessibilityHidden(app.tab != t)
@@ -145,9 +145,10 @@ private struct RouteView: View {
     var body: some View {
         switch route {
         case let .group(group): GroupView(group: group)
-        case let .files(files): FileScreen(files: files)
+        case let .files(files):
+            if files.count == 1, let file = files.first { FileScreen(files: files).zoomTarget(file.url.lastPathComponent) } else { FileScreen(files: files) }
         case let .tool(id, files): if let tool = Catalog.tool(id) { ToolScreenView(tool: tool, files: files) }
-        case let .viewer(file): ViewerView(file: file)
+        case let .viewer(file): ViewerView(file: file).zoomTarget(file.url.lastPathComponent)
         case .settings: SettingsView()
         }
     }
@@ -219,5 +220,5 @@ private struct ToastView: View {
         .accessibilityElement(children: .contain)
         .onAppear { AccessibilityNotification.Announcement(toast.text).post() }
     }
-    private func leave() { withAnimation(Motion.settle) { drag = 90; isGone = true } }
+    private func leave() { withAnimation(Motion.leave) { drag = 90; isGone = true } }
 }

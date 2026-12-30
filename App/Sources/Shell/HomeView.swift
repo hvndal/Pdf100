@@ -38,7 +38,7 @@ struct HomeView: View {
             HStack {
                 Text("PDF 100").font(.sectionTitle.weight(.bold)).foregroundStyle(Theme.crimson)
                 Spacer()
-                Button { Haptics.tap(); app.open(.settings) } label: {
+                Button { app.open(.settings) } label: {
                     Image(systemName: "slider.horizontal.3").font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.ink).frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect)
                 }
                 .accessibilityLabel("Settings").accessibilityIdentifier("settings")

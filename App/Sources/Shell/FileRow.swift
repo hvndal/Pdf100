@@ -61,9 +61,9 @@ struct FileRow: View {
     let open: () -> Void
     var body: some View {
         HStack(spacing: 0) {
-            Button { Haptics.tap(); open() } label: {
+            Button { open() } label: {
                 HStack(spacing: 14) {
-                    ShellThumb(file: item.input)
+                    ShellThumb(file: item.input).zoomSource(item.url.lastPathComponent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.url.lastPathComponent).font(.rowTitle).foregroundStyle(Theme.ink).lineLimit(1).truncationMode(.middle)
                         Text(detail).font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(2)

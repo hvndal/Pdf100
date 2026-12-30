@@ -32,7 +32,7 @@ struct RunningView: View {
         VStack(spacing: 0) {
             CloseBar(label: "Stop") { asksToStop = true }
             Spacer(minLength: 12)
-            SweepingPage(file: pdf).padding(.bottom, 30)
+            OrbitingPage(file: pdf, icon: run.tool?.icon ?? "doc").padding(.bottom, 26)
             Text("\(working)…").font(.sectionTitle).foregroundStyle(Theme.ink).multilineTextAlignment(.center).accessibilityIdentifier("working")
             Text(run.step.isEmpty ? "Getting ready" : run.step).font(.bodyText).monospacedDigit().foregroundStyle(Theme.inkSoft)
                 .contentTransition(.numericText()).animation(Motion.quick, value: run.step).padding(.top, 4)
@@ -64,24 +64,60 @@ private struct LongJobNote: View {
     }
 }
 
-/// The first page with a soft band of light moving over it.
-private struct SweepingPage: View {
+/// The page with the working tool traveling around it, along the dotted path from the logo.
+/// It passes in front of the page and then behind it. With Reduce Motion on it stays beside the page.
+private struct OrbitingPage: View {
     let file: InputFile?
-    @State private var phase: CGFloat = -0.7
+    let icon: String
+    @State private var start = Date()
+    @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var still
+    private let page = CGSize(width: 150, height: 200)
+    private let radius = CGSize(width: 132, height: 46)
+    private let tilt = Angle.degrees(-14)
+
     var body: some View {
+        TimelineView(.animation(paused: still)) { clock in
+            let angle: Double = still ? 0.7 : clock.date.timeIntervalSince(start) / Motion.orbit * 2 * .pi + 0.7
+            let isInFront = sin(angle) >= 0
+            ZStack {
+                path(from: 0.5, to: 1)
+                if !isInFront { tool(at: angle) }
+                sheet
+                path(from: 0, to: 0.5)
+                if isInFront { tool(at: angle) }
+            }
+        }
+        .frame(width: radius.width * 2 + 56, height: page.height + 20)
+        .onAppear { withAnimation(Motion.settle) { shown = true } }
+        .accessibilityHidden(true)
+    }
+    private var sheet: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.card)
-            if let file { PageThumb(file: file, width: 170, height: 226, radius: 6) } else { Image(systemName: "doc").font(.system(size: 44, weight: .light)).foregroundStyle(Theme.inkSoft) }
+            if let file { PageThumb(file: file, width: page.width, height: page.height, radius: 6) } else { Image(systemName: "doc").font(.system(size: 40, weight: .light)).foregroundStyle(Theme.inkSoft) }
         }
-        .frame(width: 170, height: 226)
-        .overlay {
-            Rectangle().fill(Theme.crimson.opacity(0.09)).frame(width: 48, height: 320).rotationEffect(.degrees(18)).offset(x: phase * 170)
-        }
+        .frame(width: page.width, height: page.height)
         .clipShape(.rect(cornerRadius: 6, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.line, lineWidth: 1) }
-        .onAppear { guard !still else { phase = 0; return }; withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: false)) { phase = 1 } }
-        .accessibilityHidden(true)
+        .shadow(color: .black.opacity(0.06), radius: 16, y: 8)
+        .scaleEffect(shown || still ? 1 : 0.96)
+    }
+    /// Half of the dotted path: 0 to 0.5 runs in front of the page, 0.5 to 1 behind it.
+    private func path(from: CGFloat, to: CGFloat) -> some View {
+        Ellipse().trim(from: from, to: to)
+            .stroke(Theme.crimson.opacity(0.35), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [0.1, 9]))
+            .frame(width: radius.width * 2, height: radius.height * 2).rotationEffect(tilt)
+    }
+    private func tool(at angle: Double) -> some View {
+        let x = Double(radius.width) * cos(angle), y = Double(radius.height) * sin(angle), t = tilt.radians
+        // Nearer is a little larger.
+        let depth = 0.88 + 0.12 * sin(angle)
+        return Image(systemName: icon).font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.white)
+            .frame(width: 44, height: 44).background(Theme.crimsonFill, in: .circle)
+            .overlay { Circle().strokeBorder(Theme.paper, lineWidth: 3) }
+            .scaleEffect(depth)
+            .offset(x: x * cos(t) - y * sin(t), y: x * sin(t) + y * cos(t))
     }
 }
 

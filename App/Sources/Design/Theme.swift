@@ -41,17 +41,24 @@ extension Font {
 }
 
 /// Motion tokens. Every animation in the app is one of these.
+///
+/// The feel is a crisp utility with one warm character: quick, small moves with almost no bounce.
+/// The app's own movement is the orbit from the logo, a tool traveling around the page. It appears while a tool works.
 enum Motion {
     /// Presses, toggles and selection.
-    static let quick = Animation.snappy(duration: 0.18)
+    static let quick = Animation.snappy(duration: 0.14)
     /// Things that move or resize.
-    static let settle = Animation.spring(response: 0.38, dampingFraction: 0.82)
+    static let settle = Animation.spring(response: 0.3, dampingFraction: 0.86)
     /// Screens and sheets.
-    static let glide = Animation.smooth(duration: 0.42)
+    static let glide = Animation.smooth(duration: 0.32)
+    /// Leaving takes about two thirds as long as arriving.
+    static let leave = Animation.easeOut(duration: 0.2)
     /// Celebration only: the check mark and the mascot.
-    static let bounce = Animation.spring(response: 0.5, dampingFraction: 0.58)
-    /// Delay for item `n` of a list that appears for the first time.
-    static func stagger(_ n: Int) -> Double { Double(min(n, 10)) * 0.035 }
+    static let bounce = Animation.spring(response: 0.42, dampingFraction: 0.64)
+    /// Seconds for a tool to travel once around the page.
+    static let orbit: Double = 3.2
+    /// Delay for item `n` of a list that appears for the first time. Everything has started within a fifth of a second.
+    static func stagger(_ n: Int) -> Double { Double(min(n, 5)) * 0.04 }
 }
 
 @MainActor enum Haptics {

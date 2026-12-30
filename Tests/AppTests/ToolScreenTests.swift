@@ -552,7 +552,8 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         let picture = Self.picture(), url = folder.url.appendingPathComponent("Scan.pdf")
         let page = CGRect(x: 0, y: 0, width: 600, height: 450)
         try UIGraphicsPDFRenderer(bounds: page).writePDF(to: url) { context in context.beginPage(); picture.draw(in: page) }
-        #expect((PDFDocument(url: url)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        let before = (PDFDocument(url: url)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(before.isEmpty)
         try await check("ocr", InputFile(url: url), picture) { result in
             let out = try #require(result.files.first)
             return try #require(PDFDocument(url: out)).string ?? ""

@@ -231,8 +231,8 @@ import Testing
         let out = try reopened(doc)
         #expect(out.root["/Names"]?["/JavaScript"]?["/Names"]?.count == 2 && out.root["/Names"]?["/Dests"]?["/Names"]?.count == 2)
         // A field whose name or choices repeat it only loses those.
-        let form = PDFForm(out)
-        #expect(form.fields.map(\.value) == ["b", "kept"] && form.fields.first?.kind == .choice(["b"]))
+        let filled = PDFForm(out)
+        #expect(filled.fields.map(\.value) == ["b", "kept"] && filled.fields.first?.kind == .choice(["b"]))
         #expect(out.page(0)["/Annots"]?.array?.compactMap { $0["/A"]?["/URI"]?.string } == ["https://x.test/other"])
     }
     @Test func deletedPagesAndOldVersions() throws {

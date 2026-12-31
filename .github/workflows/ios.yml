@@ -2,7 +2,7 @@ name: iOS
 on:
   push:
     branches: ["claude/**"]
-    paths-ignore: ["design/**", "brand/**", "docs/**", "**.md", "scripts/**", ".github/workflows/demo.yml", "Tests/UITests/DemoTour.swift"]
+    paths-ignore: ["design/**", "brand/**", "docs/**", "**.md", "scripts/**", ".github/workflows/demo.yml", "Tests/UITests/DemoTour.swift", "Tests/UITests/EveryToolTour.swift", "store/**", ".github/workflows/every-tool.yml", ".github/workflows/store.yml"]
   workflow_dispatch:
 concurrency:
   group: ios-${{ github.ref }}
@@ -71,7 +71,7 @@ jobs:
       - name: Test the app's screens
         if: always()
         timeout-minutes: 35
-        run: xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests -skip-testing:UITests/DemoTour -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO > app.txt 2>&1
+        run: xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests -skip-testing:UITests/DemoTour -skip-testing:UITests/EveryToolTour -skip-testing:UITests/LooksTour -skip-testing:UITests/StoreShots -resultBundlePath r.xcresult -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 CODE_SIGNING_ALLOWED=NO > app.txt 2>&1
       - name: Screen test results
         if: always()
         run: grep -E "error:|Test Case .*(passed|failed)|TEST |Executed|Fatal|crash" app.txt | grep -vE "commcenter|IDELaunch|CoreData|\[Client\]" | awk '!s[$0]++' | cut -c1-600 | head -200 || true

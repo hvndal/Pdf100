@@ -35,6 +35,9 @@ struct RootView: View {
         if LaunchFlags.isTest { Samples.prepare() }
         PDF100Shortcuts.updateAppShortcutParameters()
         await app.library.refresh()
+        #if DEBUG && targetEnvironment(simulator)
+        await DebugLaunch.open(app)
+        #endif
         await collect()
         if !LaunchFlags.isTest { await app.store.start(); shell.isStoreReady = true }
     }

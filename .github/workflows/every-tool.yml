@@ -1,0 +1,113 @@
+name: Every tool
+# Runs all 100 tools on realistic files, through the engine and through the screens, and keeps what comes out.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["Tests/AppTests/EveryToolTests.swift", "Tests/UITests/EveryToolTour.swift", "Tests/Samples/**", ".github/workflows/every-tool.yml"]
+  workflow_dispatch:
+concurrency:
+  group: every-tool-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  files:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose an iPhone
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          best=None
+          for r,ds in json.load(sys.stdin)['devices'].items():
+              m=re.search(r'iOS-(\d+)-(\d+)$',r)
+              if not m: continue
+              for d in ds:
+                  if re.fullmatch(r'iPhone \d+ Pro',d['name']): best=max(best or ((0,),),((int(m[1]),int(m[2])),d['name'],d['udid']))
+          print(best[2]); print(best[:2],file=sys.stderr)")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+      - name: Build the app
+        run: |
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -300; exit 1; }; echo TEST BUILD SUCCEEDED
+      - name: Run every tool
+        run: |
+          mkdir -p every-tool-out
+          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:AppTests/EveryToolTests CODE_SIGNING_ALLOWED=NO > run.txt 2>&1 && echo "ALL TOOLS OK" || echo "SOME TOOLS FAILED"
+          grep -E "✘|↳|EVERY\||Test run with|Fatal|crash" run.txt | awk '!s[$0]++' | cut -c1-500
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: every-tool-files, path: every-tool-out, retention-days: 7 }
+  screens:
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2] }
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose an iPhone
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          best=None
+          for r,ds in json.load(sys.stdin)['devices'].items():
+              m=re.search(r'iOS-(\d+)-(\d+)$',r)
+              if not m: continue
+              for d in ds:
+                  if re.fullmatch(r'iPhone \d+ Pro',d['name']): best=max(best or ((0,),),((int(m[1]),int(m[2])),d['name'],d['udid']))
+          print(best[2]); print(best[:2],file=sys.stderr)")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+      - name: Build the app
+        run: |
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -300; exit 1; }; echo TEST BUILD SUCCEEDED
+      - name: Visit every tool
+        run: |
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          TEST_RUNNER_SHARD=${{ matrix.shard }}/2 xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests/EveryToolTour -resultBundlePath r.xcresult CODE_SIGNING_ALLOWED=NO > run.txt 2>&1 || true
+          grep -E "TOUR\||error:|DEBUGLAUNCH|Test Case .*(passed|failed)|crash" run.txt | grep -vE "commcenter|IDELaunch|CoreData" | awk '!s[$0]++' | cut -c1-400
+          mkdir -p shots; xcrun xcresulttool export attachments --path r.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "every-tool-screens-${{ matrix.shard }}", path: shots, retention-days: 7 }
+  looks:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose an iPhone
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          best=None
+          for r,ds in json.load(sys.stdin)['devices'].items():
+              m=re.search(r'iOS-(\d+)-(\d+)$',r)
+              if not m: continue
+              for d in ds:
+                  if re.fullmatch(r'iPhone \d+ Pro',d['name']): best=max(best or ((0,),),((int(m[1]),int(m[2])),d['name'],d['udid']))
+          print(best[2]); print(best[:2],file=sys.stderr)")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+      - name: Build the app
+        run: |
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -300; exit 1; }; echo TEST BUILD SUCCEEDED
+      - name: Small, dark and very large
+        run: |
+          SMALL=$(xcrun simctl create Small "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation" || true); echo "small: $SMALL"
+          look() { # name, device, appearance, text size
+            xcrun simctl boot "$2" 2>/dev/null; xcrun simctl bootstatus "$2" -b > /dev/null
+            xcrun simctl ui "$2" appearance "$3"; xcrun simctl ui "$2" content_size "$4"; xcrun simctl ui "$2" appearance
+            xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$2" -derivedDataPath dd -only-testing:UITests/LooksTour -resultBundlePath "r-$1.xcresult" CODE_SIGNING_ALLOWED=NO > "run-$1.txt" 2>&1 || true
+            grep -E "error:|DEBUGLAUNCH|Test Case .*(passed|failed)|crash" "run-$1.txt" | grep -vE "commcenter|IDELaunch|CoreData" | awk '!s[$0]++' | cut -c1-300 | head -20
+            mkdir -p "shots/$1"; xcrun xcresulttool export attachments --path "r-$1.xcresult" --output-path "shots/$1" || true
+          }
+          look dark "$ID" dark large
+          look huge "$ID" light accessibility-extra-large
+          [ -n "$SMALL" ] && look small "$SMALL" light large || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: looks, path: shots, retention-days: 7 }

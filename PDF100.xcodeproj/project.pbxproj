@@ -12,6 +12,7 @@
 		0B562617B143C65A7D0AF20E /* ShellUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E86DE1DFFD077A85AB12CBCB /* ShellUITests.swift */; };
 		0C4E20C8E03F05B070A34D55 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2C15875F58055C292D53116 /* RootView.swift */; };
 		0E1CA1AB3ABD753716E70C1F /* EditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F33AC701424F9B1F8F26A9E /* EditorModel.swift */; };
+		0EC5E5AEF28307814A25B3E8 /* EveryToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C058C90470867C3E67E4E653 /* EveryToolTests.swift */; };
 		15E9A2DAD19E0A2C4829FF85 /* LaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 570FA3C77F1E2973AD1CFBF5 /* LaunchTests.swift */; };
 		16F80527AB5DB4B3353E1BCD /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C33116219BED9567BBC02C /* InspectorView.swift */; };
 		19808F5A7AD04E19F190FB54 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938E5E37CDED416C6A82A327 /* Library.swift */; };
@@ -24,7 +25,9 @@
 		1F5B563471D212A91FCBB86D /* OptionControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3ABA7793B8463A479DF7F82 /* OptionControls.swift */; };
 		28864BA057942BC1C6FA85EA /* RunningView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DACCBFD5D7F1DA8F528FD7 /* RunningView.swift */; };
 		296DE8136C85DEB5493027FD /* Ads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F49E32785EEBCED840F6F45 /* Ads.swift */; };
+		306AE3A944A745752757C66C /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9247990A1C1ABC05FF1CC732 /* DebugLaunch.swift */; };
 		3160D66F656C64CEE7BEE6F8 /* InkBrush.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036022CE5A9A1F8B42D6B264 /* InkBrush.swift */; };
+		3A700E13D9AF0B8235B7017B /* EveryToolTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370F246D228DE2170F79E3AC /* EveryToolTour.swift */; };
 		3B02871AD89693D03C4B0D6B /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADC9B8D3C27CDE5F1A3E0120 /* Theme.swift */; };
 		41C25E0BAAAC9797B4AB3967 /* ScanReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44544D627D5FAB3838BF6661 /* ScanReview.swift */; };
 		44BF5BDB37974ED09B835416 /* BookmarksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD37BB824F06670A7D59421A /* BookmarksView.swift */; };
@@ -174,6 +177,7 @@
 		33A22E864E2AD243A8B8E1C4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		33E569E1C26C375D6131F3EA /* ToolIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolIntents.swift; sourceTree = "<group>"; };
 		351877E1FC4CF3BA566D98DE /* Snapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapper.swift; sourceTree = "<group>"; };
+		370F246D228DE2170F79E3AC /* EveryToolTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveryToolTour.swift; sourceTree = "<group>"; };
 		3F55A700C32970B27E8297BB /* CameraScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScanView.swift; sourceTree = "<group>"; };
 		44544D627D5FAB3838BF6661 /* ScanReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanReview.swift; sourceTree = "<group>"; };
 		4905C35E0856FCA3303F2BF1 /* PageSpace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageSpace.swift; sourceTree = "<group>"; };
@@ -200,6 +204,7 @@
 		8E0D1C578EF6C65FE6B64650 /* SignatureArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignatureArt.swift; sourceTree = "<group>"; };
 		8F525182A560665918795373 /* EditorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorUITests.swift; sourceTree = "<group>"; };
 		8F8D1E9D6545371B16423BD9 /* FileScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileScreen.swift; sourceTree = "<group>"; };
+		9247990A1C1ABC05FF1CC732 /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
 		92745E9909EC8A0F98CB5CA3 /* PageCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageCanvas.swift; sourceTree = "<group>"; };
 		938E5E37CDED416C6A82A327 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		958BCE50DE78E29F65AF7F1A /* ShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellTests.swift; sourceTree = "<group>"; };
@@ -222,6 +227,7 @@
 		B8291A5461BEB1CCD4EA212F /* AddFileSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddFileSheet.swift; sourceTree = "<group>"; };
 		B968D143F5CB6040AD8A745B /* PDF100App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDF100App.swift; sourceTree = "<group>"; };
 		BA9B765BAE5662DC35C95CB8 /* StrokeGesture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrokeGesture.swift; sourceTree = "<group>"; };
+		C058C90470867C3E67E4E653 /* EveryToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveryToolTests.swift; sourceTree = "<group>"; };
 		C14D648440732D4080F46EE0 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		C3ABA7793B8463A479DF7F82 /* OptionControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionControls.swift; sourceTree = "<group>"; };
 		C7441EC14C9949288E6C9491 /* TextPick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextPick.swift; sourceTree = "<group>"; };
@@ -391,6 +397,7 @@
 			isa = PBXGroup;
 			children = (
 				0034C5E1FE3888C533C1423B /* EditorTests.swift */,
+				C058C90470867C3E67E4E653 /* EveryToolTests.swift */,
 				958BCE50DE78E29F65AF7F1A /* ShellTests.swift */,
 				AABAFE06A6BE38DC1FBE3321 /* StoreTests.swift */,
 				870DB7E1A114E64AE359B036 /* ToolScreenTests.swift */,
@@ -428,6 +435,7 @@
 			isa = PBXGroup;
 			children = (
 				B8291A5461BEB1CCD4EA212F /* AddFileSheet.swift */,
+				9247990A1C1ABC05FF1CC732 /* DebugLaunch.swift */,
 				FFEE39CFF4A638BFD2D12EBF /* FileReader.swift */,
 				C7ECAD8F0FD35749E559E66D /* FileRow.swift */,
 				8F8D1E9D6545371B16423BD9 /* FileScreen.swift */,
@@ -516,6 +524,7 @@
 			children = (
 				F26BF2DE28E8DB41B7F16A3B /* DemoTour.swift */,
 				8F525182A560665918795373 /* EditorUITests.swift */,
+				370F246D228DE2170F79E3AC /* EveryToolTour.swift */,
 				570FA3C77F1E2973AD1CFBF5 /* LaunchTests.swift */,
 				E86DE1DFFD077A85AB12CBCB /* ShellUITests.swift */,
 				DE951782A616636F9D918A34 /* ToolUITests.swift */,
@@ -704,6 +713,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D4CF914B5EFB3E74D1BFD54A /* EditorTests.swift in Sources */,
+				0EC5E5AEF28307814A25B3E8 /* EveryToolTests.swift in Sources */,
 				DEFDCC2F2835567B16876687 /* ShellTests.swift in Sources */,
 				CA1BEB0435A05CAC1701596A /* StoreTests.swift in Sources */,
 				CA550DC7269C262C17CDB000 /* ToolScreenTests.swift in Sources */,
@@ -724,6 +734,7 @@
 				68B478C94F142349C79A7325 /* CompareView.swift in Sources */,
 				9D6C86C32C7FEE6A7A6C3011 /* Components.swift in Sources */,
 				5225785343054C4919BB4DA1 /* CropMath.swift in Sources */,
+				306AE3A944A745752757C66C /* DebugLaunch.swift in Sources */,
 				0E1CA1AB3ABD753716E70C1F /* EditorModel.swift in Sources */,
 				1F341062DC46D009F98C05C0 /* EditorPanels.swift in Sources */,
 				E6E4E545767B211AE259F853 /* EditorState.swift in Sources */,
@@ -801,6 +812,7 @@
 			files = (
 				C6582EC77639ECEAF6EF4143 /* DemoTour.swift in Sources */,
 				4BC9B859296CE1837497BF60 /* EditorUITests.swift in Sources */,
+				3A700E13D9AF0B8235B7017B /* EveryToolTour.swift in Sources */,
 				15E9A2DAD19E0A2C4829FF85 /* LaunchTests.swift in Sources */,
 				0B562617B143C65A7D0AF20E /* ShellUITests.swift in Sources */,
 				7C16C4155F1FA47CA3F01EFA /* ToolUITests.swift in Sources */,

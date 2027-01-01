@@ -46,7 +46,9 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         #expect(document.pageCount == 2)
         let image = try #require(document.page(0)["/Resources"]?["/XObject"]?["/Im0"])
         #expect(image.filters == ["/DCTDecode"])
-        #expect(image.streamData(.raw) == (try Data(contentsOf: good.url)))
+        // The same picture data, without the notes around it
+        let original = try Data(contentsOf: good.url)
+        #expect(image.streamData(.raw) == (JPEGFile.withoutHiddenData(original)?.data ?? original))
         #expect(try sizes(r.files[0]) == [CGSize(width: 400, height: 300), CGSize(width: 300, height: 400)])
         let middle = try color(r.files[0], x: 200, y: 150), corner = try color(r.files[0], x: 5, y: 5)
         #expect(middle[2] > 150 && middle[0] < 90 && corner[0] > 240)
@@ -62,6 +64,9 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         let turned = Data(jpeg.prefix(2)) + Data(exif) + Data(jpeg.dropFirst(2))
         let r = try await Fixture.run("from-jpg", [save(turned, "Turned.jpg")])
         #expect(try sizes(r.files[0]) == [CGSize(width: 200, height: 400)])
+        // What the camera wrote about the photo stays out of the PDF.
+        let stored = try #require(try QPDFDocument(url: r.files[0]).page(0)["/Resources"]?["/XObject"]?["/Im0"]?.streamData(.raw))
+        #expect(stored.range(of: Data("Exif".utf8)) == nil && JPEGInfo(stored)?.hasNotes == false)
         let topLeft = try color(r.files[0], x: 20, y: 20), topRight = try color(r.files[0], x: 180, y: 20), bottomLeft = try color(r.files[0], x: 20, y: 380)
         #expect(topLeft[2] > 200 && topLeft[0] < 60, "\(topLeft)")
         #expect(topRight[0] > 200 && bottomLeft[0] > 200)
@@ -255,6 +260,16 @@ private func color(_ url: URL, page: Int = 0, x: Int, y: Int) throws -> [Int] {
         #expect(sheet.contains("<v>1234.5</v>") && sheet.contains("<v>2469.0</v>") && sheet.contains("<v>45356.0</v>") && sheet.contains("ref=\"A3:B3\""))
         #expect(String(decoding: try zip.data("xl/workbook.xml"), as: UTF8.self).contains("Größe"))
         #expect(throws: FormatError.self) { try LegacyExcel.xlsx(from: Data([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]) + Data(count: 600)) }
+    }
+    @Test func oldWorkbookKeepsPrintAreaAndDirection() throws {
+        // Two small sheets: one with a print area and a title row, one that runs from right to left
+        let packed = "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"
+        let old = try ZipReader(try #require(Data(base64Encoded: packed))).data("a.xls"), new = try LegacyExcel.xlsx(from: old), zip = try ZipReader(new)
+        let book = String(decoding: try zip.data("xl/workbook.xml"), as: UTF8.self)
+        #expect(book.contains("localSheetId=\"0\">'Left'!$B$2:$C$3</definedName>") && book.contains("'Left'!$1:$1</definedName>"))
+        #expect(String(decoding: try zip.data("xl/worksheets/sheet2.xml"), as: UTF8.self).contains("rightToLeft=\"1\""))
+        let page = try SheetReader.read(new, name: "a.xlsx")
+        #expect(page.html.contains("R2C2") && !page.html.contains("R2C1") && page.html.contains("direction:rtl"))
     }
     @Test func jpegFacts() throws {
         func jpeg(_ parts: [[UInt8]]) -> Data { Data([0xFF, 0xD8] + parts.flatMap { $0 } + [0xFF, 0xDA, 0, 2, 0, 0xFF, 0xD9]) }

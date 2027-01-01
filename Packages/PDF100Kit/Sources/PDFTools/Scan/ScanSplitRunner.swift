@@ -21,7 +21,8 @@ struct ScanSplitRunner: ToolRunner {
         let batch = try await Batch<Made>.run(job) { file, report in
             let document = try PDFSource.structure(file), source = try PDFSource.document(file)
             var notes = Saved.warnings(document, file)
-            let count = min(document.pageCount, source.pageCount)
+            // Not the smaller of both counts: a damaged file can hold more pages than PDFKit shows, and those must not get lost.
+            let count = document.pageCount
             var order: [Int] = [], halves: [Int] = [], cuts: [Int: Double] = [:], guessed: [Int] = []
             for i in 0..<count {
                 try Task.checkCancellation()
@@ -29,7 +30,7 @@ struct ScanSplitRunner: ToolRunner {
                     let g = document.geometry(ofPage: i)
                     guard g.displayWidth > g.displayHeight * 1.1, !(cover && i == 0) else { order.append(i); halves.append(-1); return }
                     var cut = 0.5
-                    if detect, let page = source.page(at: i) {
+                    if detect, let page = source.pageIfAny(at: i) {
                         let found = Gutter.find(try PageImage.map(page, side: 900))
                         cut = found.position
                         if found.reason == .middle { guessed.append(i) }
@@ -78,12 +79,12 @@ struct ScanSplitRunner: ToolRunner {
         guard let file = job.files.first else { throw ToolError.noPages }
         let keep = job.options.bool("keepBlank")
         let pages = try AssemblySource(file), source = try PDFSource.document(file)
-        let count = min(pages.pageCount, source.pageCount)
+        let count = pages.pageCount
         var blank: [Bool] = []
         for i in 0..<count {
             try Task.checkCancellation()
             try autoreleasepool {
-                guard let page = source.page(at: i) else { blank.append(false); return }
+                guard let page = source.pageIfAny(at: i) else { blank.append(false); return }
                 blank.append(BlankTest.isBlank(try PageImage.map(page, side: 800)))
             }
             job.report(.page(i + 1, of: count))

@@ -19,6 +19,13 @@ import Testing
     @Test func numbers() {
         #expect(PDFNumber.text(1) == "1" && PDFNumber.text(-0.5) == "-0.5" && PDFNumber.text(0.000001) == "0" && PDFNumber.text(.nan) == "0" && PDFNumber.text(1.23456789) == "1.23457")
     }
+    /// Pages often forget to close what they opened, or close too much. New content must not inherit their last position.
+    @Test(arguments: ["", "q 0.1 0 0 0.1 50 50 cm ", "q q 2 0 0 2 9 9 cm ", "Q Q "]) func newContentStandsWhereItShould(_ mess: String) throws {
+        let doc = try onePage("\(mess)BT /F1 12 Tf 72 700 Td (Old) Tj ET")
+        doc.appendContent(Data("BT /F1 12 Tf 100 200 Td (New) Tj ET".utf8), toPage: doc.page(0))
+        let g = try PageContent(document: reopened(doc), page: 0).glyphs
+        #expect(g.count == 6 && g[3].text == "N" && g[3].origin == ContentPoint(100, 200) && g[3].size == 12)
+    }
     @Test func stampKeepsOriginalTextAndOtherPages() throws {
         let doc = try sample(pages: 2), over = try sample(pages: 1, prefix: "Over")
         doc.page(0)["/Rotate"] = doc.newInt(90)

@@ -7,7 +7,6 @@ struct HomeView: View {
     @Environment(ShellModel.self) private var shell
     @State private var source: FileSource?
     @State private var actions = FileActions()
-    @State private var isSearching = false
     @State private var showsSkeleton = false
 
     var body: some View {
@@ -31,7 +30,8 @@ struct HomeView: View {
         .task { try? await Task.sleep(for: .milliseconds(300)); showsSkeleton = true }
     }
 
-    private func search(_ on: Bool) { withAnimation(Motion.quick) { isSearching = on; shell.isSearching = on } }
+    private var isSearching: Bool { shell.searching.contains(.home) }
+    private func search(_ on: Bool) { withAnimation(Motion.quick) { shell.search(on, on: .home) } }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -113,7 +113,8 @@ struct HomeView: View {
     private func tile(_ title: String, _ icon: String, _ from: FileSource) -> some View {
         Button { Haptics.tap(); source = from } label: {
             VStack(spacing: 7) {
-                Image(systemName: icon).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.crimson).accessibilityHidden(true)
+                // The icons differ in height. One frame keeps the three names on one line.
+                Image(systemName: icon).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.crimson).frame(height: 24).accessibilityHidden(true)
                 Text(title).font(.caption100.weight(.medium)).foregroundStyle(Theme.ink)
             }
             .frame(maxWidth: .infinity, minHeight: 76)

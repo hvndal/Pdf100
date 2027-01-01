@@ -72,6 +72,11 @@ enum FormLogic {
             if !["emails", "phones", "cards", "ids", "dates"].contains(where: { v.bool($0) }), v.strings("words").isEmpty { return Problem(text: "Choose what to look for.", isQuiet: true) }
         case "from-html":
             if fileCount == 0, v.string("url").trimmingCharacters(in: .whitespaces).isEmpty { return Problem(text: "Type a web address or add a file.", isQuiet: true) }
+        // These would change nothing, and the tool could only say so after the button was pressed.
+        case "adjust-colors":
+            if ["brightness", "contrast", "saturation"].allSatisfy({ v.double($0) == 0 }) { return Problem(text: "Move a slider first.", isQuiet: true) }
+        case "scale":
+            if v.double("percent") == 100 { return Problem(text: "Pick a size other than 100%.", isQuiet: true) }
         default: break
         }
         return nil
@@ -114,9 +119,9 @@ enum NumberText {
     static func allowsFractions(_ range: ClosedRange<Double>, unit: String) -> Bool { unit == "MB" || unit == "cm" || range.lowerBound != range.lowerBound.rounded() }
     static func step(_ range: ClosedRange<Double>, unit: String) -> Double { unit == "KB" ? 100 : 1 }
     static func text(_ v: Double) -> String { v == v.rounded() && abs(v) < 1e15 ? String(Int(v)) : String(format: "%g", (v * 100).rounded() / 100) }
-    /// Accepts "2.5" and "2,5". Nil if it isn't a number.
+    /// Accepts "2.5" and "2,5", in any digits. Nil if it isn't a number.
     static func parse(_ s: String, range: ClosedRange<Double>, unit: String) -> Double? {
-        guard let v = Double(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")), v.isFinite else { return nil }
+        guard let v = Double(TypedDigits.plain(s).trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")), v.isFinite else { return nil }
         let clamped = min(max(v, range.lowerBound), range.upperBound)
         return allowsFractions(range, unit: unit) ? clamped : clamped.rounded()
     }
@@ -158,6 +163,10 @@ struct PreviewPlan: Equatable {
             pages = v.string("format").lowercased().contains("of") ? Self.padded(count) : Array(0..<min(count, 2))
             show = v.bool("skipFirst") && count > 1 ? 1 : 0
         case "header-footer" where v.values.values.contains(where: { if case let .string(s) = $0 { s.contains("{pages}") } else { false } }): pages = Self.padded(count)
+        case "trim-margins" where v.bool("uniform"):
+            // One size for all pages depends on every page. Pages from across the file come close, and stay quick in a long book.
+            let some = min(count, 12)
+            pages = (0..<some).map { some == count ? $0 : $0 * (count - 1) / (some - 1) }
         default:
             let chosen = (try? PageSelection.parse(v.string("pages"), pageCount: count))?.first
             pages = [chosen ?? 0]
@@ -188,12 +197,32 @@ enum NextTools {
     static func isMascotMoment(_ finished: Int) -> Bool { finished == 1 || finished % 10 == 0 }
 }
 
+/// The words about files that aren't saved yet.
+enum UnsavedText {
+    static func title(loose: Int, of count: Int) -> String {
+        if loose < count { return "\(loose) of \(count) files \(loose == 1 ? "isn't" : "aren't") saved yet" }
+        return count == 1 ? "This file isn't saved yet" : "These files aren't saved yet"
+    }
+    /// For files an earlier run of the app left behind.
+    static func offer(_ files: [URL]) -> String {
+        let what = files.count == 1 ? "“\(files[0].lastPathComponent)”" : "\(files.count) files"
+        return "PDF 100 was closed before you could save \(what)."
+    }
+}
+
 /// Reads one file name typed by a person.
 enum FileNameText {
     /// A safe name for a file found inside a PDF. Whoever made the PDF chose the name, so folders in it are dropped.
     static func attachment(_ s: String) -> String {
         let last = s.replacingOccurrences(of: "\\", with: "/").split(separator: "/").last.map(String.init) ?? ""
         return clean(last) ?? "Attachment"
+    }
+    /// A new name for a file that keeps its ending. Typing the ending as well mustn't double it.
+    static func clean(_ s: String, for url: URL) -> String? {
+        guard let name = clean(s) else { return nil }
+        let ending = ".\(url.pathExtension)"
+        guard ending.count > 1, name.count > ending.count, name.lowercased().hasSuffix(ending.lowercased()) else { return name }
+        return clean(String(name.dropLast(ending.count)))
     }
     static func clean(_ s: String) -> String? {
         let t = s.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters)).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines)

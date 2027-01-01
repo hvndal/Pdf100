@@ -31,6 +31,14 @@ enum Wording {
         n > 0 ? "\(count(n, "file was", "files were")) left out. This tool takes \(max == 1 ? "one file at a time" : "up to \(max) files")" : nil
     }
 
+    /// Files by name if there is one, by number if there are more.
+    private static func files(_ names: [String]) -> String { names.count == 1 ? names[0] : count(names.count, "file", "files") }
+    static func deleted(_ names: [String]) -> String { "\(files(names)) \(names.count == 1 ? "was" : "were") deleted" }
+    static func notBroughtBack(_ names: [String]) -> String { "\(files(names)) couldn't be brought back. Tap Undo to try again" }
+    static func added(_ names: [String]) -> String { "\(files(names)) \(names.count == 1 ? "was" : "were") added to Files" }
+    /// What was shared is still waiting, so there is nothing to share again.
+    static func stillWaiting(_ names: [String]) -> String { "\(files(names)) couldn't be added. Free up some space, then open PDF 100 again" }
+
     /// "today", "yesterday", "Monday", then a date.
     static func day(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0

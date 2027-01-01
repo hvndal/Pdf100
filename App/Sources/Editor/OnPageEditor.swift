@@ -14,6 +14,8 @@ struct OnPageEditor: View {
     @State private var asksToLeave = false
     @State private var asksToRedact = false
     @State private var spreading: PageMark?
+    /// What is in the sheet of the open note, so a swipe doesn't lose it. Nil until something is typed.
+    @State private var noteWords: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -44,7 +46,7 @@ struct OnPageEditor: View {
         }
         .sheet(isPresented: $asksToRedact) { RedactSheet(count: count, caution: tool.caution ?? "") { asksToRedact = false; onRun(model.finished()) } }
         .sheet(item: $spreading) { mark in SpreadSheet(model: model, mark: mark) }
-        .sheet(item: note) { mark in NoteSheet(words: Self.words(mark)) { model.setNote(mark.id, $0) } }
+        .sheet(item: note) { mark in NoteSheet(words: Self.words(mark)) { noteWords = $0 } }
         .onAppear { model.load() }
     }
 
@@ -125,7 +127,7 @@ struct OnPageEditor: View {
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         if model.hasUnsaved {
             ToolbarItem(placement: .topBarLeading) {
-                Button { model.commitTyping(); asksToLeave = true } label: { Image(systemName: "chevron.left").fontWeight(.semibold) }.accessibilityLabel("Back").accessibilityIdentifier("leave")
+                Button { model.commitTyping(); asksToLeave = true } label: { Image(systemName: "chevron.left").fontWeight(.semibold).foregroundStyle(Theme.ink) }.accessibilityLabel("Back").accessibilityIdentifier("leave")
             }
         }
         if model.canUndo || model.canRedo {
@@ -141,13 +143,7 @@ struct OnPageEditor: View {
     // MARK: Notes
 
     private var note: Binding<PageMark?> {
-        Binding(get: { model.state[model.openNote] }, set: { if $0 == nil { closeNote() } })
-    }
-    private func closeNote() {
-        guard let id = model.openNote else { return }
-        model.openNote = nil
-        // Swiping the sheet away without writing anything takes the empty note off the page.
-        if let m = model.state[id], case .note("") = m.kind { model.setNote(id, "") }
+        Binding(get: { model.state[model.openNote] }, set: { if $0 == nil { model.closeNote(noteWords); noteWords = nil } })
     }
     private static func words(_ m: PageMark) -> String { if case let .note(t) = m.kind { return t }; return "" }
 }
@@ -262,19 +258,20 @@ private struct SpreadSheet: View {
     }
 }
 
-/// The words of a note.
+/// The words of a note. They are kept however the sheet closes.
 private struct NoteSheet: View {
     @State var words: String
-    let onSave: (String) -> Void
+    let onType: (String) -> Void
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         EditorSheet(title: "Note", text: "") {
             TextField("Write something", text: $words, axis: .vertical).lineLimit(3...8).focused($isTyping).padding(.vertical, 12).modifier(FieldBox(isActive: isTyping))
                 .accessibilityIdentifier("note-text")
-            PrimaryButton("Save note") { onSave(words); dismiss() }
+            PrimaryButton("Save note") { dismiss() }
                 .disabled(words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).padding(.top, 10).accessibilityIdentifier("save-note")
         }
         .onAppear { isTyping = true }
+        .onChange(of: words) { onType(words) }
     }
 }

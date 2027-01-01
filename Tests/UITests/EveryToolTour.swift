@@ -71,6 +71,8 @@ import XCTest
         case "encrypt", "permissions":
             let fields = app.secureTextFields
             type("Harbor 27 x", into: fields.element(boundBy: 0)); type("Harbor 27 x", into: fields.element(boundBy: 1))
+        // Until a slider moves there is nothing to do.
+        case "adjust-colors": let s = app.sliders.firstMatch; if s.waitForExistence(timeout: 3) { s.adjust(toNormalizedSliderPosition: 0.7) }
         case "unlock": type("harbor27", into: app.secureTextFields.firstMatch)
         case "header-footer", "metadata", "fill-form": type("Garden club", into: app.textFields.firstMatch)
         default: break
@@ -98,7 +100,11 @@ import XCTest
         open(nil); find("settings").tap(); hold(1); shot("b7 settings")
         open("files", "Lease agreement.pdf"); shot("c1 file")
         for (n, id) in ["watermark-text", "compress", "resize", "n-up", "split-ranges", "rotate", "page-numbers", "encrypt", "auto-redact", "sign", "annotate", "redact", "crop", "bookmarks", "inspect", "to-word"].enumerated() {
-            open(id, "Lease agreement.pdf"); shot(String(format: "d%02d ", n) + id)
+            open(id, "Lease agreement.pdf")
+            // A slow start is fine, a screen that never comes is not.
+            let back = app.buttons["BackButton"].firstMatch, any = app.buttons.firstMatch
+            XCTAssertTrue(back.exists || any.waitForExistence(timeout: 15), "\(id) stayed empty"); hold(0.6)
+            shot(String(format: "d%02d ", n) + id)
         }
         open("merge", "Lease agreement.pdf|Invoice 2048.pdf|Kitchen quote.pdf"); shot("e1 merge"); app.buttons["run"].firstMatch.tap(); _ = app.staticTexts["resultTitle"].waitForExistence(timeout: 40); hold(1.5); shot("e2 result")
         open("compare", "Lease agreement.pdf|Lease agreement, new version.pdf"); hold(2); shot("e3 compare")

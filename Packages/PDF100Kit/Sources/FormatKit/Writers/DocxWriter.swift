@@ -72,24 +72,27 @@ public enum DocxWriter {
         }
 
         /// Child order follows the schema, which Word insists on.
-        mutating func properties(style: String? = nil, alignment: RichDocument.Alignment = .left, list: (id: Int, level: Int)? = nil) -> String {
+        mutating func properties(style: String? = nil, alignment: RichDocument.Alignment = .left, list: (id: Int, level: Int)? = nil, rightToLeft: Bool = false) -> String {
             var s = ""
             if let style { s += "<w:pStyle w:val=\"\(style)\"/>" }
             if breakBefore { s += "<w:pageBreakBefore/>"; breakBefore = false }
             if let list { s += "<w:numPr><w:ilvl w:val=\"\(list.level)\"/><w:numId w:val=\"\(list.id)\"/></w:numPr>" }
+            if rightToLeft { s += "<w:bidi/>" }
             switch alignment {
             case .left: break
             case .center: s += "<w:jc w:val=\"center\"/>"
-            case .right: s += "<w:jc w:val=\"right\"/>"
+            // In a paragraph from right to left the right is where lines begin anyway, and Word takes "right" for the other side.
+            case .right: if !rightToLeft { s += "<w:jc w:val=\"right\"/>" }
             case .justify: s += "<w:jc w:val=\"both\"/>"
             }
             return s.isEmpty ? "" : "<w:pPr>\(s)</w:pPr>"
         }
         mutating func paragraph(_ runs: [RichDocument.Run], style: String? = nil, alignment: RichDocument.Alignment = .left, list: (id: Int, level: Int)? = nil) -> String {
-            "<w:p>" + properties(style: style, alignment: alignment, list: list) + self.runs(runs) + "</w:p>"
+            let rtl = RichDocument.isRightToLeft(runs)
+            return "<w:p>" + properties(style: style, alignment: alignment, list: list, rightToLeft: rtl) + self.runs(runs, rightToLeft: rtl) + "</w:p>"
         }
 
-        mutating func runs(_ runs: [RichDocument.Run]) -> String {
+        mutating func runs(_ runs: [RichDocument.Run], rightToLeft: Bool) -> String {
             var out = ""
             for r in runs.merged {
                 var p = ""
@@ -101,16 +104,20 @@ public enum DocxWriter {
                 if let c = r.hexColor, target == nil { p += "<w:color w:val=\"\(c)\"/>" }
                 if let s = r.size, s.isFinite { let half = Int((min(max(s, 1), 1638) * 2).rounded()); p += "<w:sz w:val=\"\(half)\"/><w:szCs w:val=\"\(half)\"/>" }
                 if r.underline { p += "<w:u w:val=\"single\"/>" }
-                var text = "", first = true
-                for line in r.text.split(separator: "\n", omittingEmptySubsequences: false) {
-                    if !first { text += "<w:br/>" }
-                    first = false
-                    for (i, piece) in line.split(separator: "\t", omittingEmptySubsequences: false).enumerated() {
-                        if i > 0 { text += "<w:tab/>" }
-                        if !piece.isEmpty { text += "<w:t xml:space=\"preserve\">\(xml(String(piece)))</w:t>" }
+                var run = ""
+                for part in RichDocument.directions(r.text, base: rightToLeft) {
+                    var text = "", first = true
+                    for line in part.text.split(separator: "\n", omittingEmptySubsequences: false) {
+                        if !first { text += "<w:br/>" }
+                        first = false
+                        for (i, piece) in line.split(separator: "\t", omittingEmptySubsequences: false).enumerated() {
+                            if i > 0 { text += "<w:tab/>" }
+                            if !piece.isEmpty { text += "<w:t xml:space=\"preserve\">\(xml(String(piece)))</w:t>" }
+                        }
                     }
+                    let style = p + (part.rightToLeft ? "<w:rtl/>" : "")
+                    run += "<w:r>\(style.isEmpty ? "" : "<w:rPr>\(style)</w:rPr>")\(text)</w:r>"
                 }
-                let run = "<w:r>\(p.isEmpty ? "" : "<w:rPr>\(p)</w:rPr>")\(text)</w:r>"
                 if let target {
                     let id = links.first { $0.target == target }?.id ?? "rIdL\(links.count + 1)"
                     if !links.contains(where: { $0.id == id }) { links.append((id, target)) }
@@ -138,9 +145,10 @@ public enum DocxWriter {
             let shares = RichDocument.columnShares(rows)
             guard !shares.isEmpty else { return "" }
             let widths = shares.map { Int(($0 * textWidth * 20).rounded(.down)) }
+            let mirrored = RichDocument.isRightToLeft(rows)
             var out = ""
             if breakBefore { out += "<w:p>\(properties())</w:p>" }
-            out += "<w:tbl><w:tblPr><w:tblStyle w:val=\"TableGrid\"/><w:tblW w:w=\"\(widths.reduce(0, +))\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblLook w:val=\"0\(header ? "420" : "400")\" w:firstRow=\"\(header ? 1 : 0)\" w:lastRow=\"0\" w:firstColumn=\"0\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/></w:tblPr><w:tblGrid>"
+            out += "<w:tbl><w:tblPr><w:tblStyle w:val=\"TableGrid\"/>\(mirrored ? "<w:bidiVisual/>" : "")<w:tblW w:w=\"\(widths.reduce(0, +))\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/><w:tblLook w:val=\"0\(header ? "420" : "400")\" w:firstRow=\"\(header ? 1 : 0)\" w:lastRow=\"0\" w:firstColumn=\"0\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/></w:tblPr><w:tblGrid>"
             out += widths.map { "<w:gridCol w:w=\"\($0)\"/>" }.joined() + "</w:tblGrid>"
             for (i, row) in rows.enumerated() {
                 let isHeader = header && i == 0
@@ -149,7 +157,9 @@ public enum DocxWriter {
                     out += "<w:tc><w:tcPr><w:tcW w:w=\"\(width)\" w:type=\"dxa\"/>" + (isHeader ? "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F2F2F2\"/>" : "") + "</w:tcPr>"
                     var cell = c < row.count ? row[c] : []
                     if isHeader { for k in cell.indices { cell[k].bold = true } }
-                    out += "<w:p><w:pPr><w:pStyle w:val=\"TableText\"/></w:pPr>" + runs(cell) + "</w:p></w:tc>"
+                    // Figures stand on the same side as the words around them.
+                    let rtl = RichDocument.isRightToLeft(cell) || mirrored && !LayoutBidi.isLTR(cell.plainText)
+                    out += "<w:p><w:pPr><w:pStyle w:val=\"TableText\"/>\(rtl ? "<w:bidi/>" : "")</w:pPr>" + runs(cell, rightToLeft: rtl) + "</w:p></w:tc>"
                 }
                 out += "</w:tr>"
             }

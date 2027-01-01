@@ -21,7 +21,7 @@ public struct LayoutSlides: Sendable {
             case .image: continue
             case let .table(t):
                 for row in t.rows { for c in row where !c.covered && !c.lines.isEmpty { pieces.append(Piece(lines: c.lines, together: true)) } }
-            case let .paragraph(a): pieces.append(Piece(lines: b.lines, together: a == .left || a == .justify))
+            case let .paragraph(a): pieces.append(Piece(lines: b.lines, together: (a == .left || a == .justify) && !b.keepsLines))
             case .heading: pieces.append(Piece(lines: b.lines, together: false))
             case .listItem:
                 // Bullets often come from a symbol font whose characters mean nothing in another font.
@@ -51,7 +51,7 @@ public struct LayoutSlides: Sendable {
         var boxes: [SlideContent.TextBox] = [], sources: Set<LayoutSource> = []
         for p in pieces {
             for w in words(p) { sources.formUnion(w.sources) }
-            // Centered lines and lines from right to left keep their place only one by one.
+            // Centered lines, lines from right to left and lines that don't run on keep their place only one by one.
             if p.together, p.lines.count > 1, !p.lines.contains(where: \.rightToLeft) {
                 if let b = box(p.lines) { boxes.append(b) }
             } else { boxes += p.lines.compactMap { box([$0]) } }
@@ -71,6 +71,7 @@ public struct LayoutSlides: Sendable {
         }
         guard runs.contains(where: { !$0.text.allSatisfy(\.isWhitespace) }) else { return nil }
         // A little room keeps a replacement font with wider letters from breaking lines elsewhere.
-        return SlideContent.TextBox(x: rect.x, y: rect.y, width: rect.width * 1.03 + 2, height: rect.height, paragraphs: [runs])
+        let width = rect.width * 1.03 + 2
+        return SlideContent.TextBox(x: first.rightToLeft ? rect.maxX - width : rect.x, y: rect.y, width: width, height: rect.height, paragraphs: [runs])
     }
 }

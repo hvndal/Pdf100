@@ -18,7 +18,24 @@ import XCTest
         let pad = element("signature-pad")
         XCTAssertTrue(pad.waitForExistence(timeout: 5))
         XCTAssertTrue(holds(app.buttons["save-signature"], "enabled == false"), "There is nothing to save yet")
+        // The pad lies in a sheet that follows a finger too. Long lines up, down and across have to stay on the pad from end to end.
+        drag(pad, (0.3, 0.1), (0.3, 0.9))
+        expectInk(pad, height: 0.7)
+        shot("editor-signature-down")
+        tap("clear-signature")
+        XCTAssertTrue(holds(pad, "value == 'Empty'"))
+        let place = pad.frame
+        drag(pad, (0.6, 0.9), (0.6, 0.1))
+        expectInk(pad, height: 0.7)
+        tap("clear-signature")
+        XCTAssertTrue(holds(pad, "value == 'Empty'"))
+        drag(pad, (0.1, 0.5), (0.9, 0.5))
+        expectInk(pad, width: 0.7)
+        tap("clear-signature")
+        XCTAssertTrue(holds(pad, "value == 'Empty'"))
+        XCTAssertEqual(pad.frame, place, "Drawing must not move the sheet")
         for (from, to) in [((0.2, 0.7), (0.4, 0.25)), ((0.4, 0.3), (0.55, 0.75)), ((0.5, 0.6), (0.85, 0.5))] { drag(pad, from, to) }
+        expectInk(pad, width: 0.5, height: 0.35)
         shot("editor-signature-pad")
         tap("save-signature")
         XCTAssertTrue(element("saved-signature").waitForExistence(timeout: 5))
@@ -63,12 +80,15 @@ import XCTest
         tap("tool-choice-pen")
         drag(canvas, (0.2, 0.4), (0.7, 0.5))
         expectMarks(2)
+        // A tap right next to that line is a dot. It doesn't pick up the line.
+        touch(0.45, 0.465)
+        expectMarks(3)
         tap("tool-choice-arrow")
         drag(canvas, (0.2, 0.7), (0.6, 0.6))
-        expectMarks(3)
+        expectMarks(4)
         shot("editor-annotate")
-        tap("undo-mark"); expectMarks(2)
-        tap("redo-mark"); expectMarks(3)
+        tap("undo-mark"); expectMarks(3)
+        tap("redo-mark"); expectMarks(4)
         tap("leave")
         XCTAssertTrue(app.buttons["Keep working"].waitForExistence(timeout: 5), "Leaving with marks must ask first")
         shot("editor-leave")
@@ -124,6 +144,33 @@ import XCTest
     private func point(_ e: XCUIElement, _ p: (Double, Double)) -> XCUICoordinate { e.coordinate(withNormalizedOffset: CGVector(dx: p.0, dy: p.1)) }
     private func touch(_ x: Double, _ y: Double) { point(canvas, (x, y)).tap() }
     private func drag(_ e: XCUIElement, _ from: (Double, Double), _ to: (Double, Double)) { point(e, from).press(forDuration: 0.05, thenDragTo: point(e, to)) }
+    /// The dark ink on the signature pad has to reach at least this far, as a share of the pad.
+    private func expectInk(_ pad: XCUIElement, width: Double = 0, height: Double = 0, line: UInt = #line) {
+        XCTAssertTrue(holds(pad, "value == 'Signed'"), "Nothing was drawn", line: line)
+        var box = CGSize.zero
+        let deadline = Date().addingTimeInterval(4)
+        repeat {
+            box = ink(pad.screenshot().image)
+            if box.width >= width, box.height >= height { return }
+            Thread.sleep(forTimeInterval: 0.2)
+        } while Date() < deadline
+        XCTFail("The ink covers only \(Int(box.width * 100)) percent of the width and \(Int(box.height * 100)) percent of the height", line: line)
+    }
+    private func ink(_ picture: UIImage) -> CGSize {
+        guard let image = picture.cgImage else { return .zero }
+        let w = image.width, h = image.height
+        var gray = [UInt8](repeating: 255, count: w * h)
+        let isDrawn = gray.withUnsafeMutableBytes { raw in
+            guard let c = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            c.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard isDrawn else { return .zero }
+        var x0 = w, x1 = 0, y0 = h, y1 = 0
+        // Leaves out the round corners, where the sheet shows. The line to sign on is too light to count.
+        for y in h / 16..<h - h / 16 { for x in w / 16..<w - w / 16 where gray[y * w + x] < 110 { x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y) } }
+        return x1 >= x0 && y1 >= y0 ? CGSize(width: Double(x1 - x0 + 1) / Double(w), height: Double(y1 - y0 + 1) / Double(h)) : .zero
+    }
     /// How many marks are on the page that is shown.
     private func expectMarks(_ count: Int, line: UInt = #line) {
         let marks = app.descendants(matching: .any).matching(identifier: "mark")

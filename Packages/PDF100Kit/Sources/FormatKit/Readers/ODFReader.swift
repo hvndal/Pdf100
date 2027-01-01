@@ -44,6 +44,10 @@ final class ODFPage {
     private var notes: [(label: String, body: XNode, kind: String)] = [], noteCount = [0, 0]
     private var pageNumber = "", pageName = "", declarations: [String: String] = [:], first = true
     private var pictureCount = 0
+    /// What the person should know about the result, each once.
+    private var remarks: [String] = []
+    private var margins = PageMargins(), inMargin = false
+    private func remark(_ text: String) { if !remarks.contains(text) { remarks.append(text) } }
     /// Styles of the paragraphs before and after the current one, as the author named them.
     private var before = "", next: [ObjectIdentifier: String] = [:]
 
@@ -76,8 +80,28 @@ final class ODFPage {
         var html = blocks(body.elements, Context(width: columns > 1 ? (width - gap * Double(columns - 1)) / Double(columns) : width))
         if columns > 1 { html = "<div style=\"column-count:\(columns);column-gap:\(HTML.pt(gap))\">\(html)</div>" }
         html += noteList()
+        readMargins(body, width)
+        html = margins.around(html)
         let language = styles.look("paragraph", nil, "text-properties")["fo:language"].flatMap { $0 == "none" || $0 == "zxx" ? nil : $0 } ?? ""
-        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title, notes: package?.zip.damageNotes() ?? [])
+        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title, notes: (package?.zip.damageNotes() ?? []) + margins.notes)
+    }
+    /// The header and footer of the first page.
+    private func readMargins(_ body: XNode, _ width: Double) {
+        func start(_ n: XNode) -> XNode? { for e in n.elements { if e.name == "p" || e.name == "h" { return e }; if let p = start(e) { return p } }; return nil }
+        var style = start(body)?["text:style-name"], named: XNode?, steps = 0
+        while named == nil, let s = style, let x = styles.node("paragraph", s), steps < 20 { named = x["style:master-page-name"].flatMap { styles.masters[$0] }; style = x["style:parent-style-name"]; steps += 1 }
+        let standard = styles.masters["Standard"] ?? styles.masterOrder.first.flatMap { styles.masters[$0] }
+        let pages = [named, standard].compactMap { $0 }
+        func versions(_ kind: String) -> [XNode] { pages.flatMap { m in ["-first", ""].compactMap { m.first(kind + $0) } }.filter { $0["style:display"] != "false" } }
+        inMargin = true; styles.inMaster = true
+        defer { inMargin = false; styles.inMaster = false }
+        var shown: [String] = []
+        func read(_ n: XNode) -> String { shown.append(n.string.filter(\.isLetter)); return blocks(n.elements, Context(width: width)) }
+        let header = PageMargins.first(versions("header"), read), footer = PageMargins.first(versions("footer"), read)
+        margins.header = header; margins.footer = footer
+        let all = Set(body.findAll("p").compactMap { $0["text:style-name"] } + body.findAll("h").compactMap { $0["text:style-name"] }).compactMap { styles.node("paragraph", $0)?["style:master-page-name"] }.compactMap { styles.masters[$0] } + pages
+        let others = all.flatMap { m in ["header", "footer"].flatMap { k in ["", "-first", "-left"].compactMap { m.first(k + $0) } } }.filter { $0["style:display"] != "false" }.map { $0.string.filter(\.isLetter) }
+        margins.hasOthers = others.contains { $0.count > 12 && !shown.contains($0) }
     }
     private var sheet: String {
         "body{\(base.text)}\nh1,h2,h3,h4,h5,h6{font:inherit;margin:0;break-after:avoid;page-break-after:avoid}\np,.p{margin:0;white-space:pre-wrap;tab-size:36pt;orphans:2;widows:2}\n.p{position:relative}\ntable{border-collapse:collapse;border-spacing:0}\ntd{padding:0;vertical-align:top;overflow-wrap:break-word}\na{color:\(styles.look("text", "Internet_20_link", "text-properties")["fo:color"].flatMap { RGBA(hex: $0)?.hex } ?? "#0563c1")}\nsup,sub{line-height:0;font-size:65%}\nimg{vertical-align:bottom}\n"
@@ -285,12 +309,13 @@ final class ODFPage {
         var segments: [TabLayout.Segment] = [.init(html: "", width: 0)], floats = ""
         for p in pieces {
             switch p {
-            case .tab: segments.append(.init(html: "", width: 0))
+            case .tab(let css): segments[segments.count - 1].tab = css; segments.append(.init(html: "", width: 0))
             case .html(let h, let w): segments[segments.count - 1].html += h; segments[segments.count - 1].width += w
             case .outside(let h): floats += h
             }
         }
         let stops = (para.nodes["tab-stops"]?.all("tab-stop") ?? []).compactMap { t in t["style:position"].flatMap(ODFStyles.points).map { TabLayout.Stop(at: $0 - (c.shape == nil ? 0 : 0), kind: t["style:type"] == "char" ? "decimal" : t["style:type"] ?? "left", leader: t["style:leader-style"] == "dotted" || t["style:leader-text"] == "." ? "dot" : t["style:leader-style"] == "solid" ? "underscore" : t["style:leader-style"] == "dash" ? "hyphen" : "none") } }
+        if inMargin { for i in segments.indices { segments[i].html = margins.clean(segments[i].html) } }
         var html = TabLayout.arrange(segments, stops, first: min(indent, 0), width: c.width - left)
         if html.isEmpty { html = "<br>" }
         if let label, !label.isEmpty {
@@ -318,7 +343,7 @@ final class ODFPage {
 
     // MARK: Inline content
 
-    private enum Piece { case html(String, Double), tab, outside(String) }
+    private enum Piece { case html(String, Double), tab(CSS), outside(String) }
     private struct Inline { var css: CSS; var link: String?; var space = true; var depth = 0 }
 
     private func inline(_ nodes: [XNode], _ s: inout Inline, _ c: Context, _ out: inout [Piece]) {
@@ -351,7 +376,7 @@ final class ODFPage {
                 inline(n.children, &inner, c, &out)
                 s.space = inner.space
             case "s": out.append(run(String(repeating: "\u{A0}", count: min(max(n.int("text:c") ?? 1, 1), 1000)), s)); s.space = false
-            case "tab": out.append(.tab); s.space = true
+            case "tab": out.append(.tab(s.css)); s.space = true
             case "line-break": out.append(.html("<br>", 0)); s.space = true
             case "note":
                 let kind = n["text:note-class"] ?? "footnote", index = kind == "endnote" ? 1 : 0
@@ -361,6 +386,7 @@ final class ODFPage {
                 out.append(.html("<sup>\(HTML.escape(label))</sup>", 5)); s.space = false
             case "ruby": out.append(.html("<ruby>\(HTML.escape(n.first("ruby-base")?.string ?? ""))<rt>\(HTML.escape(n.first("ruby-text")?.string ?? ""))</rt></ruby>", 20)); s.space = false
             case "annotation", "annotation-end", "bookmark", "bookmark-start", "bookmark-end", "reference-mark", "reference-mark-start", "reference-mark-end", "change", "change-start", "change-end", "soft-page-break", "toc-mark", "toc-mark-start", "toc-mark-end", "alphabetical-index-mark", "script", "event-listeners", "hidden-paragraph", "hidden-text", "meta-field-end": break
+            case "page-number" where inMargin, "page-count" where inMargin: out.append(.html(String(PageMargins.number), 0)); s.space = false
             case "page-number": out.append(run(pageNumber.isEmpty ? n.string : pageNumber, s)); s.space = false
             case "page-name" where !pageName.isEmpty: out.append(run(pageName, s)); s.space = false
             case "footer", "header", "date-time": if let t = declarations[n.name] ?? (n.string.isEmpty ? nil : n.string) { out.append(run(t, s)); s.space = false }
@@ -822,27 +848,37 @@ final class ODFPage {
         var html = "", classes: [String: String] = [:], rules = "", cells = 0
         for t in body.all("table") {
             if styles.look("table", t["table:style-name"], "table-properties")["table:display"] == "false" { continue }
-            let s = try sheet(t, &classes, &rules, &cells)
+            // 'Sheet name'.A1:'Sheet name'.B2
+            let written = ODFStyles.addresses(t["table:print-ranges"] ?? ""), areas = written.compactMap(ODFPage.area)
+            if areas.count < written.count { remark("The print range of \(t["table:name"] ?? "a sheet") couldn't be read, so the whole sheet is shown.") }
+            let s = try areas.isEmpty || areas.count < written.count ? sheet(t, nil, [], &classes, &rules, &cells) : areas.map { try sheet(t, $0, areas, &classes, &rules, &cells) }.filter { !$0.isEmpty }.joined(separator: "<div style=\"break-before:page;page-break-before:always\"></div>\n")
             if s.isEmpty { continue }
             html += "<h2\(html.isEmpty ? "" : " class=\"b\"")>\(HTML.escape(t["table:name"] ?? ""))</h2>\n\(s)\n"
         }
-        guard !html.isEmpty else { throw FormatError(.unsupported, "The spreadsheet is empty.") }
+        guard !html.isEmpty else { throw FormatError(.unsupported, remarks.isEmpty ? "The spreadsheet is empty." : "The print range is empty. Clear it in the spreadsheet, then try again.") }
         let css = "body{\(base.text);line-height:1.2}\nh2{font:bold 13pt/1.3 -apple-system,Helvetica,Arial,sans-serif;color:#1b1a1c;margin:0 0 8pt;break-after:avoid;page-break-after:avoid}\nh2.b{break-before:page;page-break-before:always}\ntable{border-collapse:collapse;table-layout:fixed;border-spacing:0}\ntd{position:relative;padding:1pt 2pt;vertical-align:bottom;white-space:pre;overflow-wrap:anywhere;box-sizing:border-box}\ntable.g td{border:.5pt solid #d9d9dd}\np{margin:0}\na{color:#0563c1}\nsup,sub{line-height:0;font-size:65%}\n" + rules
-        return HTMLBundle(html: HTML.document(title: title, css: css, body: html), resources: drawing.store.files.files, title: title, notes: package?.zip.damageNotes() ?? [])
+        return HTMLBundle(html: HTML.document(title: title, css: css, body: html), resources: drawing.store.files.files, title: title, notes: (package?.zip.damageNotes() ?? []) + remarks)
+    }
+
+    private static func area(_ address: String) -> Workbook.Area? {
+        Workbook.area(address.split(separator: ":").compactMap { $0.split(separator: ".").last }.joined(separator: ":").replacingOccurrences(of: "$", with: ""))
     }
 
     /// Formats that depend on the value of a cell.
     private struct Conditions {
+        /// Some rules ask for more than can be worked out here.
+        private(set) var skipsRules = false
         private var rules: [(area: (top: Int, left: Int, bottom: Int, right: Int), node: XNode, points: [(at: Double, color: RGBA)])] = []
         init(_ t: XNode, _ values: [[Double?]], _ starts: [Int]) {
             for f in (t.first("conditional-formats")?.all("conditional-format") ?? []).prefix(200) {
                 for part in ODFStyles.addresses(f["calcext:target-range-address"] ?? "").prefix(50) {
-                    // 'Sheet name'.A1:'Sheet name'.B2
-                    let cells = part.split(separator: ":").compactMap { $0.split(separator: ".").last }.joined(separator: ":").replacingOccurrences(of: "$", with: "")
-                    guard let a = Workbook.area(cells) else { continue }
-                    let area = (top: a.top, left: a.left, bottom: a.bottom, right: a.right)
+                    guard let area = ODFPage.area(part) else { continue }
                     for n in f.elements {
-                        guard n.name == "color-scale" else { if n.name == "condition" { rules.append((area, n, [])) }; continue }
+                        guard n.name == "color-scale" else {
+                            let rest = ["value()", "cell-content()", "not-between", "between"].reduce(n["calcext:value"] ?? "formula") { $0.replacingOccurrences(of: $1, with: "") }
+                            if n.name == "condition", !rest.contains(where: { $0.isLetter || $0 == "\"" }) { rules.append((area, n, [])) } else { skipsRules = true }
+                            continue
+                        }
                         var found: [Double] = []
                         for r in values.indices where starts[r] >= area.top && starts[r] <= area.bottom { for (i, v) in values[r].enumerated() where i >= area.left && i <= area.right { if let v { found.append(v) } } }
                         found.sort()
@@ -882,7 +918,8 @@ final class ODFPage {
     }
 
     private struct SheetCell { var node: XNode?; var style: String?; var text = ""; var spanC = 1, spanR = 1; var covered = false }
-    private func sheet(_ t: XNode, _ classes: inout [String: String], _ rules: inout String, _ cells: inout Int) throws -> String {
+    /// Lays out one sheet, or one of its print ranges.
+    private func sheet(_ t: XNode, _ range: Workbook.Area?, _ ranges: [Workbook.Area], _ classes: inout [String: String], _ rules: inout String, _ cells: inout Int) throws -> String {
         var columns: [(width: Double, style: String?)] = [], rows: [(height: Double, cells: [SheetCell], copies: Int, header: Bool)] = []
         let hiddenKinds: Set<String> = ["collapse", "filter"]
         var stack = 0
@@ -921,6 +958,20 @@ final class ODFPage {
             }
         }
         try gatherRows(t, header: false)
+        if let range {
+            // Equal rows are stored once, so they are split where the range begins and ends.
+            var start = 0, split: [(height: Double, cells: [SheetCell], copies: Int, header: Bool)] = []
+            for row in rows {
+                var from = start, end = start + row.copies
+                start = end
+                let edges = ([from, end - 1] + ranges.flatMap { [$0.top - 1, $0.bottom + 1] }).filter { $0 >= from && $0 < end }
+                if row.height > 0, !row.header, row.cells.enumerated().contains(where: { i, x in !x.text.isEmpty && columns[safe: i]?.width != 0 && edges.contains { r in !ranges.contains { r >= $0.top && r <= $0.bottom && i >= $0.left && i <= $0.right } } }) { remark("Cells outside the print range were left out.") }
+                for edge in [range.top, range.bottom + 1] where edge > from && edge < end { split.append((row.height, row.cells, edge - from, row.header)); from = edge }
+                end -= from
+                split.append((row.height, row.cells, end, row.header))
+            }
+            rows = split
+        }
 
         struct Skin { var css: CSS; var hasBox: Bool; var wrap: Bool; var align: String?; var size: Double; var bold: Bool; var rotation: Double }
         var skins: [String: Skin] = [:]
@@ -980,6 +1031,12 @@ final class ODFPage {
         guard last < 4000 else { throw FormatError(.tooLarge, "The sheet has too many columns to lay out.") }
         while top < bottom, rows.count < 20_000 { rows.append((12.8, [], 1, false)); top += 12.8 }
 
+        if let range {
+            var start = 0
+            for r in rows.indices { if !rows[r].header, start < range.top || start > range.bottom { rows[r].height = 0 }; start += rows[r].copies }
+            for c in columns.indices where c < range.left || c > range.right { columns[c].width = 0 }
+            guard rows.contains(where: { r in r.height > 0 && r.cells.enumerated().contains { columns[safe: $0.offset]?.width ?? 0 > 0 && (!$0.element.text.isEmpty || $0.element.node?.elements.isEmpty == false) } }) || hasShapes else { return "" }
+        }
         let visible = (0...last).filter { columns[$0].width > 0 }
         guard !visible.isEmpty else { return "" }
         // Numbers are never cut, so their column grows.
@@ -998,11 +1055,12 @@ final class ODFPage {
             return k
         }
 
-        var out = "<table\(hasBorders ? "" : " class=\"g\"") style=\"width:\(HTML.pt(visible.reduce(0) { $0 + columns[$1].width }))\"><colgroup>" + visible.map { "<col style=\"width:\(HTML.pt(columns[$0].width))\">" }.joined() + "</colgroup>\n"
+        var out = "<table\(hasBorders ? "" : " class=\"g\"") style=\"width:\(HTML.pt(visible.reduce(0) { $0 + columns[$1].width }))\(styles.look("table", t["table:style-name"], "table-properties")["style:writing-mode"]?.hasPrefix("rl") == true ? ";direction:rtl" : "")\"><colgroup>" + visible.map { "<col style=\"width:\(HTML.pt(columns[$0].width))\">" }.joined() + "</colgroup>\n"
         // Equal rows are stored once, so a row's number in the sheet has to be counted.
         var starts: [Int] = [], start = 0
         for r in rows { starts.append(start); start += r.copies }
         let conditions = Conditions(t, rows.map { $0.cells.map { $0.node?["office:value"].flatMap { Double($0) } } }, starts)
+        if conditions.skipsRules { remark("Some colors or icons that follow rules in the sheet were left out.") }
         var inHead = false, blank = 0, written = 0
         for (r, row) in rows.enumerated() where row.height > 0 {
             if row.header, !inHead, r == 0 { out += "<thead>"; inHead = true } else if !row.header, inHead { out += "</thead><tbody>"; inHead = false }

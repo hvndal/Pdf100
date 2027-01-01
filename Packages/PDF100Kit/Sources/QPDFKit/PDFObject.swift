@@ -3,7 +3,8 @@ import Foundation
 
 extension Double {
     /// Without its fraction, or nil if it is too large or not a number. Damaged files hold both, and a plain conversion would crash.
-    var whole: Int? { Int(exactly: rounded(.towardZero)) }
+    /// PDF integers have 32 bits. With larger ones, sums and products would overflow.
+    var whole: Int? { Int32(exactly: rounded(.towardZero)).map(Int.init) }
 }
 
 /// A value inside a PDF: number, name, string, array, dictionary, stream or reference.
@@ -45,10 +46,11 @@ public struct PDFObject {
     // MARK: Values
 
     public var bool: Bool? { isBool ? qpdf_oh_get_bool_value(q, handle) != 0 : nil }
-    public var int: Int? { qpdf_oh_is_integer(q, handle) != 0 ? Int(qpdf_oh_get_int_value(q, handle)) : double.flatMap(\.whole) }
+    /// Nil for everything that doesn't fit in 32 bits, as in `whole`.
+    public var int: Int? { qpdf_oh_is_integer(q, handle) != 0 ? Int32(exactly: qpdf_oh_get_int_value(q, handle)).map(Int.init) : double.flatMap(\.whole) }
     public var double: Double? { isNumber ? qpdf_oh_get_numeric_value(q, handle) : nil }
     /// A name with its leading slash, for example "/Page".
-    public var name: String? { isName ? String(cString: qpdf_oh_get_name(q, handle)) : nil }
+    public var name: String? { isName ? PDFName.text(qpdf_oh_get_name(q, handle)) : nil }
     /// A text string decoded from PDFDocEncoding or UTF-16.
     public var string: String? { isString ? String(cString: qpdf_oh_get_utf8_value(q, handle)) : nil }
     /// The raw bytes of a string.
@@ -85,24 +87,24 @@ public struct PDFObject {
         guard d.isDictionary else { return [] }
         qpdf_oh_begin_dict_key_iter(q, d.handle)
         var out: [String] = []
-        while qpdf_oh_dict_more_keys(q) != 0 { out.append(String(cString: qpdf_oh_dict_next_key(q))) }
+        while qpdf_oh_dict_more_keys(q) != 0 { out.append(PDFName.text(qpdf_oh_dict_next_key(q))) }
         return out
     }
     public func has(_ key: String) -> Bool {
         let d = dictionary
-        return d.isDictionary && qpdf_oh_has_key(q, d.handle, key) != 0
+        return d.isDictionary && PDFName.withBytes(key) { qpdf_oh_has_key(q, d.handle, $0) } != 0
     }
     /// Reads or replaces an entry. Setting nil removes it. Missing and null entries read as nil.
     public subscript(key: String) -> PDFObject? {
         get {
             let d = dictionary
-            guard d.isDictionary, qpdf_oh_has_key(q, d.handle, key) != 0 else { return nil }
-            return document.wrap(qpdf_oh_get_key(q, d.handle, key))
+            guard d.isDictionary else { return nil }
+            return PDFName.withBytes(key) { k in qpdf_oh_has_key(q, d.handle, k) != 0 ? document.wrap(qpdf_oh_get_key(q, d.handle, k)) : nil }
         }
         nonmutating set {
             let d = dictionary
             guard d.isDictionary else { return }
-            if let newValue { qpdf_oh_replace_key(q, d.handle, key, newValue.handle) } else { qpdf_oh_remove_key(q, d.handle, key) }
+            PDFName.withBytes(key) { k in if let newValue { qpdf_oh_replace_key(q, d.handle, k, newValue.handle) } else { qpdf_oh_remove_key(q, d.handle, k) } }
         }
     }
     /// Looks the key up on this page and then on its ancestors, as page attributes require.

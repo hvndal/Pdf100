@@ -17,13 +17,17 @@ struct ViewerView: View {
     @State private var sharing = false
     @State private var holder = PDFViewHolder()
     @Environment(AppModel.self) private var app
-    private enum Loading { case loading, ready, locked, damaged }
+    private enum Loading { case loading, ready, locked, damaged, missing }
 
     init(file: InputFile) { self.file = file; _opened = State(initialValue: file) }
 
     var body: some View {
         Group {
-            if state == .locked { LockedFileView(file: file, onUnlock: { opened = $0 }) } else { content.bottomBar { bottom } }
+            switch state {
+            case .locked: LockedFileView(file: file, onUnlock: { opened = $0 })
+            case .missing: missing
+            default: content.bottomBar { bottom }
+            }
         }
         .screen()
         .navigationTitle(file.url.lastPathComponent).navigationBarTitleDisplayMode(.inline)
@@ -35,7 +39,7 @@ struct ViewerView: View {
 
     @ViewBuilder private var content: some View {
         switch state {
-        case .loading, .locked: Theme.soft
+        case .loading, .locked, .missing: Theme.soft
         case .damaged:
             EmptyState(title: "This file couldn't be opened", text: "It looks damaged. Repairing it first usually fixes this.", button: "Repair it", action: { app.open(.tool("repair", [file])) }) {
                 MascotView(mood: .sad).frame(width: 210)
@@ -57,6 +61,13 @@ struct ViewerView: View {
                 .frame(maxHeight: .infinity)
             }
         }
+    }
+
+    private var missing: some View {
+        EmptyState(title: "This file isn't here anymore", text: "It was moved, renamed or deleted in another app. Go back to see what is there now.", button: "Go back", action: { app.goBack() }) {
+            MascotView(mood: .sad).frame(width: 210)
+        }
+        .frame(maxHeight: .infinity)
     }
 
     private func counter(_ count: Int) -> some View {
@@ -114,6 +125,8 @@ struct ViewerView: View {
     }
 
     private func load() {
+        // A file that is gone isn't damaged, and repairing it would fail too.
+        guard FileManager.default.fileExists(atPath: file.url.path) else { state = .missing; Task { await app.library.refresh() }; return }
         guard file.kind == .pdf else { state = .ready; return }
         do {
             let doc = try PDFSource.document(opened)

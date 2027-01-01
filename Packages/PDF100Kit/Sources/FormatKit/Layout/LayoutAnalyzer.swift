@@ -44,7 +44,8 @@ public final class LayoutAnalyzer {
             }
         }
         let (upright, slanted) = LayoutWords.split(page)
-        let main = upright.max { $0.value.count < $1.value.count }?.key ?? 0
+        // The way most of the text stands. With as much on both sides the smaller turn wins, so a file always gives the same result.
+        let main = upright.max { ($0.value.count, $1.key) < ($1.value.count, $0.key) }?.key ?? 0
         let frame = LayoutFrame(turns: main, width: page.width, height: page.height)
         func turned(_ f: LayoutFrame) -> [LayoutRule] {
             page.rules.map { r in
@@ -128,9 +129,14 @@ public final class LayoutAnalyzer {
                 objects.append(LayoutRegions.Object(rect: seen, kind: .image(i.id)))
             }
             var blocks: [LayoutBlock] = []
+            let near = LayoutBidi.isRightToLeft(p.rows)
+            let used = LayoutRect.union(free.map(\.rect) + objects.map(\.rect))
             for part in LayoutRegions.parts(free, objects: objects) {
                 switch part {
-                case let .text(rows, left, right): blocks += LayoutLines.paragraphs(rows, page: p.index, left: left, right: right, spacing: spacing)
+                case let .text(rows, left, right):
+                    // The outermost columns could have gone on to a margin as wide as the one on the other side.
+                    let reach = (left <= used.x + 1 ? min(left, page.width - used.maxX) : left)...(right >= used.maxX - 1 ? max(right, page.width - used.x) : right)
+                    blocks += LayoutLines.paragraphs(rows, page: p.index, in: .init(left: left, right: right, reach: reach, body: body, spacing: spacing, rightToLeft: near))
                 case let .object(o): blocks.append(LayoutBlock(kind: o.kind, page: p.index, rect: o.rect, lines: []))
                 }
             }
@@ -138,13 +144,13 @@ public final class LayoutAnalyzer {
             for (frame, rows) in p.others where !rows.isEmpty {
                 let s = Self.spacing(rows)
                 for part in LayoutRegions.parts(rows, objects: []) {
-                    if case let .text(r, l, e) = part { blocks += LayoutLines.paragraphs(r, page: p.index, left: l, right: e, spacing: s).map { Self.leave($0, frame) } }
+                    if case let .text(r, l, e) = part { blocks += LayoutLines.paragraphs(r, page: p.index, in: .init(left: l, right: e, reach: l...max(l, e), body: body, spacing: s, rightToLeft: near)).map { Self.leave($0, frame) } }
                     if case let .object(o) = part { blocks.append(Self.leave(LayoutBlock(kind: o.kind, page: p.index, rect: o.rect, lines: []), frame)) }
                 }
             }
             for l in p.slanted { blocks.append(LayoutBlock(kind: .paragraph(.left), page: p.index, rect: l.rect, lines: [l])) }
-            var all = p.rows.map { Self.leave(LayoutLines.line($0.words), p.frame) }
-            for (f, rows) in p.others { all += rows.map { Self.leave(LayoutLines.line($0.words), f) } }
+            var all = p.rows.map { Self.leave(LayoutLines.line($0.words, near: near), p.frame) }
+            for (f, rows) in p.others { all += rows.map { Self.leave(LayoutLines.line($0.words, near: near), f) } }
             all += p.slanted + p.furniture
             out.append(LayoutPageResult(index: p.index, width: p.frame.width, height: p.frame.height, blocks: blocks, furniture: p.furniture, hasText: !all.isEmpty, allLines: all))
         }
@@ -207,7 +213,8 @@ public final class LayoutAnalyzer {
         var sizes: [Double: Int] = [:]
         for p in pages { for r in p.rows { sizes[r.size.rounded(), default: 0] += r.words.reduce(0) { $0 + $1.text.count } } }
         let usual = sizes.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? 10
-        struct Spot { var page, row: Int; var top: Bool; var distance: Double; var key: String; var number: Int?; var alone: Bool }
+        /// `numbers` are left out of `key`, so lines that differ only in them share one. `aside` is set apart from the text.
+        struct Spot { var page, row: Int; var top: Bool; var distance: Double; var key: String; var numbers: [String]; var alone, aside: Bool }
         var spots: [Spot] = []
         for (n, p) in pages.enumerated() {
             let h = p.frame.frameHeight
@@ -220,34 +227,60 @@ public final class LayoutAnalyzer {
                     guard distance < 0.125 * h, row.size < 30 else { break }
                     if row.size > max(14, 1.6 * usual) { continue }
                     let text = LayoutLines.line(row.words).text.lowercased()
-                    var key = "", digits = false
-                    for c in text { if c.isNumber { if !digits { key += "#" }; digits = true } else { digits = false; if !c.isWhitespace { key.append(c) } } }
-                    var number: Int?
-                    if !key.contains(where: \.isLetter) || Self.pageWords.contains(key.filter(\.isLetter)) {
-                        number = Int(text.split { !$0.isNumber }.first.map(String.init) ?? "")
-                    } else if let roman = Self.roman(text) { key = "#"; number = roman }
+                    var key = "", numbers: [String] = [], inNumber = false
+                    for c in text {
+                        if let d = c.wholeNumberValue, d < 10 {
+                            if !inNumber { key += "#"; numbers.append("") }
+                            numbers[numbers.count - 1] += String(d); inNumber = true
+                        } else { inNumber = false; if !c.isWhitespace { key.append(c) } }
+                    }
+                    if let roman = Self.roman(text) { key = "#"; numbers = [String(roman)] }
                     let inner = order.dropFirst(k + 1).first.map { abs(rows[$0].baseline - row.baseline) > 1.5 * row.size } ?? true
-                    spots.append(Spot(page: n, row: r, top: top, distance: distance, key: key, number: number, alone: inner))
+                    spots.append(Spot(page: n, row: r, top: top, distance: distance, key: key, numbers: numbers, alone: inner, aside: !top || row.size < 0.95 * usual || LayoutTables.segments(row, gap: 0.62).count > 1))
                 }
             }
         }
         var remove: [Int: Set<Int>] = [:]
-        for group in Dictionary(grouping: spots, by: { "\($0.top)\($0.key)" }).values {
-            guard let key = group.first?.key, !key.isEmpty else { continue }
+        /// Lines at the same height that say the same belong together if they are on enough pages.
+        func take(_ group: [Spot], least: Int, alone few: Int = 3) {
+            guard !group.isEmpty else { return }
             let near = group.map(\.distance).sorted()[group.count / 2]
             let same = group.filter { abs($0.distance - near) < 10 }
-            if !key.contains(where: \.isLetter) || group.first?.number != nil {
-                // Page numbers go up with the pages.
-                let offsets = Dictionary(grouping: same.filter { $0.number != nil }) { $0.number! - pages[$0.page].index }
-                for (_, s) in offsets where Set(s.map(\.page)).count >= 2 { for x in s { remove[x.page, default: []].insert(x.row) } }
-                if key.contains("#") { continue }
-            }
             let count = Set(same.map(\.page)).count
-            if count >= max(2, Int((0.3 * Double(pages.count)).rounded(.up))) || (count >= 3 && same.allSatisfy(\.alone)) { for x in same { remove[x.page, default: []].insert(x.row) } }
+            if count >= least || (count >= few && same.allSatisfy(\.alone)) { for x in same { remove[x.page, default: []].insert(x.row) } }
         }
+        let many = max(2, Int((0.3 * Double(pages.count)).rounded(.up)))
+        for group in Dictionary(grouping: spots, by: { "\($0.top)\($0.key)" }).values {
+            guard let first = group.first, !first.key.isEmpty else { continue }
+            let letters = first.key.filter(\.isLetter)
+            // Word for word the same. A bare number that repeats is more likely a figure.
+            if !letters.isEmpty || first.numbers.isEmpty { for s in Dictionary(grouping: group, by: \.numbers).values { take(s, least: many) } }
+            // "Page 1 of 3" counts from the start again where several documents were put together.
+            if Self.pagePhrases.contains(letters), first.numbers.count == 2 { take(group, least: many) }
+            // One number that goes up with the pages, and nothing else that differs. Any other number that changes is content.
+            let bare = letters.isEmpty ? first.numbers.count == 1 || first.numbers.count == 2 && first.key.contains("#/#") : Self.pageWords.contains(letters)
+            if letters.isEmpty, !bare { continue }
+            for k in first.numbers.indices {
+                var steps: [String: [Spot]] = [:]
+                for s in group {
+                    guard let v = Int(s.numbers[k]) else { continue }
+                    var rest = s.numbers
+                    rest[k] = String(v - pages[s.page].index)
+                    steps[rest.joined(separator: " "), default: []].append(s)
+                }
+                for s in steps.values {
+                    if bare { take(s, least: 2); continue }
+                    // "Week 2" at the top of page 2, as large as the text, is a title and not a page number.
+                    guard s.allSatisfy(\.aside) else { continue }
+                    let counts = s.first.map { Int($0.numbers[k]) == pages[$0.page].index + 1 } ?? false
+                    take(s, least: counts ? many : max(4, many), alone: counts ? 3 : 4)
+                }
+            }
+        }
+        remove = Dictionary(uniqueKeysWithValues: remove.map { ($0.key, $0.value.subtracting(contentRows($0.key, among: $0.value))) })
         for (n, rows) in remove {
             // Never empty a page completely.
-            guard rows.count < pages[n].rows.count || pages.count > 2 else { continue }
+            guard !rows.isEmpty, rows.count < pages[n].rows.count || pages.count > 2 else { continue }
             let frame = pages[n].frame
             pages[n].furniture += rows.sorted().map { Self.leave(LayoutLines.line(pages[n].rows[$0].words), frame) }
             pages[n].rows = pages[n].rows.enumerated().filter { !rows.contains($0.offset) }.map(\.element)
@@ -261,7 +294,43 @@ public final class LayoutAnalyzer {
             pages[n].slanted.removeAll { marks[$0.text]?.count ?? 0 >= 2 }
         }
     }
-    private static let pageWords: Set<String> = ["page", "pageof", "of", "seite", "seitevon", "von", "páginade", "página", "pagina", "paginadi", "pagedf", "p", "pg", "стр", "страница", "сторінка", "صفحة"]
+    /// Rows among these that are content: the end of a paragraph that goes on right next to them, or part of a table, inside
+    /// its lines or in step with its columns. A heading that is repeated on every page looks like a page header, but without
+    /// it nobody knows what the columns are.
+    private func contentRows(_ n: Int, among rows: Set<Int>) -> Set<Int> {
+        let p = pages[n]
+        var out: Set<Int> = []
+        if p.rules.contains(where: { !$0.isHorizontal }) {
+            for t in LayoutTables.ruled(p.rows, rules: p.rules) {
+                let inside = p.rows.indices.filter { t.rect.contains(p.rows[$0].rect.midX, p.rows[$0].rect.midY) }
+                if !rows.isSuperset(of: inside) { out.formUnion(rows.intersection(inside)) }
+            }
+        }
+        func step(_ a: Int, _ b: Int) -> Double { p.rows.indices.contains(a) && p.rows.indices.contains(b) ? abs(p.rows[a].baseline - p.rows[b].baseline) : .infinity }
+        for r in rows {
+            let size = p.rows[r].size
+            for inward in [1, -1] {
+                var at = r, passed: Set<Int> = [r]
+                while passed.count <= 4 {
+                    let next = at + inward, gap = step(at, next)
+                    guard gap <= 3 * size else { break }
+                    // Two parts can line up by chance with what is below, so they have to be as close as rows are.
+                    let least = gap <= max(1.8 * size, 1.3 * min(step(next, next + inward), 2 * size)) ? 2 : 3
+                    if !rows.contains(next) {
+                        if gap <= 1.35 * size, abs(p.rows[next].size - size) < 0.05 * size { out.formUnion(passed) }
+                        // The line next to a heading may be the second line of a cell.
+                        for n in [next, next + inward] where p.rows.indices.contains(n) && LayoutTables.shareColumns(p.rows[r], p.rows[n], least: least) { out.formUnion(passed) }
+                        break
+                    }
+                    passed.insert(next); at = next
+                }
+            }
+        }
+        return out
+    }
+    /// Words around two numbers that count pages.
+    private static let pagePhrases: Set<String> = ["pageof", "page", "seitevon", "seite", "páginade", "página", "paginadi", "pagina", "pagesur", "stronaz", "страницаиз", "стриз", "עמודמתוך", "صفحةمن"]
+    private static let pageWords: Set<String> = ["page", "pageof", "of", "seite", "seitevon", "von", "páginade", "página", "pagina", "paginadi", "pagedf", "p", "pg", "стр", "страница", "сторінка", "صفحة", "עמוד", "עמודמתוך", "صفحةمن"]
     private static func roman(_ text: String) -> Int? {
         let t = text.trimmingCharacters(in: CharacterSet(charactersIn: " -–—.|"))
         guard !t.isEmpty, t.count <= 7, t.allSatisfy({ "ivxlc".contains($0) }) else { return nil }
@@ -360,7 +429,7 @@ public final class LayoutAnalyzer {
             var b = pages[s.page].blocks[s.block]
             b.lines[0] = LayoutLine(words: b.marker + b.lines[0].words, rightToLeft: b.lines[0].rightToLeft)
             b.marker = []
-            b.kind = .paragraph(.left)
+            b.kind = .paragraph(b.lines[0].rightToLeft ? .right : .left)
             pages[s.page].blocks[s.block] = b
         }
         func settle(_ run: [Spot]) {
@@ -413,14 +482,17 @@ public final class LayoutAnalyzer {
                 let before = pages[l.page].blocks[l.block]
                 switch (before.kind, block.kind) {
                 case (.paragraph, .paragraph), (.listItem, .paragraph):
-                    guard let a = before.lines.last, let c = block.lines.first, abs(a.size - c.size) < 0.6, a.rightToLeft == c.rightToLeft, block.lines[0].words.first?.angle == before.lines[0].words.first?.angle,
+                    guard !before.keepsLines, !block.keepsLines, let a = before.lines.last, let c = block.lines.first, abs(a.size - c.size) < 0.6, a.rightToLeft == c.rightToLeft, block.lines[0].words.first?.angle == before.lines[0].words.first?.angle,
                           let end = a.text.last, let start = c.text.first else { continue }
                     // Only text that moved to a new column or page can continue.
                     guard l.page != p || block.rect.y < before.rect.maxY - 2 else { continue }
                     let open = !".!?:。！？\"”»)".contains(end)
                     if open, start.isLowercase || (end == "-" && start.isLetter) || LayoutLines.isIdeographic(a.text) && LayoutLines.isIdeographic(c.text) && before.lines.count > 1 { pages[p].blocks[b].continues = true }
                 case let (.table(a), .table(c)):
-                    if l.page != p, a.columnCount == c.columnCount, zip(a.edges.dropLast(), c.edges.dropLast()).allSatisfy({ abs($0 - $1) < 6 }) { pages[p].blocks[b].continues = true }
+                    guard l.page != p, a.columnCount == c.columnCount else { continue }
+                    // Without lines the edges lie between the words of each page, so they move a little. The same heading tells as well.
+                    let repeats = a.rows.first.map { $0.map(\.text) } == c.rows.first.map { $0.map(\.text) }
+                    if zip(a.edges.dropLast(), c.edges.dropLast()).allSatisfy({ abs($0 - $1) < (repeats ? 40 : 6) }) { pages[p].blocks[b].continues = true }
                 default: break
                 }
             }

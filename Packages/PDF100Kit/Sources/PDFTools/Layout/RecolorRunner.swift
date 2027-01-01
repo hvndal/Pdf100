@@ -45,7 +45,7 @@ struct RecolorRunner: ToolRunner {
                 for (n, i) in todo.enumerated() {
                     try Task.checkCancellation()
                     try autoreleasepool {
-                        guard let page = view.page(at: i) else { throw ToolError.damaged }
+                        guard let page = view.pageIfAny(at: i) else { throw ToolError.damaged }
                         let isDark: Bool = if case .dark = recipe { true } else { false }
                         let made = try Self.picture(page, recipe, dpi: dpi, quality: ImageCodec.factor(quality), photos: isDark ? finder.boxes(onPage: i) : [], doc.geometry(ofPage: i))
                         PagePicture.install(made.jpeg, width: made.width, height: made.height, isGray: made.isGray, on: i, of: doc, stripper)

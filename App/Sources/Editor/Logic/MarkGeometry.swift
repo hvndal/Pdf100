@@ -12,6 +12,10 @@ enum MarkGeometry {
     /// The height of the flat box of a line. Not zero, so nothing takes it for an empty box.
     static let lineHeight = 0.01
 
+    /// How much larger than usual things are made on a page of this size. Paper up to A3 keeps real sizes. Photos turned into PDFs
+    /// and big plans can be thousands of points wide, and there a signature of the usual size would be a speck.
+    static func unit(_ page: CGSize) -> Double { let side = Double(min(page.width, page.height)); return side > 900 ? side / 612 : 1 }
+
     static func turn(_ p: PageMark.Point, around c: PageMark.Point, by degrees: Double) -> PageMark.Point {
         guard degrees != 0 else { return p }
         let a = degrees * .pi / 180, dx = p.x - c.x, dy = p.y - c.y
@@ -112,7 +116,7 @@ enum MarkGeometry {
                 PageMark.Stroke(points: s.points.map { PageMark.Point(r.x + ($0.x - m.rect.x) * fx, r.y + ($0.y - m.rect.y) * fy) }, width: s.width)
             })
         case let .text(t, size, bold, font):
-            n.kind = .text(t, size: min(400, max(4, size * fy)), bold: bold, font: font)
+            n.kind = .text(t, size: min(4000, max(4, size * fy)), bold: bold, font: font)
         default: break
         }
         return n
@@ -145,11 +149,12 @@ enum MarkGeometry {
         let dy = b.maxY < iy ? iy - b.maxY : b.y > h - iy ? h - iy - b.y : 0
         return dx == 0 && dy == 0 ? m : moved(m, dx, dy)
     }
-    /// The same mark on another page. On a page of another size it keeps its relative place, and shrinks if it has to.
+    /// The same mark on another page. On a page of another size it keeps its relative place. It shrinks if it has to,
+    /// and when it was made larger for a huge page.
     static func copy(_ m: PageMark, to page: Int, from: CGSize, size: CGSize) -> PageMark {
         var n = m
         if from != size, from.width > 0, from.height > 0, size.width > 0, size.height > 0 {
-            let b = m.rect, f = min(1, Double(size.width) / max(1, b.width), Double(size.height) / max(1, b.height))
+            let b = m.rect, f = min(1, unit(size) / unit(from), Double(size.width) / max(1, b.width), Double(size.height) / max(1, b.height))
             if f < 1 { n = scaled(m, by: f) }
             let c = n.rect.center
             n = moved(n, c.x / Double(from.width) * Double(size.width) - c.x, c.y / Double(from.height) * Double(size.height) - c.y)

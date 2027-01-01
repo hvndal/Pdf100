@@ -151,7 +151,7 @@ struct MailPage {
     }
     /// Plain text with its quotes set off and its addresses as links.
     static func html(_ text: String, isFlowed: Bool, joinsWords: Bool = false) -> String {
-        var out = "<div class=\"mail-t\">", level = 0, open = "", isOpen = false
+        var out = "<div class=\"mail-t\"\(HTML.direction(text))>", level = 0, open = "", isOpen = false
         func write(_ s: String) { out += linked(s) + "\n" }
         for l in text.split(separator: "\n", omittingEmptySubsequences: false) {
             var rest = l, depth = 0
@@ -256,7 +256,7 @@ struct MailPage {
         let look = """
         body{font:10.5pt/1.45 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#1b1a1c}
         .mail-h{border-bottom:1px solid #999;padding:0 0 8pt;margin:0 0 12pt;line-height:1.4}.mail-h div{margin:0 0 2pt}
-        .mail-t{white-space:pre-wrap;overflow-wrap:anywhere}.mail-t blockquote{margin:0;padding-left:8pt;border-left:2pt solid #b9c3d6;color:#4b5a78}
+        .mail-t,.mail-t blockquote{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}.mail-t blockquote{margin:0;padding-inline-start:8pt;border-inline-start:2pt solid #b9c3d6;color:#4b5a78}
         img{height:auto;max-height:92vh;object-fit:contain}
 
         """

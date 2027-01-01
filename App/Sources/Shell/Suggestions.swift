@@ -50,10 +50,12 @@ enum Suggestions {
 
     static func pick(for files: [FileTraits], limit: Int = limit) -> [Suggestion] {
         var seen: Set<ToolID> = []
-        let all = files.count == 1 ? one(files[0]) : several(files)
-        let usable = all.filter { s in
-            guard let tool = Catalog.tool(s.tool), seen.insert(s.tool).inserted else { return false }
-            return s.preparation != .none || tool.accepts(files.compactMap(\.kind), count: files.count)
+        let n = files.count, all = n == 1 ? one(files[0]) : several(files)
+        let able = Set(Tool.taking(files.compactMap(\.kind), count: n).map(\.id))
+        let usable = all.compactMap { s -> Suggestion? in
+            guard let tool = Catalog.tool(s.tool), seen.insert(s.tool).inserted, s.preparation != .none || able.contains(s.tool) else { return nil }
+            guard n > tool.input.max else { return s }
+            return Suggestion(tool: s.tool, title: s.title, reason: "Takes the first \(tool.input.max) of your \(n) files", preparation: s.preparation)
         }
         return Array(usable.prefix(limit))
     }
@@ -110,10 +112,10 @@ enum Suggestions {
                     Suggestion(tool: "ocr-text", title: "Copy the text", reason: "Reads the words in each picture")]
         }
         if kinds.contains(.pdf), kinds.isSubset(of: Set(FileKind.images + [.pdf])) {
-            guard n <= (Catalog.tool("merge")?.input.max ?? 0), !files.contains(where: \.isLocked) else { return [] }
+            guard !files.contains(where: \.isLocked) else { return [] }
             return [Suggestion(tool: "merge", title: "Merge into one PDF", reason: "The pictures become pages too", preparation: .imagesToPDF)]
         }
-        return Catalog.all.filter { $0.accepts(Array(kinds), count: n) }.map { Suggestion(tool: $0.id, title: $0.name, reason: $0.summary) }
+        return Tool.taking(Array(kinds), count: n).map { Suggestion(tool: $0.id, title: $0.name, reason: $0.summary) }
     }
 
     private static func pdfs(_ files: [FileTraits]) -> [Suggestion] {
@@ -142,5 +144,12 @@ extension Tool {
     /// True if this tool can open these files as they are.
     func accepts(_ kinds: [FileKind], count: Int) -> Bool {
         count >= max(1, input.min) && count <= input.max && !kinds.isEmpty && kinds.allSatisfy(input.kinds.contains)
+    }
+    /// The tools for some files. If there are too many files for any tool, the ones that take most of them, because a tool leaves out the rest and says so.
+    static func taking(_ kinds: [FileKind], count: Int) -> [Tool] {
+        let able = Catalog.all.filter { $0.accepts(kinds, count: count) }
+        let most = Catalog.all.filter { $0.accepts(kinds, count: $0.input.max) }.map(\.input.max).max() ?? 0
+        guard able.isEmpty, most > 1, count > most else { return able }
+        return Catalog.all.filter { $0.input.max == most && $0.accepts(kinds, count: most) }
     }
 }

@@ -33,12 +33,7 @@ final class Redactor {
             removed += work.removedText
         } else {
             // The words are still needed, to find other places that repeat them.
-            var hits: [String] = []
-            for line in content.lines() where line.glyphs.contains(where: { PageRedactor.isHit(content.glyphs[$0], areas) }) {
-                let letters = line.glyphs.filter { PageRedactor.isHit(content.glyphs[$0], areas) }.compactMap { content.glyphs[$0].text }
-                hits.append(letters.joined())
-            }
-            removed += hits
+            removed += PageRedactor.text(of: content, in: areas)
             try turnIntoPicture(index)
         }
         let (c, words) = DocumentRedaction.annotations(document, page: index, boxes: areas)

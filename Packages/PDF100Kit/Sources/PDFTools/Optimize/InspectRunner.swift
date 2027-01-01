@@ -28,10 +28,10 @@ struct InspectRunner: ToolRunner {
         let portfolio = job.options.bool("portfolio"), was = document.root["/Collection"] != nil
         var options = QPDFWriteOptions()
         if portfolio {
-            if items.isEmpty { throw ToolError("Add a file first", "A portfolio needs at least one file inside.") }
+            if items.isEmpty { throw ToolError("Add a file first", "There are no files inside to show yet.") }
             if !was { document.root["/Collection"] = try document.parse("<< /Type /Collection /View /D /Schema << /FileName << /Type /CollectionField /Subtype /F /N (Name) /O 0 >> /Size << /Type /CollectionField /Subtype /Size /N (Size) /O 1 >> >> /Sort << /S /FileName /A true >> >>") }
             options.minimumVersion = "1.7"
-            notes.append("Adobe apps show a portfolio as a list of files. Others show the pages and keep the files inside.")
+            notes.append("Adobe apps show the files inside first. Others show the pages and keep the files inside.")
         } else if was { document.root["/Collection"] = nil }
         try document.check()
         let url = job.output(file.name, "pdf")
@@ -39,8 +39,8 @@ struct InspectRunner: ToolRunner {
         var parts: [String] = []
         if !add.isEmpty { parts.append("Added \(add.count) \(add.count == 1 ? "file" : "files").") }
         if !dropped.isEmpty { parts.append("Removed \(dropped.count) \(dropped.count == 1 ? "file" : "files").") }
-        if portfolio, !was { parts.append("It's now a portfolio.") }
-        if !portfolio, was { parts.append("It's no longer a portfolio.") }
+        if portfolio, !was { parts.append("It now shows the files inside first.") }
+        if !portfolio, was { parts.append("It now opens with its pages again.") }
         let rows = items.map { ReportRow($0.name, Bytes.text($0.size)) }
         return ToolResult(files: [url], message: parts.isEmpty ? "Nothing changed." : parts.joined(separator: " "), notes: notes, report: rows.isEmpty ? [] : [ReportSection("Attached files", rows)])
     }

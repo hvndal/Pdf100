@@ -96,5 +96,7 @@ struct SteadyHand {
     }
     /// After a picture taken by hand, so Auto doesn't take the same page again.
     mutating func took(_ quad: ScanQuad?) { taken = quad; anchor = nil; goneSince = nil }
+    /// Something covers the camera. Holding still starts over afterwards, but the page that was just taken stays known.
+    mutating func rest() { anchor = nil; goneSince = nil }
     mutating func forget() { taken = nil; anchor = nil; goneSince = nil }
 }

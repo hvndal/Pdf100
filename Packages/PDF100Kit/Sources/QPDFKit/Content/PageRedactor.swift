@@ -149,6 +149,11 @@ public final class PageRedactor {
         return true
     }
 
+    /// The words in the boxes, for pages that can't be edited and turn into a picture.
+    public static func text(of content: PageContent, in boxes: [ContentRect]) -> [String] {
+        pieces(content, Set(content.glyphs.indices.filter { isHit(content.glyphs[$0], boxes) }))
+    }
+
     /// The removed letters as readable pieces.
     static func pieces(_ content: PageContent, _ hits: Set<Int>) -> [String] {
         var out: [String] = []

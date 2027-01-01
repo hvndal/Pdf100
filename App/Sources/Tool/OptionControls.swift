@@ -130,7 +130,7 @@ struct Segments: View {
                 .frame(maxWidth: .infinity, minHeight: 38)
                 .background {
                     if on {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.card).shadow(color: .black.opacity(0.1), radius: 3, y: 1)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.raised).shadow(color: .black.opacity(0.1), radius: 3, y: 1)
                             .matchedGeometryEffect(id: "chosen", in: space)
                     }
                 }.contentShape(.rect)
@@ -191,7 +191,7 @@ struct NumberStepper: View {
                     .multilineTextAlignment(.center).focused($typing).monospacedDigit().font(.rowTitle).foregroundStyle(Theme.ink)
                     .frame(minWidth: 34, maxWidth: 74).fixedSize(horizontal: true, vertical: false).frame(minHeight: 44)
                     .accessibilityLabel(title).accessibilityIdentifier("number.\(title)")
-                if !unit.isEmpty { Text(NumberText.text(value) == "1" ? singular : unit).font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(1) }
+                if !unit.isEmpty { Text(NumberText.text(value) == "1" ? singular : unit).font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(1).fixedSize() }
             }
             button("plus", "More", by: 1, enabled: value < range.upperBound)
         }
@@ -277,15 +277,19 @@ struct PagesField: View {
             TextField("All pages", text: $text).keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .focused($typing).submitLabel(.done).accessibilityLabel(title).accessibilityIdentifier("pages")
                 .modifier(FieldBox(isActive: typing, isProblem: isProblem))
-            HStack(spacing: 8) {
-                FieldNote(text: note, isProblem: isProblem)
-                ForEach(quick, id: \.0) { name, value in
-                    Button { text = value; Haptics.tick() } label: {
-                        Text(name).font(.small.weight(.semibold)).foregroundStyle(text == value ? Theme.crimson : Theme.ink).padding(.horizontal, 12).frame(minHeight: 32)
-                            .background(text == value ? Theme.tint : Theme.soft, in: .capsule).frame(minHeight: 44).contentShape(.rect)
-                    }.buttonStyle(PressStyle()).accessibilityAddTraits(text == value ? .isSelected : [])
-                }
+            // Side by side if they fit, otherwise the note gets its own line.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { FieldNote(text: note, isProblem: isProblem); chips }
+                VStack(alignment: .leading, spacing: 2) { FieldNote(text: note, isProblem: isProblem); HStack(spacing: 8) { chips } }.frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
+    }
+    private var chips: some View {
+        ForEach(quick, id: \.0) { name, value in
+            Button { text = value; Haptics.tick() } label: {
+                Text(name).font(.small.weight(.semibold)).lineLimit(1).fixedSize().foregroundStyle(text == value ? Theme.crimson : Theme.ink).padding(.horizontal, 12).frame(minHeight: 32)
+                    .background(text == value ? Theme.tint : Theme.soft, in: .capsule).frame(minHeight: 44).contentShape(.rect)
+            }.buttonStyle(PressStyle()).accessibilityAddTraits(text == value ? .isSelected : [])
         }
     }
 }

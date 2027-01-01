@@ -35,6 +35,8 @@ struct ExportPage {
     var pictures: [ExportPicture]
     /// Parts of the page best kept as a picture: drawings, and pictures cut into strips.
     var regions: [LayoutImage]
+    /// Drawings made of shapes, and how many of them are not among `regions`.
+    var drawings = 0, missingDrawings = 0
     var glyphs = 0
     /// Letters the file gives no meaning for.
     var unknown = 0
@@ -90,11 +92,14 @@ final class ExportReader {
         var page: ExportPage
         var glyphs: [LayoutGlyph] = []
         var rules: [LayoutRule] = []
-        /// Boxes of painted shapes, and whether they have curves or slanted lines.
-        var shapes: [(rect: LayoutRect, drawn: Bool)] = []
+        var shapes: [Shape] = []
         var fonts: [ObjectIdentifier: Int] = [:]
         var steps = 0
     }
+    /// The box of a painted shape. `drawn` has curves or slanted lines, `filled` is a plain box.
+    private struct Shape { var rect: LayoutRect; var drawn, filled: Bool }
+    /// A cluster of shapes. `sure` is one that looks like a drawing even with text inside.
+    private struct Drawing { var rect: LayoutRect; var sure: Bool }
     private struct Marked { var hidden: Bool; var artifact: Bool; var actual: String?; var firstGlyph: Int }
 
     func read(_ index: Int) throws -> ExportPage {
@@ -160,7 +165,7 @@ final class ExportReader {
             guard let b = box, !isHidden(), lines.count < 20_000 else { return }
             let seen = b.grown(0.5).intersection(s.clip.grown(0.5))
             guard let seen else { return }
-            if !(fill && !stroke && s.fill == "#FFFFFF") { work.shapes.append((seen, drawn)) }
+            if !(fill && !stroke && s.fill == "#FFFFFF") { work.shapes.append(Shape(rect: seen, drawn: drawn, filled: fill && !drawn)) }
             if stroke {
                 for l in lines {
                     let flat = abs(l.1 - l.3) <= 0.6 && abs(l.0 - l.2) > 2, tall = abs(l.0 - l.2) <= 0.6 && abs(l.1 - l.3) > 2
@@ -317,8 +322,11 @@ final class ExportReader {
             case "EMC":
                 if let m = marks.popLast(), let text = m.actual, m.firstGlyph < work.glyphs.count {
                     // The file says what these letters read as, for example around a hyphen or a drawn ligature.
-                    work.glyphs[m.firstGlyph].text = Self.clean(text)
-                    for k in (m.firstGlyph + 1)..<max(m.firstGlyph + 1, work.glyphs.count) { work.glyphs[k].text = "" }
+                    let part = m.firstGlyph..<work.glyphs.count
+                    // Accents can be drawn first, above or below the line. The text goes to the first glyph on the line the widest one stands on.
+                    let line = part.max { work.glyphs[$0].advance < work.glyphs[$1].advance }.map { work.glyphs[$0].y } ?? 0
+                    let carrier = part.first { abs(work.glyphs[$0].y - line) < 0.5 } ?? m.firstGlyph
+                    for k in part { work.glyphs[k].text = k == carrier ? Self.clean(text) : "" }
                 }
             // Pictures and forms
             case "Do":
@@ -469,7 +477,7 @@ final class ExportReader {
     }
 
     /// Decides which parts of the page to keep as pictures of the page instead of single images.
-    private func settle(_ page: inout ExportPage, shapes: [(rect: LayoutRect, drawn: Bool)]) {
+    private func settle(_ page: inout ExportPage, shapes: [Shape]) {
         let width = page.layout.width, height = page.layout.height
         var images = page.layout.images
         // Pictures that were saved in strips or tiles.
@@ -496,19 +504,23 @@ final class ExportReader {
         for i in images.indices where !gone.contains(i) && images[i].id.hasPrefix("part") { regions.append(LayoutImage(id: "", rect: images[i].rect)); gone.insert(i) }
         images = images.enumerated().filter { !gone.contains($0.offset) }.map(\.element)
 
-        if options.figures {
-            for r in drawings(shapes, width: width, height: height) {
-                let box = LayoutRect(x: r.x, y: height - r.maxY, width: r.width, height: r.height)
-                let inside = page.layout.glyphs.filter { box.contains($0.x + $0.advance / 2, $0.y - $0.ascent / 2) }.count
-                // A frame around running text is not a drawing.
-                guard inside < 500, Double(inside) < 0.4 * Double(max(page.layout.glyphs.count, 1)) || page.layout.glyphs.count < 60 else { continue }
-                var rect = box
-                for n in regions.indices.reversed() where regions[n].rect.intersection(rect) != nil { rect = rect.union(regions[n].rect); regions.remove(at: n) }
-                images.removeAll { rect.contains($0.rect.midX, $0.rect.midY) }
-                regions.append(LayoutImage(id: "", rect: rect))
-                page.layout.glyphs.removeAll { rect.contains($0.x + $0.advance / 2, $0.y - $0.ascent / 2) }
-                page.layout.rules.removeAll { rect.contains(($0.x0 + $0.x1) / 2, ($0.y0 + $0.y1) / 2) }
-            }
+        /// How many letters stand on a part of the page.
+        func letters(_ box: LayoutRect) -> Int { page.layout.glyphs.reduce(0) { $0 + (box.contains($1.x + $1.advance / 2, $1.y - $1.ascent / 2) ? 1 : 0) } }
+        func turned(_ r: LayoutRect) -> LayoutRect { LayoutRect(x: r.x, y: height - r.maxY, width: r.width, height: r.height) }
+        for d in drawings(shapes, width: width, height: height, isFree: { letters(turned($0)) < 20 }) {
+            let box = turned(d.rect), inside = letters(box)
+            // A frame around running text is not a drawing.
+            guard inside < 500, Double(inside) < 0.4 * Double(max(page.layout.glyphs.count, 1)) || page.layout.glyphs.count < 60 else { continue }
+            // A few shapes around some words are the background of these words.
+            guard d.sure || inside < 20 else { continue }
+            page.drawings += 1
+            guard options.figures else { page.missingDrawings += 1; continue }
+            var rect = box
+            for n in regions.indices.reversed() where regions[n].rect.intersection(rect) != nil { rect = rect.union(regions[n].rect); regions.remove(at: n) }
+            images.removeAll { rect.contains($0.rect.midX, $0.rect.midY) }
+            regions.append(LayoutImage(id: "", rect: rect))
+            page.layout.glyphs.removeAll { rect.contains($0.x + $0.advance / 2, $0.y - $0.ascent / 2) }
+            page.layout.rules.removeAll { rect.contains(($0.x0 + $0.x1) / 2, ($0.y0 + $0.y1) / 2) }
         }
         regions.sort { ($0.rect.y, $0.rect.x) < ($1.rect.y, $1.rect.x) }
         for n in regions.indices { regions[n].id = "region\(page.layout.index + 1)-\(n + 1)" }
@@ -517,8 +529,9 @@ final class ExportReader {
     }
 
     /// Finds clusters of shapes that form a drawing or chart. Works on a grid, so maps with many thousand lines stay fast.
-    private func drawings(_ shapes: [(rect: LayoutRect, drawn: Bool)], width: Double, height: Double) -> [LayoutRect] {
-        guard shapes.filter(\.drawn).count >= 6 else { return [] }
+    private func drawings(_ shapes: [Shape], width: Double, height: Double, isFree: (LayoutRect) -> Bool) -> [Drawing] {
+        let bars = Self.bars(shapes)
+        guard !bars.isEmpty || shapes.filter(\.drawn).count >= 2 else { return [] }
         let step = 5.0, across = max(1, Int(width / step) + 1), down = max(1, Int(height / step) + 1)
         guard across * down < 4_000_000 else { return [] }
         var cells = [Int32](repeating: -1, count: across * down) // -1 empty, -2 inked, otherwise the cluster
@@ -549,9 +562,48 @@ final class ExportReader {
             boxes[c] = boxes[c]?.union(s.rect) ?? s.rect
             if s.drawn { drawn[c] += 1 }
         }
-        return zip(boxes, drawn).compactMap { b, d in
-            guard let b, d >= 6, b.width >= 40, b.height >= 40, b.area < 0.9 * width * height else { return nil }
-            return b.grown(2).intersection(LayoutRect(x: 0, y: 0, width: width, height: height))
+        let page = LayoutRect(x: 0, y: 0, width: width, height: height)
+        var out: [Drawing] = [], few: [(rect: LayoutRect, count: Int)] = []
+        for (b, d) in zip(boxes, drawn) {
+            guard let b, d > 0, b.area < 0.9 * page.area else { continue }
+            if d >= 6, b.width >= 40, b.height >= 40 { if let r = b.grown(2).intersection(page) { out.append(Drawing(rect: r, sure: true)) } }
+            // A few large shapes can be an illustration, such as hills and a sun, or a row of colors.
+            else if min(b.width, b.height) >= 20, isFree(b) { few.append((b, d)) }
         }
+        var n = 0
+        // Hundreds of separate shapes are a pattern, not an illustration.
+        while n < few.count, few.count <= 200 {
+            if let m = few.indices.first(where: { $0 > n && few[$0].rect.grown(8).intersection(few[n].rect.grown(8)) != nil && isFree(few[$0].rect.union(few[n].rect)) }) {
+                few[n] = (few[n].rect.union(few[m].rect), few[n].count + few[m].count)
+                few.remove(at: m)
+                n = 0
+            } else { n += 1 }
+        }
+        for f in few where f.count >= 2 && f.rect.width >= 80 && f.rect.height >= 60 && f.rect.area < 0.9 * page.area { if let r = f.rect.grown(2).intersection(page) { out.append(Drawing(rect: r, sure: false)) } }
+        for list in bars {
+            // With the axis and grid lines they touch.
+            var all = list[0]
+            for r in list {
+                let (xs, ys) = span(r)
+                all = all.union(r)
+                if r.area < 0.85 * page.area, let b = boxes[Int(cells[ys.lowerBound * across + xs.lowerBound])], b.area < 0.5 * page.area { all = all.union(b) }
+            }
+            guard all.width >= 40, all.height >= 40, all.area < 0.9 * page.area, !out.contains(where: { $0.rect.intersection(all) != nil }), let rect = all.grown(2).intersection(page) else { continue }
+            out.append(Drawing(rect: rect, sure: false))
+        }
+        return out
+    }
+
+    /// Plain boxes that stand on one line, are equally wide and differ in height, upright or lying: the bars of a chart.
+    /// The cells of a table are never like that.
+    private static func bars(_ shapes: [Shape]) -> [[LayoutRect]] {
+        struct Foot: Hashable { var upright: Bool; var line, width: Int }
+        var groups: [Foot: [LayoutRect]] = [:]
+        for s in shapes where s.filled && min(s.rect.width, s.rect.height) > 4 {
+            let r = s.rect
+            groups[Foot(upright: true, line: Int(r.y.rounded()), width: Int(r.width.rounded())), default: []].append(r)
+            groups[Foot(upright: false, line: Int(r.x.rounded()), width: Int(r.height.rounded())), default: []].append(r)
+        }
+        return groups.filter { foot, list in list.count >= 3 && Set(list.map { Int((foot.upright ? $0.height : $0.width).rounded()) }).count >= 3 }.map(\.value).sorted { ($0[0].y, $0[0].x) < ($1[0].y, $1[0].x) }
     }
 }

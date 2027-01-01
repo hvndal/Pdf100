@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Walks through every shell screen and keeps a picture of each.
@@ -6,12 +7,40 @@ final class ShellUITests: XCTestCase {
     /// Dark mode belongs to the phone, not the app, so it would stay on for every later test.
     override func tearDown() async throws { await MainActor.run { XCUIDevice.shared.appearance = .light } }
 
-    @MainActor private func launch(_ arguments: [String] = ["-uitest"], dark: Bool = false) -> XCUIApplication {
+    @MainActor private func launch(_ arguments: [String] = ["-uitest"], dark: Bool = false, shares: [String] = [], file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         app.launchArguments = arguments
+        app.launchEnvironment["SHARES"] = shares.joined(separator: "|")
         app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), file: file, line: line)
+        // The opening animation has a color of its own, so that gets a few seconds first. After that, the phone may have missed
+        // the change while the app was starting, so ask again.
+        for n in 0..<12 {
+            if isDark() == dark { break }
+            if n > 3 { XCUIDevice.shared.appearance = dark ? .light : .dark; XCUIDevice.shared.appearance = dark ? .dark : .light }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertEqual(isDark(), dark, "The screen should be \(dark ? "dark" : "light")", file: file, line: line)
         return app
+    }
+    /// True if most of the screen is dark.
+    @MainActor private func isDark() -> Bool {
+        let side = 16
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage,
+              let small = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        small.draw(screen, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let bytes = small.data?.assumingMemoryBound(to: UInt8.self) else { return false }
+        let dark = (0..<side * side).filter { Int(bytes[$0 * 4]) + Int(bytes[$0 * 4 + 1]) + Int(bytes[$0 * 4 + 2]) < 3 * 110 }
+        return dark.count > side * side / 2
+    }
+    /// Goes to the Home Screen and comes back. A file named in SHARES arrives in between, as if it was shared from another app.
+    @MainActor private func leaveAndReturn(_ app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        // Gives the app time to notice. It may or may not be suspended by then.
+        _ = app.wait(for: .runningBackgroundSuspended, timeout: 3)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
     }
     @MainActor private func keep(_ name: String, settle: TimeInterval = 0.8) {
         // Lets the last animation finish, so the picture shows the screen at rest.
@@ -43,7 +72,9 @@ final class ShellUITests: XCTestCase {
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Choose a file"].waitForExistence(timeout: 5)); keep("03 First file")
         app.buttons["I'll do this later"].tap()
-        expect("What do you need to do?", in: app); keep("04 Home, first time")
+        expect("What do you need to do?", in: app)
+        XCTAssertTrue(find("add-file", in: app).waitForExistence(timeout: 10), "The first time there are no files, so Home asks for one")
+        keep("04 Home, first time")
     }
     @MainActor func testSkipOnboarding() {
         let app = launch(["-onboarding"])
@@ -103,7 +134,8 @@ final class ShellUITests: XCTestCase {
     @MainActor func testEmpty() {
         let app = launch(["-uitest", "-empty"])
         XCTAssertTrue(find("tab-files", in: app).waitForExistence(timeout: 10))
-        tap("tab-files", in: app); keep("17 Files, empty")
+        tap("tab-files", in: app)
+        expect("Nothing here yet", in: app); keep("17 Files, empty")
     }
     @MainActor func testLockedFile() {
         let app = launch(["-uitest", "-locked"])
@@ -137,6 +169,57 @@ final class ShellUITests: XCTestCase {
         expect("Lease agreement.pdf", in: app); keep("25 Home, dark")
         tap("tab-tools", in: app)
         XCTAssertTrue(find("group-organize", in: app).waitForExistence(timeout: 5)); keep("26 Tools, dark")
+        tap("search", in: app)
+        let field = app.textFields["search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap(); field.typeText("sign")
+        XCTAssertTrue(find("tool-sign", in: app).waitForExistence(timeout: 5)); keep("27 Search, dark")
+        tap("cancel-search", in: app)
+        tap("tab-files", in: app)
+        expect("Invoice 0423.pdf", in: app); keep("28 Files, dark")
+        tap("tab-home", in: app)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Lease agreement.pdf'")).firstMatch.tap()
+        XCTAssertTrue(find("suggestion-sign", in: app).waitForExistence(timeout: 10)); keep("29 File screen, dark")
+        tap("open-file", in: app)
+        XCTAssertTrue(find("tools-for-file", in: app).waitForExistence(timeout: 10)); keep("30 Viewer, dark")
+        goBack(app); goBack(app)
+        tap("settings", in: app)
+        XCTAssertTrue(find("paper", in: app).waitForExistence(timeout: 5)); keep("31 Settings, dark")
+        tap("remove-ads", in: app)
+        expect("One payment. Yours for good.", in: app); keep("32 Remove ads, dark")
+    }
+    @MainActor func testDarkFirstTime() {
+        let app = launch(["-onboarding"], dark: true)
+        expect("All your PDF tools in one place", in: app); keep("33 Welcome, dark")
+        tap("skip", in: app)
+        XCTAssertTrue(find("add-file", in: app).waitForExistence(timeout: 10)); keep("34 Home, first time, dark")
+        tap("tab-files", in: app)
+        expect("Nothing here yet", in: app); keep("35 Files, empty, dark")
+    }
+    /// A file that arrives while another one is open takes its place on the screen.
+    @MainActor func testSecondSharedFileReplacesTheFirst() {
+        let app = launch(shares: ["Lease agreement.pdf", "Invoice 0423.pdf"])
+        expect("Lease agreement.pdf", in: app)
+        leaveAndReturn(app)
+        let file = find("open-file", in: app)
+        XCTAssertTrue(file.waitForExistence(timeout: 15))
+        XCTAssertTrue(file.label.contains("Lease agreement 2.pdf"), file.label)
+        leaveAndReturn(app)
+        let now = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Invoice 0423 2.pdf'"), object: file)
+        XCTAssertEqual(XCTWaiter.wait(for: [now], timeout: 15), .completed, file.label); keep("36 Second shared file")
+    }
+    /// A file that arrives during a search opens on Home, and the tab bar is there again after going back.
+    @MainActor func testTabBarIsBackAfterAFileArrivedDuringASearch() {
+        let app = launch(shares: ["Invoice 0423.pdf"])
+        tap("tab-tools", in: app)
+        tap("search", in: app)
+        XCTAssertTrue(app.textFields["search-field"].waitForExistence(timeout: 5))
+        leaveAndReturn(app)
+        XCTAssertTrue(find("open-file", in: app).waitForExistence(timeout: 15))
+        goBack(app)
+        XCTAssertTrue(find("tab-tools", in: app).waitForExistence(timeout: 10), "The tab bar is missing")
+        tap("tab-files", in: app)
+        expect("Invoice 0423 2.pdf", in: app)
     }
     @MainActor func testDeepLink() throws {
         let app = launch()

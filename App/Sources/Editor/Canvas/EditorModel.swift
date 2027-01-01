@@ -38,6 +38,7 @@ enum Placeable: Equatable {
 
 /// Everything the page editor knows. The canvas draws it, the panels change it, and every change can be undone.
 @MainActor @Observable final class EditorModel {
+    /// Sizes are as on a page of normal size. On a huge page they are multiplied by its `unit`.
     struct TextStyle: Equatable { var size = 14.0; var isBold = false; var font = "sans"; var color = "#1B1A1C" }
 
     let tool: Tool
@@ -52,8 +53,6 @@ enum Placeable: Equatable {
     private(set) var problem: ToolError?
     /// Goes up with every visible change, so the canvas knows when to draw.
     private(set) var revision = 0
-    /// What was handed over to be saved last. Leaving after that loses nothing.
-    private(set) var sent = EditorState()
 
     /// Hands over what is being typed on the page. Set by the canvas.
     @ObservationIgnored var commitTyping: () -> Void = {}
@@ -118,12 +117,15 @@ enum Placeable: Equatable {
     var marks: [PageMark] { state.on(page) }
     var selection: PageMark? { state[selected] }
     var hasMarks: Bool { !state.marks.isEmpty }
-    var hasUnsaved: Bool { hasMarks && state != sent }
+    /// The same work can be saved again, and a job can be stopped or fail, so it counts as unsaved until the person leaves.
+    var hasUnsaved: Bool { hasMarks }
     var canUndo: Bool { history.canUndo }
     var canRedo: Bool { history.canRedo }
     func pdfPage(_ n: Int) -> PDFPage? { document?.page(at: n) }
     func frame(_ n: Int) -> PageFrame { pdfPage(n)?.editorFrame ?? PageFrame(box: CGRect(x: 0, y: 0, width: 595, height: 842), rotation: 0) }
     func size(_ n: Int) -> CGSize { frame(n).size }
+    /// How much larger things are made on the page that is shown.
+    var unit: Double { MarkGeometry.unit(size(page)) }
     /// Whether this page has text that can be selected. Scans don't, so there the highlighter draws boxes.
     func hasText(_ n: Int) -> Bool { (pdfPage(n)?.numberOfCharacters ?? 0) > 0 }
 
@@ -201,27 +203,29 @@ enum Placeable: Equatable {
 
     /// Puts something on the page. `center` is where the finger was.
     func place(_ what: Placeable, at center: PageMark.Point) {
-        let page = self.page, size = self.size(page), w = Double(size.width)
+        let page = self.page, size = self.size(page), w = Double(size.width), unit = self.unit
         var mark: PageMark, design: StampDesign?
         switch what {
         case let .picture(data, picture, isSignature):
             let ratio = picture.height > 0 ? Double(picture.width / picture.height) : 2
-            var width = min(w * 0.6, isSignature ? min(170, w * 0.3) : 220)
+            var width = min(w * 0.6, isSignature ? min(170 * unit, w * 0.3) : 220 * unit)
             // A tall picture shouldn't cover the page.
             if width / ratio > Double(size.height) * 0.35 { width = Double(size.height) * 0.35 * ratio }
             mark = PageMark(page: page, rect: PageMark.Rect(center: center, width: width, height: width / ratio), kind: .image(data))
         case let .stamp(d):
             design = d
-            let height = 34.0, ratio = StampArt.aspect(d), width = min(w * 0.8, height * ratio)
+            let height = 34 * unit, ratio = StampArt.aspect(d), width = min(w * 0.8, height * ratio)
             // The picture is drawn when the file is saved. Until then the mark carries none.
             mark = PageMark(page: page, rect: PageMark.Rect(center: center, width: width, height: width / ratio), kind: .image(Data()))
         case let .text(t):
-            mark = text(t, at: center, page: page)
+            mark = text(t, at: center, page: page, room: w - 16)
             mark = MarkGeometry.moved(mark, -mark.rect.width / 2, -mark.rect.height / 2)
+            // Tapped near the edge, a date moves in and stays on one line.
+            mark.rect.x = min(max(8, mark.rect.x), w - 8 - mark.rect.width)
         case .typing:
-            mark = text("", at: PageMark.Point(center.x, center.y - style.size * TextBox.lineHeight / 2), page: page)
+            mark = text("", at: PageMark.Point(center.x, center.y - style.size * unit * TextBox.lineHeight / 2), page: page, room: w - center.x - 8)
         case .check, .cross:
-            mark = PageMark(page: page, rect: PageMark.Rect(center: center, width: 14, height: 14), kind: what == .check ? .check : .cross, color: style.color)
+            mark = PageMark(page: page, rect: PageMark.Rect(center: center, width: 14 * unit, height: 14 * unit), kind: what == .check ? .check : .cross, color: style.color)
         }
         mark = MarkGeometry.kept(mark, on: size)
         add(mark, stamp: design)
@@ -233,10 +237,10 @@ enum Placeable: Equatable {
         }
         Haptics.tap()
     }
-    private func text(_ t: String, at p: PageMark.Point, page: Int) -> PageMark {
-        let s = style
-        let rect = TextBox.rect(t, size: s.size, bold: s.isBold, name: s.font, at: p, room: Double(size(page).width) - p.x - 8)
-        return PageMark(page: page, rect: rect, kind: .text(t, size: s.size, bold: s.isBold, font: s.font), color: s.color)
+    private func text(_ t: String, at p: PageMark.Point, page: Int, room: Double) -> PageMark {
+        let s = style, size = s.size * unit
+        let rect = TextBox.rect(t, size: size, bold: s.isBold, name: s.font, at: p, room: room)
+        return PageMark(page: page, rect: rect, kind: .text(t, size: size, bold: s.isBold, font: s.font), color: s.color)
     }
     /// Gives a text box the height its words need at its width.
     func reflowed(_ m: PageMark) -> PageMark {
@@ -246,7 +250,7 @@ enum Placeable: Equatable {
         n.rect.height = Double(max(1, count)) * size * TextBox.lineHeight
         return n
     }
-    /// New words or a new look for a text box. The box grows with the words, but keeps a width that was set by hand.
+    /// New words or a new look for a text box, with the size in points of its page. The box grows with the words, but keeps a width that was set by hand.
     func retexted(_ m: PageMark, _ words: String? = nil, style new: TextStyle? = nil) -> PageMark {
         guard case let .text(old, size, bold, font) = m.kind else { return m }
         let s = new ?? TextStyle(size: size, isBold: bold, font: font, color: m.color), t = words ?? old
@@ -261,12 +265,20 @@ enum Placeable: Equatable {
         }
         return reflowed(n)
     }
+    /// How the selected text looks, or the next one if none is selected.
+    var shownStyle: TextStyle {
+        guard let m = selection, case let .text(_, size, bold, font) = m.kind else { return style }
+        return TextStyle(size: size / MarkGeometry.unit(self.size(m.page)), isBold: bold, font: font, color: m.color)
+    }
     /// The panel changed how text looks. Applies to the selected box and to the next one.
     func setStyle(_ new: TextStyle, isStep: Bool = true) {
         style = new
         guard let m = selection else { return }
+        var inPoints = new
+        inPoints.size *= MarkGeometry.unit(size(m.page))
+        let look = inPoints
         let edit: (inout EditorState) -> Void = { s in
-            if case .text = m.kind { s.put(self.retexted(m, style: new)) } else if m.kind == .check || m.kind == .cross { var n = m; n.color = new.color; s.put(n) }
+            if case .text = m.kind { s.put(self.retexted(m, style: look)) } else if m.kind == .check || m.kind == .cross { var n = m; n.color = new.color; s.put(n) }
         }
         // While words are being typed, the look belongs to the same step.
         if isStep, typing == nil { change(edit) } else { amend(edit) }
@@ -285,7 +297,9 @@ enum Placeable: Equatable {
             if words == old { if before == old { amend { $0.remove([id]) } } else { change { $0.remove([id]) } }; return }
             guard words != before else { return }
             var n = m; n.kind = .replaceText(original: old, with: words)
-            change { $0.put(n) }
+            let done = n
+            // Tapping a line and changing it is one step, like placing a box and filling it.
+            if before == old { amend { $0.put(done) } } else { change { $0.put(done) } }
         }
     }
     func setNote(_ id: UUID, _ words: String) {
@@ -295,6 +309,15 @@ enum Placeable: Equatable {
         m.kind = .note(t)
         let n = m
         if old.isEmpty { amend { $0.put(n) } } else { change { $0.put(n) } }
+    }
+    /// The sheet of the open note is gone, by its button or by a swipe. What was typed stays either way.
+    /// A note without any words leaves the page, unless it had some before. Deleting those takes the Delete button.
+    func closeNote(_ typed: String?) {
+        guard let id = openNote else { return }
+        openNote = nil
+        guard let m = state[id], case let .note(old) = m.kind else { return }
+        let words = typed ?? old
+        if old.isEmpty || !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { setNote(id, words) }
     }
 
     // MARK: Content that is already on the page
@@ -352,15 +375,14 @@ enum Placeable: Equatable {
         change { $0.put(n) }
         Haptics.thud()
     }
-    /// Nil deletes the picture.
-    func replacePicture(_ item: PageItem, with data: Data?) {
-        let n = page
+    /// Nil deletes the picture. The page is passed along, because another one may be on screen by the time a new picture has loaded.
+    func replacePicture(_ item: PageItem, page n: Int, with data: Data?) {
         Task {
             let paper: String
             if data == nil { paper = await worker.colors(page: n, rect: item.rect.grown(3))?.paper ?? "#FFFFFF" } else { paper = "#FFFFFF" }
             let id = change(of: item, page: n)?.id ?? UUID()
             looks[id] = LineLook(paper: paper)
-            itemInHand = nil
+            if page == n, itemInHand == item { itemInHand = nil }
             change { $0.put(PageMark(page: n, rect: item.rect, kind: .replaceImage(data), id: id)) }
             if data == nil { Haptics.thud() } else { Haptics.tap() }
         }
@@ -368,9 +390,10 @@ enum Placeable: Equatable {
 
     // MARK: Redacting
 
-    /// Marks every place where the words appear, on all pages. Returns how many were found and how many of those are new.
-    func markAll(_ words: String) async -> (found: Int, new: Int) {
-        let hits = await worker.find(words)
+    /// Marks every place where the words appear, on all pages. Returns how many were found, how many of those are new,
+    /// and whether there are pages without text, where nothing can be found.
+    func markAll(_ words: String) async -> (found: Int, new: Int, hasPictures: Bool) {
+        let (hits, hasPictures) = await worker.find(words)
         var fresh: [PageMark] = []
         for (n, rects) in hits.sorted(by: { $0.key < $1.key }) {
             let covered = state.on(n).filter { $0.kind == .redact }.map(\.rect)
@@ -384,11 +407,13 @@ enum Placeable: Equatable {
             change { s in s.marks += fresh }
             if !fresh.contains(where: { $0.page == page }), let first = fresh.first { show(first.page) }
         }
-        return (hits.values.reduce(0) { $0 + $1.count }, fresh.count)
+        return (hits.values.reduce(0) { $0 + $1.count }, fresh.count, hasPictures)
     }
 
     // MARK: Cropping
 
+    /// How many pages the crop preview shows on top of each other so far. Set by the canvas.
+    var layered = 1
     var cropMark: PageMark? { state.marks.first { $0.kind == .crop } }
     var cropRect: PageMark.Rect {
         let s = size(page), full = PageMark.Rect(x: 0, y: 0, width: Double(s.width), height: Double(s.height))
@@ -421,7 +446,6 @@ enum Placeable: Equatable {
     /// The marks as the tool needs them: stamps drawn, and text broken into the lines seen on screen.
     func finished() -> [PageMark] {
         commitTyping()
-        sent = state
         return state.marks.compactMap { m -> PageMark? in
             guard !Self.isBlank(m) else { return nil }
             var n = m

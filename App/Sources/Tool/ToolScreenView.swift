@@ -35,7 +35,7 @@ struct ToolScreenView: View {
             case .ready: EmptyView()
             case .running: RunningView(run: run).navigationBarBackButtonHidden(true).transition(.opacity)
             case let .done(outcome): ResultView(outcome: outcome, onChange: { back() }, onDone: finish).navigationBarBackButtonHidden(true).transition(.opacity)
-            case let .failed(error): ErrorView(error: NextTools.withUsefulFix(error, after: tool.id, files: run.inputs), details: run.details, onFix: { fix in app.open(.tool(fix.id, run.inputs)) }, onChooseFile: chooseAnother, onBack: { back() }).transition(.opacity)
+            case let .failed(error): ErrorView(error: NextTools.withUsefulFix(error, after: tool.id, files: run.inputs), details: run.details, onFix: { fix in ToolChain.open(fix.id, run.inputs, in: app) }, onChooseFile: chooseAnother, onBack: { back() }).transition(.opacity)
             }
         }
         .animation(Motion.glide, value: stage)
@@ -81,7 +81,7 @@ struct ToolScreenView: View {
         } else if !session.isLoaded {
             LoadingScreen()
         } else if isDamaged {
-            ErrorView(error: .damaged, details: "", onFix: { fix in app.open(.tool(fix.id, session.files)) }, onChooseFile: { asking = .replace }, onBack: leave)
+            ErrorView(error: .damaged, details: "", onFix: { fix in ToolChain.open(fix.id, session.files, in: app) }, onChooseFile: { asking = .replace }, onBack: leave)
         } else { layout }
     }
     private var needsTitle: String {
@@ -152,19 +152,36 @@ struct ToolScreenView: View {
     private func finish() { app.ads.jobFinished(unlocked: app.store.isUnlocked) { leave() } }
     /// Back to where the person was before the first tool, however many tools were chained.
     private func leave() {
-        func trimmed(_ path: [Route]) -> [Route] {
-            var p = path
-            while case .tool? = p.last { p.removeLast() }
-            return p
-        }
         let before = [app.homePath, app.toolsPath, app.filesPath]
         switch app.tab {
-        case .home: app.homePath = trimmed(app.homePath)
-        case .tools: app.toolsPath = trimmed(app.toolsPath)
-        case .files: app.filesPath = trimmed(app.filesPath)
+        case .home: app.homePath = ToolChain.closing(app.homePath)
+        case .tools: app.toolsPath = ToolChain.closing(app.toolsPath)
+        case .files: app.filesPath = ToolChain.closing(app.filesPath)
         }
         // Shown outside a tab, for example in a sheet.
         if before == [app.homePath, app.toolsPath, app.filesPath] { dismiss() }
+    }
+}
+
+/// Knows which tools went on from another tool's result or error. Those close together.
+/// A tool that a link or a shortcut put on top closes alone, because the one below may still be working or hold a file that isn't saved.
+@MainActor enum ToolChain {
+    /// Pairs of a tool and the one opened from it.
+    private static var links: Set<[Route]> = []
+
+    static func open(_ tool: ToolID, _ files: [InputFile], in app: AppModel) {
+        let route = Route.tool(tool, files)
+        if let from = app.path.last { links.insert([from, route]) }
+        app.open(route)
+    }
+    /// The screens that stay when the tool at the end is done.
+    static func closing(_ path: [Route]) -> [Route] {
+        var p = path
+        while case .tool? = p.last {
+            let closed = p.removeLast()
+            guard let below = p.last, links.contains([below, closed]) else { break }
+        }
+        return p
     }
 }
 
@@ -187,7 +204,7 @@ private struct LeaveGuard: ViewModifier {
             .toolbar {
                 if hasWork {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { asksToLeave = true } label: { Image(systemName: "chevron.left").fontWeight(.semibold) }.accessibilityLabel("Back").accessibilityIdentifier("leave")
+                        Button { asksToLeave = true } label: { Image(systemName: "chevron.left").fontWeight(.semibold).foregroundStyle(Theme.ink) }.accessibilityLabel("Back").accessibilityIdentifier("leave")
                     }
                 }
             }
@@ -208,10 +225,12 @@ private struct FormScreen: View {
 
     private var tool: Tool { session.tool }
     private var first: InputFile? { session.files.first }
+    /// Sizes can be worked out for one file only.
+    private var single: InputFile? { session.files.count == 1 ? first : nil }
     private var showsPreview: Bool { (tool.previews || tool.id == "compress") && first?.kind == .pdf }
     private var note: String {
         if let p = session.problem, p.isQuiet { return p.text }
-        if tool.id == "encrypt" { return "Locked with AES-256 encryption." }
+        if tool.id == "encrypt" { return "Locked with strong encryption." }
         if let time = SpeedLog().estimate(tool.id.rawValue, pages: session.totalPages) { return time }
         if session.files.isEmpty || tool.screen == .camera { return "Everything stays on this iPhone." }
         return session.files.count == 1 ? "Your original file is kept." : "Your original files are kept."
@@ -219,7 +238,7 @@ private struct FormScreen: View {
     /// Everything the preview depends on.
     private struct Inputs: Equatable { let file: InputFile?; let values: OptionValues; let pages: Int? }
     private var inputs: Inputs { Inputs(file: first, values: session.form.values, pages: first.flatMap { session.facts[$0.url]?.pages }) }
-    private var trailing: [String: [String: String?]] { tool.id == "compress" ? ["level": estimate.texts] : [:] }
+    private var trailing: [String: [String: String?]] { tool.id == "compress" && single != nil ? ["level": estimate.texts] : [:] }
 
     var body: some View {
         ScrollView {
@@ -240,9 +259,9 @@ private struct FormScreen: View {
             guard showsPreview, let file = now.file, let pages = now.pages else { return }
             preview.update(tool, file: file, values: now.values, pageCount: pages, isReady: tool.previews && session.problem == nil)
         }
-        .task(id: first) {
-            guard tool.id == "compress", session.files.count == 1, let first, let facts = session.facts[first.url] else { return }
-            await estimate.start(tool, file: first, facts: facts)
+        .task(id: single) {
+            guard tool.id == "compress", let single, let facts = session.facts[single.url] else { return }
+            await estimate.start(tool, file: single, facts: facts)
         }
         .onDisappear { preview.stop() }
     }

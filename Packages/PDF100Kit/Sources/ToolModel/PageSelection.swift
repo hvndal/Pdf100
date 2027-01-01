@@ -1,12 +1,32 @@
 import Foundation
 
+/// Numbers as other keyboards write them. Arabic, Persian, Hindi and Bengali keyboards type digits of their own, and `Int` and `Double` read only 0 to 9.
+public enum TypedDigits {
+    /// The same text with 0 to 9, a point for decimals and commas between entries.
+    public static func plain(_ s: String) -> String {
+        guard s.unicodeScalars.contains(where: { !$0.isASCII }) else { return s }
+        var out = ""
+        for c in s.unicodeScalars {
+            // Only digits that count in tens. Words for numbers and signs such as "½" stay as they are.
+            if c.properties.numericType == .decimal, let v = c.properties.numericValue { out += String(Int(v)); continue }
+            switch c {
+            case "\u{066B}": out += "."
+            case "\u{066C}": break
+            case "\u{060C}", "\u{FF0C}", "\u{3001}": out += ","
+            default: out.unicodeScalars.append(c)
+            }
+        }
+        return out
+    }
+}
+
 /// Reads page lists such as "1-3, 8, 10-" typed by people. Pages are one-based in text and zero-based in results.
 public enum PageSelection {
     public struct Problem: Error, Equatable { public let message: String }
 
     /// Each page once, in the order typed. An empty string means every page. Also accepts "odd", "even", "last" and reversed ranges such as "5-1".
     public static func parse(_ text: String, pageCount: Int) throws -> [Int] {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = TypedDigits.plain(text).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !trimmed.isEmpty, trimmed != "all" else { return Array(0..<pageCount) }
         var out: [Int] = []
         for piece in trimmed.split(whereSeparator: { $0 == "," || $0 == ";" }) {

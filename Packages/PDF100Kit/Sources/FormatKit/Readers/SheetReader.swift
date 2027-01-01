@@ -39,7 +39,7 @@ enum CSVPage {
         for r in header ? rows.dropFirst() : rows[...] { out += cells(r, "td") }
         out += "</tbody></table>"
         let css = HTML.reading + "body{font-size:9.5pt}table{margin:0}td,th{padding:3pt 5pt;max-width:260pt}.n{text-align:right;white-space:nowrap}\n"
-        return HTMLBundle(html: HTML.document(title: title, css: css, body: out), title: title)
+        return HTMLBundle(html: HTML.document(title: title, css: css, body: out), title: title, notes: [TextDecoding.note(data)].compactMap { $0 })
     }
     static func isNumber(_ s: String) -> Bool {
         let t = s.trimmingCharacters(in: .whitespaces)
@@ -108,6 +108,9 @@ final class Workbook {
     private let drawing: Drawing
     private var cellCount = 0
     private var classes: [String: String] = [:], classCSS = ""
+    /// What the person should know about the result, each once.
+    private var notes: [String] = []
+    private func note(_ text: String) { if !notes.contains(text) { notes.append(text) } }
 
     init(_ data: Data, name: String) throws {
         package = try OfficePackage(data, name: name); self.name = name
@@ -176,7 +179,7 @@ final class Workbook {
     private func readStyles(_ x: XNode?) {
         palette = Workbook.standardPalette
         for (i, c) in (x?.at("colors", "indexedColors")?.all("rgbColor") ?? []).enumerated() where i < palette.count { palette[i] = String((c["rgb"] ?? "00000000").suffix(6)) }
-        var formats = NumberFormat.builtIn
+        var formats = NumberFormat.builtIn()
         for f in x?.first("numFmts")?.all("numFmt") ?? [] { if let i = f.int("numFmtId"), let c = f["formatCode"] { formats[i] = c } }
         fontList = (x?.first("fonts")?.all("font") ?? []).map(font)
         let fills = (x?.first("fills")?.all("fill") ?? []).map { fill($0) }, borders = (x?.first("borders")?.all("border") ?? []).map(border)
@@ -263,22 +266,31 @@ final class Workbook {
         let all = book.first("sheets")?.all("sheet") ?? []
         guard !all.isEmpty else { throw FormatError(.unsupported, "\(name.isEmpty ? "The file" : name) isn't an Excel workbook.") }
         for s in all { if let id = s["r:id"], let l = links[id], let n = s["name"] { sheetPaths[n] = l.target } }
-        var titles: [Int: String] = [:]
-        for d in book.first("definedNames")?.all("definedName") ?? [] where d["name"] == "_xlnm.Print_Titles" { if let i = d.int("localSheetId") { titles[i] = d.string } }
+        var titles: [Int: String] = [:], printed: [Int: String] = [:]
+        for d in book.first("definedNames")?.all("definedName") ?? [] {
+            guard let i = d.int("localSheetId") else { continue }
+            if d["name"] == "_xlnm.Print_Titles" { titles[i] = d.string } else if d["name"] == "_xlnm.Print_Area" { printed[i] = d.string }
+        }
         let shown = all.enumerated().filter { ($0.element["state"] ?? "visible") == "visible" }
         for (i, s) in shown.isEmpty ? Array(all.enumerated()) : shown {
             guard let id = s["r:id"], let link = links[id] else { continue }
             guard package.zip.contains(link.target) else { throw FormatError.damaged(name) }
             let title = s["name"] ?? "Sheet \(i + 1)"
-            let html = link.type == "chartsheet" ? chartSheet(link.target) : try sheet(link.target, titles: titles[i])
+            let html: String
+            if link.type == "chartsheet" { html = chartSheet(link.target) } else {
+                let areas = printed[i].map(Workbook.printAreas) ?? []
+                if areas.isEmpty, printed[i] != nil { note("The print area of \(title) couldn't be read, so the whole sheet is shown.") }
+                html = try areas.isEmpty ? sheet(link.target, titles: titles[i]) : areas.map { try sheet(link.target, titles: titles[i], area: $0) }.filter { !$0.isEmpty }.joined(separator: "<div style=\"break-before:page;page-break-before:always\"></div>\n")
+                if !areas.isEmpty, try leavesOut(link.target, areas) { note("Cells outside the print area were left out.") }
+            }
             if html.isEmpty { continue }
             body += "<h2\(body.isEmpty ? "" : " class=\"b\"")>\(HTML.escape(title))</h2>\n\(html)\n"
         }
-        guard !body.isEmpty else { throw FormatError(.unsupported, "The workbook is empty.") }
+        guard !body.isEmpty else { throw FormatError(.unsupported, notes.isEmpty ? "The workbook is empty." : "The print area is empty. Clear it in the spreadsheet, then try again.") }
         let title = package.coreTitle.isEmpty ? (name as NSString).deletingPathExtension : package.coreTitle
         let standard = fontList.first ?? Font()
         let css = "body{\(standard.css.text);line-height:1.2}\nh2{font:bold 13pt/1.3 -apple-system,Helvetica,Arial,sans-serif;color:#1b1a1c;margin:0 0 8pt;break-after:avoid;page-break-after:avoid}\nh2.b{break-before:page;page-break-before:always}\ntable{border-collapse:collapse;table-layout:fixed;border-spacing:0}\ntd{position:relative;padding:1pt 2pt;vertical-align:bottom;white-space:pre;overflow-wrap:anywhere;box-sizing:border-box}\ntable.g td{border:.5pt solid #d9d9dd}\np{white-space:pre-wrap}\na{color:inherit;text-decoration:inherit}\n" + classCSS
-        return HTMLBundle(html: HTML.document(title: title, css: css, body: body), resources: drawing.store.files.files, title: title, notes: package.zip.damageNotes())
+        return HTMLBundle(html: HTML.document(title: title, css: css, body: body), resources: drawing.store.files.files, title: title, notes: package.zip.damageNotes() + notes)
     }
 
     private func chartSheet(_ path: String) -> String {
@@ -297,7 +309,27 @@ final class Workbook {
         guard let c = column(letters), let r = Int(t.dropFirst(letters.count)), r > 0, r <= 1_048_576 else { return nil }
         return (r - 1, c)
     }
-    static func area(_ s: String) -> (top: Int, left: Int, bottom: Int, right: Int)? {
+    typealias Area = (top: Int, left: Int, bottom: Int, right: Int)
+    /// The cells in `'My sheet'!$A$1:$C$5,'My sheet'!$E:$F`. Empty if a part can't be read.
+    static func printAreas(_ s: String) -> [Area] {
+        var parts = [""], quoted = false
+        for c in s {
+            if c == "'" { quoted.toggle() }
+            if c == ",", !quoted { parts.append("") } else { parts[parts.count - 1].append(c) }
+        }
+        let areas = parts.compactMap { part -> Area? in
+            let cells = part.split(separator: "!").last.map(String.init) ?? ""
+            if let a = area(cells) { return a }
+            // Whole rows or whole columns
+            let ends = cells.filter { $0 != "$" }.split(separator: ":")
+            guard ends.count == 2 else { return nil }
+            if let a = Int(ends[0]), let b = Int(ends[1]), a > 0, b > 0 { return (min(a, b) - 1, 0, max(a, b) - 1, 16_383) }
+            if let a = column(ends[0]), let b = column(ends[1]) { return (0, min(a, b), 1_048_575, max(a, b)) }
+            return nil
+        }
+        return areas.count == parts.count ? areas : []
+    }
+    static func area(_ s: String) -> Area? {
         let p = s.split(separator: ":").map(String.init)
         guard let a = p.first.flatMap(reference), let b = p.last.flatMap(reference) else { return nil }
         return (min(a.row, b.row), min(a.column, b.column), max(a.row, b.row), max(a.column, b.column))
@@ -308,6 +340,8 @@ final class Workbook {
         var rows: [Int: Row] = [:], merges: [Merge] = [], widths: [(first: Int, last: Int, width: Double, hidden: Bool, style: Int)] = []
         var defaultWidth: Double?, baseWidth = 8.0, grid = true, rtl = false, frozen = 0, defaultHeight: Double?
         var rules: [XNode] = []
+        /// Formulas that the file holds no result for.
+        var hasOpenFormulas = false
     }
     private var contents: [String: Content] = [:], sheetPaths: [String: String] = [:]
 
@@ -343,7 +377,11 @@ final class Workbook {
                 cell.number = v; cell.text = shown.text; cell.html = HTML.escape(shown.text); cell.color = shown.color; cell.kind = "n"
             }
             // Some programs save formulas without their results. Showing the formula beats an empty cell.
-            if !sawValue, type != "inlineStr", !formula.isEmpty { cell.text = "=" + formula; cell.html = HTML.escape(cell.text); cell.kind = "t" }
+            // An empty value means the same, except for text, where the result can be empty.
+            if value.isEmpty, type != "inlineStr", !(type == "str" && sawValue), !formula.isEmpty {
+                x.hasOpenFormulas = true
+                cell.text = "=" + formula; cell.html = HTML.escape(cell.text); cell.kind = "t"
+            }
             if cell.kind == "t", look.format != "General" { let t = NumberFormat.text(cell.text, look.format); if t != cell.text { cell.text = t; cell.html = HTML.escape(t) } }
             x.rows[rowIndex, default: Row()].cells[columnIndex] = cell
             cellCount += 1
@@ -417,9 +455,30 @@ final class Workbook {
         return out
     }
 
-    private func sheet(_ path: String, titles: String?) throws -> String {
+    /// Whether any visible cell with something in it lies outside of these areas.
+    private func leavesOut(_ path: String, _ areas: [Area]) throws -> Bool {
+        try content(path).rows.contains { r, row in !row.hidden && row.cells.contains { c, cell in !cell.text.isEmpty && !areas.contains { r >= $0.top && r <= $0.bottom && c >= $0.left && c <= $0.right } } }
+    }
+
+    private func sheet(_ path: String, titles: String?, area: Area? = nil) throws -> String {
         let x = try content(path)
-        let rows = x.rows, merges = x.merges, widths = x.widths, defaultWidth = x.defaultWidth, baseWidth = x.baseWidth, grid = x.grid, rtl = x.rtl, frozen = x.frozen, defaultHeight = x.defaultHeight, rules = x.rules
+        if x.hasOpenFormulas { note("Some formulas had no saved result, so the formula is shown. Open and save the file in a spreadsheet app, then try again.") }
+        // Rows that repeat on every page
+        var repeated: (first: Int, last: Int)?
+        if let t = titles?.split(separator: ",").compactMap({ $0.split(separator: "!").last.map { $0.filter { $0 != "$" } } }).first(where: { $0.allSatisfy { $0.isNumber || $0 == ":" } }) {
+            let p = t.split(separator: ":").compactMap { Int($0) }
+            if let a = p.first, let b = p.last, a > 0, b >= a { repeated = (a - 1, b - 1) }
+        }
+        // Only the print area is laid out, below the rows that repeat.
+        let reach = area ?? (0, 0, 1_048_575, 16_383)
+        func isIn(_ r: Int) -> Bool { r >= reach.top && r <= reach.bottom || repeated.map { r >= $0.first && r <= $0.last } ?? false }
+        let rows = area == nil ? x.rows : x.rows.filter { isIn($0.key) }.mapValues { row in var row = row; row.cells = row.cells.filter { $0.key >= reach.left && $0.key <= reach.right }; return row }
+        let merges = area == nil ? x.merges : x.merges.compactMap { m in
+            let top = isIn(m.top) ? m.top : max(m.top, reach.top)
+            let inside = Merge(top: top, left: max(m.left, reach.left), bottom: min(m.bottom, max(reach.bottom, top)), right: min(m.right, reach.right))
+            return inside.top <= inside.bottom && inside.left <= inside.right ? inside : nil
+        }
+        let widths = x.widths, defaultWidth = x.defaultWidth, baseWidth = x.baseWidth, grid = x.grid, rtl = x.rtl, frozen = x.frozen, defaultHeight = x.defaultHeight, rules = x.rules
         // How far the sheet reaches: everything with content, plus formatting that touches it.
         var lastRow = -1, lastColumn = -1
         for (r, row) in rows { for (c, x) in row.cells where !x.text.isEmpty { lastRow = max(lastRow, r); lastColumn = max(lastColumn, c) } }
@@ -459,14 +518,18 @@ final class Workbook {
             var right = c, bottom = r, left = x + w, below = y + h
             while left > rawWidth(right), right < c + 500 { left -= rawWidth(right); right += 1 }
             while below > rawHeight(bottom), bottom < r + 2000 { below -= rawHeight(bottom); bottom += 1 }
+            guard right >= reach.left, bottom >= reach.top, c <= reach.right, r <= reach.bottom else { continue }
+            while c < reach.left { x -= rawWidth(c); c += 1 }
+            while r < reach.top { y -= rawHeight(r); r += 1 }
             lastRow = max(lastRow, bottom); lastColumn = max(lastColumn, right)
             placed[r, default: [:]][c, default: []].append((x, y, w, html))
         }
-        guard lastRow >= 0, lastColumn >= 0 else { return "" }
+        lastRow = min(lastRow, max(reach.bottom, repeated?.last ?? 0)); lastColumn = min(lastColumn, reach.right)
+        guard lastRow >= 0, lastColumn >= reach.left else { return "" }
         guard lastColumn < 4000 else { throw FormatError(.tooLarge, "The sheet has too many columns to lay out.") }
 
         // Hidden columns disappear, the rest get at least the room their numbers need.
-        var column = (0...lastColumn).map(rawWidth)
+        var column = (0...lastColumn).map { $0 < reach.left ? 0 : rawWidth($0) }
         for (r, row) in rows where r <= lastRow && !row.hidden {
             for (c, x) in row.cells where c <= lastColumn && column[c] > 0 && x.kind == "n" {
                 let l = looks[safe: x.style] ?? looks[0]
@@ -479,7 +542,8 @@ final class Workbook {
         guard !visible.isEmpty else { return "" }
         let hasBorders = rows.contains { $0.value.cells.contains { !(looks[safe: $0.value.style]?.border.isEmpty ?? true) } }
         let tables = package.links(of: path).values.filter { $0.type == "table" }.compactMap { package.optionalXML($0.target) }.compactMap(TableStyle.init)
-        let conditions = Conditions(rules, differential: differential, color: { [self] in color($0) }) { r, c in rows[r]?.cells[c].map { ($0.number, $0.text) } }
+        let conditions = Conditions(rules, differential: differential, color: { [self] in color($0) }) { r, c in x.rows[r]?.cells[c].map { ($0.number, $0.text) } }
+        if conditions.skipsRules { note("Some colors or icons that follow rules in the sheet were left out.") }
 
         // Merged areas by their visible corner
         var starts: [Int: [Int: (rows: Int, columns: Int, merge: Merge)]] = [:], hiddenCells = Set<Int>()
@@ -493,10 +557,7 @@ final class Workbook {
         }
 
         var headRows = 0
-        if let t = titles?.split(separator: ",").compactMap({ $0.split(separator: "!").last.map { $0.filter { $0 != "$" } } }).first(where: { $0.allSatisfy { $0.isNumber || $0 == ":" } }) {
-            let p = t.split(separator: ":").compactMap { Int($0) }
-            if let a = p.first, let b = p.last, a <= (rows.keys.min() ?? 0) + 1 { headRows = b }
-        } else if frozen > 0, frozen <= 6 { headRows = frozen }
+        if let repeated { if repeated.first <= rows.keys.min() ?? 0 { headRows = repeated.last + 1 } } else if frozen > 0, frozen <= 6, reach.top == 0 { headRows = frozen }
         if headRows > lastRow || (0..<headRows).contains(where: { r in starts[r]?.values.contains { $0.merge.bottom >= headRows } ?? false }) { headRows = 0 }
 
         var out = "<table\(grid && !hasBorders ? " class=\"g\"" : "") style=\"width:\(HTML.pt(visible.reduce(0) { $0 + column[$1] }))\(rtl ? ";direction:rtl" : "")\"><colgroup>"
@@ -506,7 +567,7 @@ final class Workbook {
         for r in 0...lastRow {
             if headRows > 0, r == headRows { out += "</thead><tbody>" }
             let row = rows[r]
-            if row?.hidden == true { continue }
+            if row?.hidden == true || !isIn(r) { continue }
             // Long empty stretches would only print white pages.
             if row?.cells.isEmpty ?? true, placed[r] == nil, starts[r] == nil, !hiddenCells.contains(key(r, visible[0])) { blank += 1; if blank > 60 { continue } } else { blank = 0 }
             out += "<tr style=\"height:\(HTML.pt(max(rawHeight(r), 1)))\">"
@@ -685,8 +746,10 @@ private struct TableStyle {
     }
 }
 
-/// Conditional formats that depend on values alone. Rules with formulas are left out.
+/// Conditional formats. Of the rules with formulas only simple comparisons are followed.
 private final class Conditions {
+    /// Some rules ask for more than can be worked out here.
+    private(set) var skipsRules = false
     struct Look { var dxf: XNode?; var background: String? }
     private struct Rule { var areas: [(top: Int, left: Int, bottom: Int, right: Int)]; var node: XNode; var dxf: XNode?; var values: [Double]; var texts: [String: Int]; var priority: Int }
     private var rules: [Rule] = []
@@ -699,7 +762,8 @@ private final class Conditions {
             let areas = (f["sqref"] ?? "").split(separator: " ").compactMap { Workbook.area(String($0)) }
             for r in f.all("cfRule") where rules.count < 500 {
                 let type = r["type"] ?? ""
-                guard ["cellIs", "colorScale", "dataBar", "containsText", "notContainsText", "beginsWith", "endsWith", "top10", "aboveAverage", "duplicateValues", "uniqueValues", "containsBlanks", "notContainsBlanks", "containsErrors"].contains(type) else { continue }
+                let known = ["cellIs", "expression", "colorScale", "dataBar", "containsText", "notContainsText", "beginsWith", "endsWith", "top10", "aboveAverage", "duplicateValues", "uniqueValues", "containsBlanks", "notContainsBlanks", "containsErrors"].contains(type)
+                guard known, type != "cellIs" && type != "expression" || Conditions.isSimple(r) else { skipsRules = true; continue }
                 var values: [Double] = [], texts: [String: Int] = [:]
                 if ["colorScale", "dataBar", "top10", "aboveAverage", "duplicateValues", "uniqueValues"].contains(type) {
                     var seen = 0
@@ -718,27 +782,61 @@ private final class Conditions {
         rules.sort { $0.priority < $1.priority }
     }
 
+    /// Splits `$B1="late"` at its comparison. Nil if there is anything else.
+    private static func comparison(_ formula: String) -> (left: String, sign: String, right: String)? {
+        var left = "", sign = "", right = "", quoted = false
+        for c in formula {
+            if c == "\"" { quoted.toggle() }
+            if !quoted, "<>=".contains(c) { if !right.isEmpty { return nil }; if !(sign.isEmpty && left.trimmingCharacters(in: .whitespaces).isEmpty) { sign.append(c) } } else if sign.isEmpty { left.append(c) } else { right.append(c) }
+        }
+        let a = left.trimmingCharacters(in: .whitespaces), b = right.trimmingCharacters(in: .whitespaces)
+        return ["=", "<>", "<", "<=", ">", ">="].contains(sign) && isOperand(a) && isOperand(b) ? (a, sign, b) : nil
+    }
+    private static func quoted(_ s: String) -> String? { s.count > 1 && s.hasPrefix("\"") && s.hasSuffix("\"") ? String(s.dropFirst().dropLast()).replacingOccurrences(of: "\"\"", with: "\"").lowercased() : nil }
+    private static func isOperand(_ s: String) -> Bool { Double(s) != nil || quoted(s) != nil || Workbook.reference(s) != nil || ["TRUE", "FALSE"].contains(s.uppercased()) }
+    private static func isSimple(_ rule: XNode) -> Bool {
+        let formulas = rule.all("formula").map { $0.string.trimmingCharacters(in: .whitespaces) }
+        return rule["type"] == "expression" ? formulas.first.flatMap(comparison) != nil : !formulas.isEmpty && formulas.allSatisfy(isOperand)
+    }
+    /// A number, a text or the cell a formula names, seen from the first cell of its area.
+    private func operand(_ s: String, _ r: Int, _ c: Int, _ rule: Rule) -> (number: Double?, text: String) {
+        if let n = Double(s) { return (n, s) }
+        if let t = Conditions.quoted(s) { return (nil, t) }
+        guard let at = Workbook.reference(s) else { return (nil, s.lowercased()) }
+        let marks = s.split(separator: "$", omittingEmptySubsequences: false)
+        let fixedColumn = s.hasPrefix("$"), fixedRow = marks.count > (fixedColumn ? 2 : 1), top = rule.areas.map(\.top).min() ?? 0, left = rule.areas.map(\.left).min() ?? 0
+        let v = value(fixedRow ? at.row : at.row + r - top, fixedColumn ? at.column : at.column + c - left)
+        return (v?.0 ?? (v?.1.isEmpty ?? true ? 0 : nil), (v?.1 ?? "").lowercased())
+    }
+    private static func holds(_ a: (number: Double?, text: String), _ sign: String, _ b: (number: Double?, text: String)) -> Bool {
+        let order: Int
+        // An empty cell counts as zero next to a number and as no text next to a text.
+        if let x = a.number, let y = b.number { order = x < y ? -1 : x > y ? 1 : 0 }
+        else if a.number == nil || a.text.isEmpty, b.number == nil || b.text.isEmpty { order = a.text < b.text ? -1 : a.text > b.text ? 1 : 0 }
+        // Every text is larger than every number.
+        else { order = a.number != nil ? -1 : 1 }
+        switch sign { case "=": return order == 0; case "<>": return order != 0; case "<": return order < 0; case "<=": return order <= 0; case ">": return order > 0; default: return order >= 0 }
+    }
+
     func look(_ r: Int, _ c: Int) -> Look? {
         guard !rules.isEmpty else { return nil }
         var out: Look?
         for rule in rules where rule.areas.contains(where: { r >= $0.top && r <= $0.bottom && c >= $0.left && c <= $0.right }) {
             let v = value(r, c), n = rule.node
-            func formula(_ i: Int) -> String { n.all("formula")[safe: i]?.string ?? "" }
-            func constant(_ i: Int) -> Double? { Double(formula(i)) }
-            func quoted(_ i: Int) -> String? { let f = formula(i); return f.count > 1 && f.hasPrefix("\"") && f.hasSuffix("\"") ? String(f.dropFirst().dropLast()).lowercased() : nil }
+            func side(_ i: Int) -> (number: Double?, text: String) { operand((n.all("formula")[safe: i]?.string ?? "").trimmingCharacters(in: .whitespaces), r, c, rule) }
             let text = (v?.1 ?? "").lowercased()
             var hit = false
             switch n["type"] ?? "" {
             case "cellIs":
-                let op = n["operator"] ?? ""
-                if let t = quoted(0) { hit = op == "equal" ? text == t : op == "notEqual" ? text != t : false } else if let x = v?.0, let a = constant(0) {
-                    switch op {
-                    case "lessThan": hit = x < a; case "lessThanOrEqual": hit = x <= a; case "greaterThan": hit = x > a; case "greaterThanOrEqual": hit = x >= a; case "equal": hit = x == a; case "notEqual": hit = x != a
-                    case "between": if let b = constant(1) { hit = x >= min(a, b) && x <= max(a, b) }
-                    case "notBetween": if let b = constant(1) { hit = x < min(a, b) || x > max(a, b) }
-                    default: break
-                    }
+                let op = n["operator"] ?? "", a = side(0)
+                let signs = ["lessThan": "<", "lessThanOrEqual": "<=", "greaterThan": ">", "greaterThanOrEqual": ">=", "equal": "=", "notEqual": "<>"]
+                if let sign = signs[op] { hit = (v?.0 != nil || a.number == nil) && Conditions.holds((v?.0, text), sign, a) } else if let x = v?.0, let p = a.number, let q = side(1).number {
+                    let between = x >= min(p, q) && x <= max(p, q)
+                    hit = op == "between" ? between : op == "notBetween" && !between
                 }
+            case "expression":
+                guard let f = (n.first("formula")?.string).flatMap(Conditions.comparison) else { break }
+                hit = Conditions.holds(operand(f.left, r, c, rule), f.sign, operand(f.right, r, c, rule))
             case "containsText": hit = n["text"].map { text.contains($0.lowercased()) } ?? false
             case "notContainsText": hit = n["text"].map { !text.contains($0.lowercased()) } ?? false
             case "beginsWith": hit = n["text"].map { text.hasPrefix($0.lowercased()) } ?? false

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The scanned pages, one at a time. Take one again, move its corners, or delete it.
+/// The scanned pages, one at a time. Take one again, turn it, move its corners, or delete it.
 struct ScanReview: View {
     let model: ScanModel
     let onClose: () -> Void
@@ -35,6 +35,8 @@ struct ScanReview: View {
         .padding(.horizontal, 14).padding(.bottom, 8)
         .animation(Motion.settle, value: page?.id)
         .background(ScanLook.dark.ignoresSafeArea()).environment(\.colorScheme, .dark)
+        // Chosen right away, so a page that is added meanwhile doesn't take the place of the one on screen.
+        .onAppear { if chosen == nil { chosen = model.pages.last?.id } }
         .onChange(of: model.pages.isEmpty) { if model.pages.isEmpty { onClose() } }
         .fullScreenCover(item: $adjusting) { p in
             CornerEditor(page: p) { quad in
@@ -63,6 +65,7 @@ struct ScanReview: View {
     private var buttons: some View {
         HStack(spacing: 0) {
             action("arrow.counterclockwise", "Retake") { if let page { model.retaking = page.id; onClose() } }
+            action("rotate.right", "Turn") { if let page { Task { await model.turn(page.id) } } }
             action("crop", "Corners") { adjusting = page }
             action("trash", "Delete") { if let page { withAnimation(Motion.settle) { model.delete(page.id) }; chosen = nil } }
         }

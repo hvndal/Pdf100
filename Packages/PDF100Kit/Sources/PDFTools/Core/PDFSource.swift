@@ -33,6 +33,11 @@ public enum PDFSource {
     }
 }
 
+extension PDFDocument {
+    /// Nil past the end. A damaged file can hold more pages than PDFKit counts, and asking PDFKit for one of those may crash.
+    func pageIfAny(at index: Int) -> PDFPage? { index >= 0 && index < pageCount ? page(at: index) : nil }
+}
+
 extension PDFPage {
     /// Size as people see it, with the page's rotation applied.
     public var displaySize: CGSize {

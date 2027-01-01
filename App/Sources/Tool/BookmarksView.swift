@@ -15,13 +15,16 @@ struct BookmarksView: View {
     @State private var editing: BookmarkTree.Item?
     @State private var isNew = false
     @State private var note: String?
+    /// The list rounds the corners of every row, clear ones too. This keeps what is in them away from the corners.
+    private let clearRow = EdgeInsets(top: 14, leading: 4, bottom: 14, trailing: 4)
+    private var hint: String { tree.items.count > 1 ? "Press and hold a chapter to move it." : "Your original file is kept." }
 
     var body: some View {
         List {
             Section {
-                FileChip(file: file, facts: session.facts[file.url]).listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets())
+                FileChip(file: file, facts: session.facts[file.url]).listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(clearRow)
             }
-            if let note { Section { NoteBox(text: note).listRowBackground(Color.clear).listRowInsets(EdgeInsets()) } }
+            if let note { Section { NoteBox(text: note).listRowBackground(Color.clear).listRowInsets(clearRow) } }
             Section {
                 if isLoading { ForEach(0..<3, id: \.self) { _ in Skeleton().frame(height: 16).padding(.vertical, 10).listRowBackground(Theme.card) } }
                 ForEach(tree.items) { item in row(item) }
@@ -34,10 +37,10 @@ struct BookmarksView: View {
                 }
             } header: { SectionLabel(tree.items.isEmpty && !isLoading ? "This file has no chapters yet" : "Chapters").textCase(nil).listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4)) }
         }
-        .listStyle(.insetGrouped).scrollContentBackground(.hidden).listSectionSpacing(12).contentMargins(.top, 4, for: .scrollContent)
+        .listStyle(.insetGrouped).scrollContentBackground(.hidden).listSectionSpacing(12).contentMargins(.top, 4, for: .scrollContent).contentMargins(.horizontal, Theme.gutter, for: .scrollContent)
         .screen()
         .bottomBar {
-            if let problem = tree.problem { FieldNote(text: problem, isProblem: true) } else { Text("Press and hold a chapter to move it.").font(.caption100).foregroundStyle(Theme.inkSoft) }
+            if let problem = tree.problem { FieldNote(text: problem, isProblem: true) } else { Text(hint).font(.caption100).foregroundStyle(Theme.inkSoft) }
             PrimaryButton(session.tool.action) { onRun(.bookmarks(tree.bookmarks)) }.disabled(isLoading || tree == original || tree.problem != nil).accessibilityIdentifier("run")
         }
         .sheet(item: $editing) { item in

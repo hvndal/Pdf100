@@ -218,6 +218,139 @@ private let words = "alpha beta gamma delta epsilon zeta eta theta iota kappa la
         #expect(outline(s).first?.hasSuffix("مرحبا Word العالم") == true)
     }
 
+    /// Draws a line as it looks on the page. The parts come in reading order, and the ones from right to left are marked.
+    private func drawn(_ parts: [(String, rtl: Bool)]) -> String { parts.reversed().map { $0.rtl ? String($0.0.reversed()) : $0.0 }.joined() }
+
+    @Test func keepsNumbersInRightToLeftText() {
+        let lines: [[(String, rtl: Bool)]] = [
+            [("הסכום הועלה מ-", true), ("4,500", false), (" ל-", true), ("6,250.75", false), (" בחודש.", true)],
+            [("הפגישה תתקיים ב-", true), ("10:30", false), (" ותסתיים ב-", true), ("12:00", false), (".", true)],
+            [("שער הריבית ירד ל-", true), ("3.5%", false), (" בשנה.", true)],
+            [("התשלום חל מ-", true), ("01/05/2026", false), (" ועד ", true), ("30/04/2027", false), (", טלפון ", true), ("054-1234567", false), (".", true)],
+            [("דואר: ", true), ("sara@example.com", false), (".", true)],
+            [("המחיר הוא ", true), ("$1,200", false), (" או ", true), ("500", false), (" ₪.", true)],
+            [("וגם ב-", true), ("Adobe Reader 5.0", false), (", ואז ב-", true), ("Windows 11", false), (".", true)],
+            [("ارتفع المبلغ من ", true), ("4,500", false), (" إلى ", true), ("6,250.75", false), (" ريال.", true)],
+            [("بتاريخ", true), ("03/04/2026", false), ("م", true)],
+        ]
+        for l in lines {
+            var s = Sheet()
+            s.text(drawn(l), x: 100, y: 100)
+            #expect(outline(s) == ["p.right " + l.map(\.0).joined()])
+        }
+    }
+
+    @Test func readsRightToLeftSentencesInParagraphsThatArent() {
+        // The full stop ends up on the right there, and the number before it on the left.
+        var s = Sheet()
+        s.text("12 " + String("הפגישה תתקיים ברחוב הרצל".reversed()) + ".", x: 50, y: 100)
+        s.text(")" + String("עד מחר".reversed()) + "( " + String("נא לאשר הגעה".reversed()) + ".", x: 50, y: 130)
+        s.text(String("זה הטקסט הראשון".reversed()) + " ," + String("שלום לכולם".reversed()) + ".", x: 50, y: 160)
+        let o = outline(s)
+        #expect(o.count == 3 && o[0].hasSuffix("הפגישה תתקיים ברחוב הרצל 12.") && o[1].hasSuffix("נא לאשר הגעה (עד מחר).") && o[2].hasSuffix("שלום לכולם, זה הטקסט הראשון."), "\(o)")
+    }
+
+    @Test func findsOutWhichBracketWasMeant() {
+        // Some files name the bracket that was typed, others the one that is seen.
+        for brackets in ["()", ")("] {
+            var s = Sheet()
+            let (open, close) = (String(brackets.prefix(1)), String(brackets.suffix(1)))
+            s.text(drawn([("הצדדים ", true), (open, true), ("להלן", true), (close, true), (" הסכימו", true)]), x: 100, y: 100)
+            #expect(outline(s) == ["p.right הצדדים (להלן) הסכימו"])
+        }
+        var s = Sheet()
+        // In a line from left to right the brackets stand as they are typed.
+        s.text("The word (" + String("שלום".reversed()) + ") means peace in English.", x: 100, y: 100)
+        #expect(outline(s) == ["p The word (שלום) means peace in English."])
+    }
+
+    @Test func readsRightToLeftLists() {
+        var s = Sheet()
+        s.text(String("הסכם שכירות לדירה בעיר".reversed()), x: 390, y: 100)
+        for (n, text) in ["סעיף ראשון בהסכם", "סעיף שני בהסכם", "סעיף שלישי בהסכם"].enumerated() {
+            let y = 130 + 12 * Double(n)
+            s.text("." + String(n + 1), x: 480, y: y)
+            s.text(String(text.reversed()), x: 462 - Sheet.width(text, 10), y: y)
+        }
+        #expect(outline(s) == ["p.right הסכם שכירות לדירה בעיר", "ol0 סעיף ראשון בהסכם", "ol0 סעיף שני בהסכם", "ol0 סעיף שלישי בהסכם"])
+    }
+
+    @Test func rightToLeftTablesStartOnTheRight() {
+        var s = Sheet()
+        s.grid(x: [100, 200, 300, 400], y: [100, 120, 140])
+        for (x, text) in [(110.0, "מחיר"), (210, "כמות"), (310, "פריט")] { s.text(String(text.reversed()), x: x, y: 114, bold: true) }
+        for (x, text) in [(110.0, "450.00"), (210, "2"), (310, String("שולחן".reversed()))] { s.text(text, x: x, y: 134) }
+        #expect(outline(s) == ["th פריט|כמות|מחיר/שולחן|2|450.00"])
+        #expect(LayoutAnalyzer.analyze([s.page]).tableCells().first?.rows == [["פריט", "כמות", "מחיר"], ["שולחן", "2", "450.00"]])
+    }
+
+    @Test func keepsTableRowsThatLookAlike() {
+        // Every row differs from the others only in its numbers, and the last one of each page is the same everywhere.
+        let sheets = (0..<4).map { n -> Sheet in
+            var s = Sheet(n)
+            s.text("Hours of J. Smith", x: 50, y: 30, size: 8)
+            s.text("Page \(n + 1) of 4", x: 500, y: 785, size: 8)
+            for (x, t) in [(50.0, "Date"), (200, "Name"), (350, "Start"), (450, "Hours")] { s.text(t, x: x, y: 50, bold: true) }
+            for r in 0..<50 {
+                let y = 64 + Double(r) * 14, last = r == 49
+                for (x, t) in [(50.0, last ? "01.01.2026" : "\(10 + r % 20).0\(n + 1).2026"), (200, "J. Smith"), (350, last ? "08:00" : "08:\(10 + r)"), (450, last ? "8.00" : "8.\(10 + r)")] { s.text(t, x: x, y: y) }
+            }
+            return s
+        }
+        let result = LayoutAnalyzer.analyze(sheets.map(\.page)), tables = result.tableCells()
+        #expect(tables.count == 1 && tables.first?.rows.count == 201)
+        #expect(tables.first?.rows.first == ["Date", "Name", "Start", "Hours"])
+        #expect(tables.first?.rows.filter { $0.first == "01.01.2026" }.count == 4)
+        #expect(result.removedFurniture && !outline(result.document()).joined().contains("Page 2"))
+    }
+
+    @Test func numberedTitlesStayAndPageNumbersGo() {
+        let sheets = (0..<4).map { n -> Sheet in
+            var s = Sheet(n)
+            s.text("Week \(n + 1)", x: 50, y: 60)
+            s.column("Body \(n) " + words, x: 50, y: 100, width: 500)
+            s.text("Training plan \(n + 1)", x: 50, y: 780, size: 8)
+            return s
+        }
+        let text = outline(LayoutAnalyzer.analyze(sheets.map(\.page)).document()).joined(separator: "\n")
+        for n in 1...4 { #expect(text.contains("Week \(n)") && !text.contains("plan \(n)")) }
+    }
+
+    @Test func keepsShortLinesApart() {
+        var s = Sheet()
+        for (n, l) in ["ACME Ltd", "Customer Services", "PO Box 99", "Leeds LS1 4DY"].enumerated() { s.text(l, x: 50, y: 80 + 12 * Double(n)) }
+        for (n, l) in ["Roses are red,", "Violets are blue,", "Sugar is sweet,", "And so are you."].enumerated() { s.text(l, x: 50, y: 160 + 12 * Double(n)) }
+        // A paragraph in a narrow column is not a list of short lines.
+        let story = "The river runs past the old mill and on to the sea, where boats wait for the tide and the wind."
+        s.column(story, x: 50, y: 240, width: 180)
+        #expect(outline(s) == ["p ACME Ltd\nCustomer Services\nPO Box 99\nLeeds LS1 4DY", "p Roses are red,\nViolets are blue,\nSugar is sweet,\nAnd so are you.", "p " + story])
+        // On a slide every one of them has its own box, or they would run on.
+        let r = LayoutAnalyzer.analyze([s.page])
+        #expect(LayoutSlides(r).boxes(r.pages[0]).boxes.count == 9)
+    }
+
+    @Test func largeSumStaysInItsTable() {
+        var s = Sheet()
+        for (n, r) in [["Work", "Hours", "Amount"], ["Sign", "14", "90.00"], ["Menu", "9", "65.00"], ["Photos", "5", "75.00"]].enumerated() {
+            for (x, t) in zip([50.0, 250, 400], r) { s.text(t, x: x, y: 100 + 18 * Double(n)) }
+        }
+        s.text("Total", x: 50, y: 172)
+        s.text("230.00", x: 388, y: 175, size: 13, bold: true)
+        #expect(LayoutAnalyzer.analyze([s.page]).tableCells().first?.rows.joined().contains("230.00") == true)
+    }
+
+    @Test func headingAboveTableIsNotPartOfIt() {
+        var s = Sheet()
+        s.column(String(repeating: words, count: 2), x: 50, y: 60, width: 500)
+        s.text("Condition of the home", x: 50, y: 130, size: 13, bold: true)
+        for (n, r) in [["Room", "State"], ["Kitchen", "Good"], ["Bath", "Fair"], ["Hall", "Good"]].enumerated() {
+            s.text(r[0], x: 50, y: 150 + 16 * Double(n)); s.text(r[1], x: 250, y: 150 + 16 * Double(n))
+        }
+        let o = outline(s)
+        #expect(o.contains { $0.hasPrefix("h") && $0.hasSuffix("Condition of the home") })
+        #expect(o.last?.hasSuffix("Room|State/Kitchen|Good/Bath|Fair/Hall|Good") == true)
+    }
+
     @Test func readsSidewaysText() {
         var s = Sheet()
         s.text("Down the side it goes", x: 100, y: 100, angle: 90)
@@ -253,6 +386,15 @@ private let words = "alpha beta gamma delta epsilon zeta eta theta iota kappa la
         #expect(r.pagesWithoutText == [0])
     }
 
+    @Test func sameFileGivesTheSameResult() {
+        // As much text lies on its side as stands upright.
+        var s = Sheet()
+        s.text("Front page", x: 50, y: 100)
+        s.text("Other side", x: 400, y: 300, angle: 90)
+        let all = (0..<20).map { _ in LayoutAnalyzer.analyze([s.page]).pages[0].blocks.map(\.text) }
+        #expect(Set(all).count == 1 && all[0].first == "Front page", "\(Set(all))")
+    }
+
     @Test func gridKeepsColumns() {
         var s = Sheet()
         s.text("Name", x: 50, y: 100); s.text("Total", x: 200, y: 100)
@@ -263,6 +405,14 @@ private let words = "alpha beta gamma delta epsilon zeta eta theta iota kappa la
         #expect(lines[0] == "Name" + String(repeating: " ", count: 26) + "Total")
         #expect(lines[1] == "Ann" + String(repeating: " ", count: 27) + "5")
         #expect(lines[4] == "End")
+    }
+
+    @Test func gridReadsRightToLeftWordsInOrder() {
+        var s = Sheet()
+        s.text("Say " + String("שלום עולם".reversed()) + " to the world", x: 50, y: 100)
+        s.text(String("מחיר".reversed()), x: 200, y: 130); s.text(String("פריט".reversed()), x: 400, y: 130)
+        let lines = LayoutText.grid(LayoutAnalyzer.analyze([s.page]).pages[0]).components(separatedBy: "\n").filter { !$0.isEmpty }
+        #expect(lines == ["Say שלום עולם to the world", "פריט מחיר"])
     }
 
     @Test func xmlIsWellFormed() throws {

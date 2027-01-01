@@ -352,6 +352,15 @@ enum HandPDF {
         #expect(r.notes.contains { $0.contains("2-3") })
         #expect(try H.open(await Fixture.run("remove-blank", [f], ["sensitivity": .string("strict")]).files[0]).pageCount == 4)
         await #expect(throws: ToolError.self) { try await Fixture.run("remove-blank", [H.file(H.pages(2, content: [1: "", 2: ""]))]) }
+        // Pale gray stays when only empty pages should go.
+        let pale = try H.file(H.pages(3, content: [2: "", 3: "0.9 g 100 100 200 60 re f"]))
+        #expect(try H.open(await Fixture.run("remove-blank", [pale], ["sensitivity": .string("strict")]).files[0]).pageCount == 2)
+        // A wrong page count in the file must not cost a page.
+        let short = H.text(H.pages(4, content: [2: ""])).replacingOccurrences(of: "/Count 4", with: "/Count 3")
+        let kept = try H.open(await Fixture.run("remove-blank", [H.file(Data(short.utf8))]).files[0])
+        #expect(H.texts(kept) == ["Page 1", "Page 3", "Page 4"])
+        let parts = try await Fixture.run("split-blank", [H.file(Data(short.utf8))]).files
+        #expect(try parts.flatMap { try H.texts($0) } == ["Page 1", "Page 3", "Page 4"])
         await #expect(throws: ToolError.self) { try await Fixture.run("remove-blank", [H.file(2)]) }
     }
     @Test func comparingFindsTheWordAndTheNewPage() async throws {

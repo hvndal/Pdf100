@@ -106,15 +106,8 @@ final class TextLayer {
     static func isRightToLeft(_ s: String) -> Bool {
         s.unicodeScalars.contains { (0x0590...0x08FF).contains($0.value) && !(0x0660...0x0669).contains($0.value) || (0xFB1D...0xFDFF).contains($0.value) || (0xFE70...0xFEFC).contains($0.value) }
     }
-    /// Characters from left to right as printed. Numbers and Latin letters inside keep their own direction.
-    static func visualOrder(_ s: String) -> [String] {
-        var out: [String] = [], run: [String] = []
-        for c in s.reversed() {
-            let forward = c.isNumber || (c.isLetter && !isRightToLeft(String(c)))
-            if forward { run.insert(String(c), at: 0) } else { out += run; run = []; out.append(String(c)) }
-        }
-        return out + run
-    }
+    /// Characters from left to right as printed. Numbers, times and Latin words inside keep their own direction.
+    static func visualOrder(_ s: String) -> [String] { ReadingOrder.printed(s) }
 
     /// A TrueType font with one box-shaped glyph, half as wide as it is tall.
     private static let program = "AAEAAAAKAIAAAwAgT1MvMkUBRT8AAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmKOMxFAAAAcwAAAAYaGVhZGEKRMgAAACsAAAANmhoZWEF3gH1AAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQAMAAAAAAHEAAAABm1heHAABAAGAAABCAAAACBuYW1l98VSzgAAAeQAAAB7cG9zdAADAAEAAAJgAAAAIAABAAAAAQAACE58Al8PPPUAAwPoAAAAAAAAAAAAAAAAAAAAAAAAAAAB9APoAAAAAwACAAAAAAAAAAEAAAPo//8AAAH0AAAAAAH0AAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIAPo//8AAAPoAAEAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAwAAAABAAAAAAH0A+gAAwAAMREhEQH0A+j8GAAAAAYATgABAAAAAAABAAgAAAABAAAAAAACAAcACAABAAAAAAAGAAgAAAADAAEECQABABAADwADAAEECQACAA4AHwADAAEECQAGABAAD1AxMDBUZXh0UmVndWxhcgBQADEAMAAwAFQAZQB4AHQAUgBlAGcAdQBsAGEAcgAAAwAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAA=="

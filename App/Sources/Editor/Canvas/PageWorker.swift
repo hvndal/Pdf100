@@ -45,16 +45,16 @@ actor PageWorker {
         }
     }
 
-    /// All pages on top of each other, as if printed on glass. Shows what a crop would cut off anywhere in the file.
-    func ghost(size: CGSize, scale: CGFloat) -> CGImage? {
+    /// Pages on top of each other, as if printed on glass. Shows what a crop would cut off anywhere in the file.
+    /// With `most`, that many pages spread over the file, which shows nearly every margin and stays quick in a long book.
+    func ghost(size: CGSize, scale: CGFloat, most: Int? = nil) -> CGImage? {
         guard let doc = document(), size.width > 0, size.height > 0 else { return nil }
         let w = max(1, Int((size.width * scale).rounded())), h = max(1, Int((size.height * scale).rounded()))
         guard let c = PageImage.bitmap(width: w, height: h) else { return nil }
         c.setFillColor(gray: 1, alpha: 1)
         c.fill(CGRect(x: 0, y: 0, width: w, height: h))
         c.setBlendMode(.multiply)
-        // Forty pages spread over the file show every margin, and stay quick in a long book.
-        let count = doc.pageCount, shown = min(40, count)
+        let count = doc.pageCount, shown = min(most ?? count, count)
         let strength = max(0.12, 1 / Double(shown).squareRoot())
         for i in 0..<shown {
             guard !Task.isCancelled else { return nil }
@@ -97,9 +97,10 @@ actor PageWorker {
         }
     }
 
-    /// Every place where some words appear, one box per line of text.
-    func find(_ words: String) -> [Int: [PageMark.Rect]] {
-        guard let doc = document() else { return [:] }
+    /// Every place where some words appear, one box per line of text. Also says whether any page has no text at all.
+    func find(_ words: String) -> (hits: [Int: [PageMark.Rect]], hasPictures: Bool) {
+        guard let doc = document() else { return ([:], false) }
+        var hasPictures = false
         var out: [Int: [PageMark.Rect]] = [:]
         for match in doc.findString(CJKRadicals.fold(words), withOptions: [.caseInsensitive, .diacriticInsensitive]) {
             for line in match.selectionsByLine() {
@@ -112,14 +113,15 @@ actor PageWorker {
         // PDFs can store radicals in place of the characters that look the same. The search above can miss those, and a missed name stays readable.
         for n in 0..<doc.pageCount {
             autoreleasepool {
-                guard let page = doc.page(at: n), let text = page.string, CJKRadicals.fold(text) != text else { return }
+                guard let page = doc.page(at: n), let text = page.string, !text.isEmpty else { hasPictures = true; return }
+                guard CJKRadicals.fold(text) != text else { return }
                 for range in CJKRadicals.ranges(of: words, in: text) {
                     let known = out[n] ?? []
                     out[n] = known + TextPick.fresh(Self.boxes(range, of: text, on: page), notIn: known)
                 }
             }
         }
-        return out.filter { !$0.value.isEmpty }
+        return (out.filter { !$0.value.isEmpty }, hasPictures)
     }
     /// One box per line for a range of a page's text.
     private static func boxes(_ range: NSRange, of text: String, on page: PDFPage) -> [PageMark.Rect] {

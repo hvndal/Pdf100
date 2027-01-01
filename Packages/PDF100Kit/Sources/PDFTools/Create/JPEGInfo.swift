@@ -18,6 +18,8 @@ struct JPEGInfo: Equatable {
     /// Baseline, extended or progressive Huffman coding. PDF readers can't show the rarer kinds.
     var isCommonCoding = false
     var profile: Data?
+    /// Notes of the camera or an editor, such as the place where the photo was taken.
+    var hasNotes = false
 
     var canEmbed: Bool { isCommonCoding && bits == 8 && width > 0 && height > 0 && [1, 3, 4].contains(components) }
     var isSideways: Bool { orientation >= 5 }
@@ -44,6 +46,7 @@ struct JPEGInfo: Equatable {
             let length = u16(i + 2)
             let start = i + 4, end = i + 2 + length
             guard length >= 2, end <= b.count else { break }
+            if marker == 0xE1 || marker == 0xED || marker == 0xFE { hasNotes = true }
             switch marker {
             case 0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF:
                 guard length >= 8 else { return nil }

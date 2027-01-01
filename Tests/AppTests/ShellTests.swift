@@ -62,7 +62,23 @@ import ToolModel
             for x in s { #expect(Catalog.tool(x.tool)?.accepts([kind], count: 1) == true, "\(x.tool)") }
         }
     }
-    @Test func tooManyFilesAreNotOffered() { #expect(Suggestions.pick(for: Array(repeating: pdf(), count: 51)).isEmpty) }
+    /// With more files than any tool takes, the tools are still offered and say how many they take.
+    @Test func tooManyFilesStillGetTheirTools() {
+        func picks(_ n: Int, _ file: FileTraits) -> [Suggestion] { Suggestions.pick(for: Array(repeating: file, count: n)) }
+        #expect(picks(50, pdf()).map(\.tool.rawValue) == ["merge", "compress", "encrypt"] && picks(50, pdf())[0].reason == "Combine all 50 in the order you choose")
+        #expect(picks(51, pdf()).map(\.tool.rawValue) == ["merge", "compress", "encrypt"])
+        #expect(picks(51, pdf()).allSatisfy { $0.reason == "Takes the first 50 of your 51 files" })
+        #expect(picks(21, FileTraits(kind: .word)).map(\.reason) == ["Takes the first 20 of your 21 files"])
+        #expect(picks(201, FileTraits(kind: .jpg)).map(\.tool.rawValue) == ["from-jpg"])
+        let mixed = Suggestions.pick(for: Array(repeating: FileTraits(kind: .png), count: 200) + [FileTraits(kind: .heic)])
+        #expect(mixed.first == Suggestion(tool: "from-jpg", title: "Make one PDF", reason: "Takes the first 200 of your 201 files", preparation: .imagesToJPG))
+        let withPicture = Suggestions.pick(for: Array(repeating: pdf(), count: 50) + [FileTraits(kind: .jpg)])
+        #expect(withPicture.map(\.reason) == ["Takes the first 50 of your 51 files"] && withPicture.first?.tool == "merge")
+        let sixty = (1...60).map { InputFile(url: URL(fileURLWithPath: "/\($0).pdf")) }
+        #expect(FileTools.all(for: sixty).contains { $0.id == "merge" } && FileTools.all(for: sixty).allSatisfy { $0.input.max == 50 })
+        // Comparing takes two. Three are not "too many files", they are the wrong tool.
+        #expect(!FileTools.all(for: Array(sixty.prefix(3))).contains { $0.id == "compare" })
+    }
 }
 
 @Suite struct WordingTests {
@@ -87,6 +103,12 @@ import ToolModel
         #expect(Wording.leftOut(photos: 0, otherKinds: 2) == "2 files were left out. This tool can't open that kind")
         #expect(Wording.overLimit(10, max: 50) == "10 files were left out. This tool takes up to 50 files")
         #expect(Wording.overLimit(1, max: 1) == "1 file was left out. This tool takes one file at a time")
+    }
+    @Test func oneFileHasANameAndMoreHaveANumber() {
+        #expect(Wording.deleted(["Lease"]) == "Lease was deleted" && Wording.deleted(["Lease", "Bill"]) == "2 files were deleted")
+        #expect(Wording.added(["Lease"]) == "Lease was added to Files" && Wording.added(["a", "b", "c"]) == "3 files were added to Files")
+        #expect(Wording.notBroughtBack(["Lease"]) == "Lease couldn't be brought back. Tap Undo to try again")
+        #expect(Wording.stillWaiting(["a", "b"]) == "2 files couldn't be added. Free up some space, then open PDF 100 again")
     }
     @Test func days() throws {
         var c = Calendar(identifier: .gregorian)
@@ -143,6 +165,31 @@ import ToolModel
     }
 }
 
+/// Files that arrive without an ending, or with one that says nothing, are judged by what is in them.
+@Suite struct FileContentsTests {
+    private func kind(_ head: String, _ tail: String = "") -> FileKind? { FileContents.kind(head: Data(head.utf8), tail: Data(tail.utf8)) }
+    @Test func firstBytesSayWhatItIs() {
+        #expect(kind("%PDF-1.7") == .pdf && kind("\n\n%PDF-1.4") == .pdf)
+        #expect(FileContents.kind(head: Data([0xFF, 0xD8, 0xFF, 0xE0]), tail: Data()) == .jpg)
+        #expect(FileContents.kind(head: Data([0x89, 0x50, 0x4E, 0x47, 0x0D]), tail: Data()) == .png)
+        #expect(kind("GIF89a") == .gif && kind("RIFF1234WEBPVP8 ") == .webp && kind("RIFF1234WAVE") == nil)
+        #expect(kind("\0\0\0\u{18}ftypheic") == .heic && kind("\0\0\0\u{18}ftypisom") == nil)
+        #expect(kind("{\\rtf1") == .rtf && kind("hello") == nil && kind("") == nil)
+        #expect(kind("PK\u{3}\u{4}", "...word/document.xml...") == .word && kind("PK", "xl/workbook.xml") == .excel && kind("PK", "ppt/presentation.xml") == .powerpoint && kind("PK", "notes.txt") == nil)
+        #expect(kind("PK" + String(repeating: ".", count: 28) + "mimetypeapplication/epub+zip") == .epub)
+    }
+    @Test func namesGetTheRightEnding() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "FileContents-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for (name, text, expected) in [("statement", "%PDF-1.7", "statement.pdf"), ("get.php", "%PDF-1.7", "get.pdf"), ("Invoice 12.03.2024", "%PDF-1.7", "Invoice 12.03.2024.pdf"), ("notes.txt", "%PDF-1.7", "notes.txt"), ("archive.zip", "PK", "archive.zip")] {
+            let url = folder.appending(path: name)
+            try Data(text.utf8).write(to: url)
+            #expect(FileContents.name(for: url) == expected)
+        }
+    }
+}
+
 @Suite struct VectorPathTests {
     @Test func readsTheLogosPathLanguage() {
         #expect(VectorPath.parse("M-20,20 V-118 L0,-190 H7Z") == [.move(-20, 20), .line(-20, -118), .line(0, -190), .line(7, -190), .close])
@@ -177,14 +224,109 @@ import UIKit
         try library.rename(LibraryItem(url: url, size: 1, date: Date()), to: ".\(name) b")
         let renamed = Library.folder.appending(path: "\(name) b.pdf")
         #expect(FileManager.default.fileExists(atPath: renamed.path))
-        let undo = try library.delete(LibraryItem(url: renamed, size: 1, date: Date()))
+        let gone = try library.delete(LibraryItem(url: renamed, size: 1, date: Date()))
         #expect(!FileManager.default.fileExists(atPath: renamed.path))
         // Another file took the name in the meantime.
         _ = try write("\(name) b.pdf", in: Library.folder)
-        #expect(undo())
+        #expect(library.bringBack(gone))
         let second = Library.folder.appending(path: "\(name) b 2.pdf")
-        #expect(FileManager.default.fileExists(atPath: second.path) && !undo())
+        #expect(FileManager.default.fileExists(atPath: second.path) && !library.bringBack(gone))
         for u in [renamed, second] { try FileManager.default.removeItem(at: u) }
+    }
+    private func item(_ url: URL) -> LibraryItem { LibraryItem(url: url, size: 1, date: Date()) }
+    private func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+    private var binned: Set<String> { Set((try? FileManager.default.contentsOfDirectory(atPath: Library.bin.path)) ?? []) }
+
+    @Test func oneUndoBringsBackEverythingDeletedJustNow() throws {
+        let app = AppModel(), name = "LibraryTests-\(UUID().uuidString)"
+        let a = try write("\(name) a.pdf", in: Library.folder), b = try write("\(name) b.pdf", in: Library.folder)
+        defer { for u in [a, b] { try? FileManager.default.removeItem(at: u) } }
+        let before = binned
+        app.delete(item(a))
+        #expect(app.toast?.text == "\(name) a was deleted")
+        app.delete(item(b))
+        #expect(app.toast?.text == "2 files were deleted" && !exists(a) && !exists(b))
+        // A plain message waits, so the offer to undo stays.
+        app.say("Copied")
+        let toast = try #require(app.toast)
+        #expect(toast.text == "2 files were deleted")
+        toast.undo?()
+        app.end(toast)
+        #expect(exists(a) && exists(b) && app.toast?.text == "Copied" && binned == before)
+    }
+    @Test func deletedFilesAreGoneOnceTheOfferIsOver() throws {
+        let app = AppModel(), name = "LibraryTests-\(UUID().uuidString)", before = binned
+        app.delete(item(try write("\(name) a.pdf", in: Library.folder)))
+        #expect(binned.count == before.count + 1)
+        app.end(try #require(app.toast))
+        #expect(binned == before && app.toast == nil)
+        // The next offer is only about the next file, also when another message with an Undo took the place of this one.
+        app.delete(item(try write("\(name) b.pdf", in: Library.folder)))
+        #expect(app.toast?.text == "\(name) b was deleted")
+        app.say("Saved") {}
+        #expect(binned == before && app.toast?.text == "Saved")
+    }
+    @Test func leftoversGoByWhenTheyArrived() throws {
+        let inbox = try folder()
+        let old = try write("scan.pdf", in: inbox), hidden = try write(".half", in: inbox)
+        // Made years ago, here since a moment ago.
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1), .creationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: old.path)
+        Library.remove(from: inbox, before: Date().addingTimeInterval(-3600))
+        #expect(exists(old) && exists(hidden))
+        Library.remove(from: inbox, before: Date().addingTimeInterval(60)) { $0.hasPrefix(".") }
+        #expect(exists(old) && !exists(hidden))
+        Library.remove(from: inbox, before: Date().addingTimeInterval(60))
+        #expect(!exists(old))
+    }
+    @Test func theSameFolderIsKnownThroughALink() throws {
+        let real = try folder(), other = try folder(), link = FileManager.default.temporaryDirectory.appending(path: "link-\(UUID().uuidString)")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        #expect(Library.isSame(real, link) && !Library.isSame(real, other))
+        let inbox = FileManager.default.temporaryDirectory.appending(path: "Test-Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: inbox) }
+        #expect(Library.isHandOver(inbox.appending(path: "a.pdf")) && Library.isHandOver(Library.folder.appending(path: "Inbox/a.pdf")))
+        #expect(!Library.isHandOver(Library.folder.appending(path: "a.pdf")) && !Library.isHandOver(real.appending(path: "a.pdf")))
+    }
+    @Test func sharedFilesComeInInOrderAndMissingOnesAreNamed() async throws {
+        let from = try folder(), library = Library(), name = UUID().uuidString
+        let pages = try ["Page 10", "Page 2", "Page 1"].map { try write("\(name) \($0).pdf", in: from) }
+        let sorted = Library.inOrder(pages)
+        #expect(sorted == [pages[2], pages[1], pages[0]])
+        let got = await library.take(sorted + [from.appending(path: "gone.pdf")])
+        #expect(got.files.map(\.name) == ["\(name) Page 1", "\(name) Page 2", "\(name) Page 10"] && got.missed == ["gone"])
+        #expect(pages.allSatisfy { !exists($0) } && got.files.allSatisfy { exists($0.url) })
+        for f in got.files { try FileManager.default.removeItem(at: f.url) }
+    }
+    @Test func stoppingLeavesNothingBehind() async throws {
+        let from = try folder(), to = try folder(), a = try write("a.pdf", in: from)
+        let work = Task.detached { () -> [URL] in
+            while !Task.isCancelled { await Task.yield() }
+            return try Library.copy([a], to: to)
+        }
+        work.cancel()
+        await #expect(throws: CancellationError.self) { try await work.value }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: to.path).isEmpty)
+    }
+    @Test func filesAreFoundByWordsInAnyOrder() {
+        let lease = item(URL(fileURLWithPath: "/Lease agreement 2024.pdf"))
+        for query in ["", "  ", "lease 2024", "2024 LEASE", "agree pdf"] { #expect(lease.matches(query), "\(query)") }
+        #expect(!lease.matches("lease 2023"))
+    }
+    @Test func arrivingFilesOpenOnHomeAndKeepTheOtherTabsSearch() {
+        let app = AppModel(), shell = ShellModel(), file = InputFile(url: URL(fileURLWithPath: "/a.pdf")), new = InputFile(url: URL(fileURLWithPath: "/b.pdf"))
+        shell.search(true, on: .home); shell.search(true, on: .tools)
+        app.tab = .tools
+        app.homePath = [.files([file])]
+        app.show([new], shell: shell)
+        #expect(app.tab == .home && app.homePath == [.files([new])] && shell.searching == [.tools])
+        app.homePath = [.tool("merge", [file])]
+        app.show([new], shell: shell)
+        #expect(app.homePath == [.tool("merge", [file])] && app.toast?.text == "b was added to Files")
+    }
+    @Test func newPagesMatchThePaperPeopleBuy() {
+        for region in ["en_US", "en_CA", "fr_CA", "es_MX", "en_PH", "es_CO", "es_CL", "es_PR"] { #expect(Preferences.regional(Locale(identifier: region)) == "letter", "\(region)") }
+        for region in ["en_GB", "de_DE", "pt_BR", "hi_IN", "he_IL", "ja_JP", "en"] { #expect(Preferences.regional(Locale(identifier: region)) == "a4", "\(region)") }
     }
     @Test func anOpenToolIsNoticedOnHomeToo() {
         let app = AppModel(), file = InputFile(url: URL(fileURLWithPath: "/a.pdf"))
@@ -246,6 +388,33 @@ import UIKit
         let jpg = try #require(await Intake.fit([png], to: [.jpg]).first)
         #expect(jpg.pathExtension == "jpg" && UIImage(contentsOfFile: jpg.path) != nil)
         #expect(await Intake.fit([png], to: [.pdf]).isEmpty)
+        // See-through parts turn white, not black.
+        let clear = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).png")
+        let nothing = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 20)).image { _ in }.pngData()
+        try #require(nothing).write(to: clear)
+        let white = try #require(await Intake.fit([clear], to: [.jpg]).first)
+        let image = UIImage(contentsOfFile: white.path)?.cgImage
+        let drawn = try #require(image)
+        let small = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        let pixel = try #require(small)
+        pixel.draw(drawn, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let bytes = try #require(pixel.data)
+        let red = bytes.load(as: UInt8.self)
+        #expect(red > 250)
+    }
+    @Test func hugePicturesAreMadeSmallerAndFilesWithoutAnEndingAreTaken() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let wide = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).png"), pdf = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let all = CGRect(x: 0, y: 0, width: 7000, height: 70)
+        let strip = UIGraphicsImageRenderer(size: all.size, format: format).image { c in UIColor.red.setFill(); c.fill(all) }.pngData()
+        try #require(strip).write(to: wide)
+        let jpg = try #require(await Intake.fit([wide], to: [.jpg]).first)
+        let width = UIImage(contentsOfFile: jpg.path)?.cgImage?.width
+        #expect(width == Intake.longest)
+        try Data("%PDF-1.7".utf8).write(to: pdf)
+        #expect(await Intake.fit([pdf], to: [.pdf]) == [pdf])
+        #expect(Intake.isRaw(URL(fileURLWithPath: "/IMG_1.DNG")) && !Intake.isRaw(URL(fileURLWithPath: "/IMG_1.jpg")) && !Intake.isRaw(pdf))
     }
     @Test func pageSizeReachesToolsThatAskForOne() throws {
         let word = try #require(Catalog.tool("from-word")), compress = try #require(Catalog.tool("compress"))

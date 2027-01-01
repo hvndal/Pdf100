@@ -150,11 +150,13 @@ public struct ToolResult: Sendable {
     public var message: String
     /// Things the person should check. Shown in amber. Use these for partial results, never hide them.
     public var notes: [String]
+    /// Good to know, but nothing to check: how to print it, for example. Shown quietly.
+    public var tips: [String]
     /// Text to show and copy.
     public var text: String?
     public var report: [ReportSection]
-    public init(files: [URL], message: String, notes: [String] = [], text: String? = nil, report: [ReportSection] = []) {
-        self.files = files; self.message = message; self.notes = notes; self.text = text; self.report = report
+    public init(files: [URL], message: String, notes: [String] = [], tips: [String] = [], text: String? = nil, report: [ReportSection] = []) {
+        self.files = files; self.message = message; self.notes = notes; self.tips = tips; self.text = text; self.report = report
     }
 }
 

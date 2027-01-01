@@ -30,7 +30,7 @@ struct OCRRunner: ToolRunner {
                 let reader = try PDFSource.document(file)
                 for i in 0..<count {
                     try Task.checkCancellation()
-                    autoreleasepool { if let p = reader.page(at: i), !PageText.isReadable(p, in: document, index: i) { wanted.append(i) } }
+                    autoreleasepool { if let p = reader.pageIfAny(at: i), !PageText.isReadable(p, in: document, index: i) { wanted.append(i) } }
                 }
             } else {
                 wanted = Array(0..<count)
@@ -56,7 +56,7 @@ struct OCRRunner: ToolRunner {
                 let reader = try PDFSource.document(source)
                 var alreadyReadable = false
                 for i in 0..<count where !alreadyReadable {
-                    if let p = reader.page(at: i) { alreadyReadable = PageText.isReadable(p, in: document, index: i) }
+                    if let p = reader.pageIfAny(at: i) { alreadyReadable = PageText.isReadable(p, in: document, index: i) }
                 }
                 if alreadyReadable {
                     let url = job.output("\(file.name) searchable", "pdf")

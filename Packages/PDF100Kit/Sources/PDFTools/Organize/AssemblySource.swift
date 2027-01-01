@@ -61,7 +61,7 @@ final class AssemblySource {
     private(set) lazy var namedDests: [(name: Data, dest: PDFObject)] = {
         var out = NameTree.entries(doc.root["/Names"]?["/Dests"])
         if let old = doc.root["/Dests"], old.isDictionary {
-            for k in old.keys { if let v = old[k] { out.append((Data(k.dropFirst().utf8), v)) } }
+            for k in old.keys { if let v = old[k] { out.append((Data(PDFName.bytes(k).dropFirst()), v)) } }
         }
         return out
     }()
@@ -81,7 +81,7 @@ final class AssemblySource {
         }
         if dest.isDictionary { return resolve(dest["/D"], depth: depth + 1) }
         if let bytes = dest.bytes { return resolve(destByName[bytes], depth: depth + 1) }
-        if let n = dest.name { return resolve(destByName[Data(n.dropFirst().utf8)], depth: depth + 1) }
+        if let n = dest.name { return resolve(destByName[Data(PDFName.bytes(n).dropFirst())], depth: depth + 1) }
         return nil
     }
     /// Where a link or bookmark goes inside this file, or nil if it leads elsewhere or nowhere.

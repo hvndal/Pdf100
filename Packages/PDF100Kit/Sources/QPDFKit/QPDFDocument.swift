@@ -57,20 +57,57 @@ public final class QPDFDocument {
 
     /// Opens a PDF from memory. Damaged files are repaired where possible; see `warnings`.
     public init(data: Data, password: String? = nil) throws {
-        q = qpdf_init()
+        // qpdf keeps pointers into this buffer, so it has to live, unmoved, as long as the document.
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: max(1, data.count), alignment: 16)
+        data.copyBytes(to: UnsafeMutableRawBufferPointer(start: buffer, count: data.count))
+        source = buffer
+        let bytes = UnsafePointer(buffer.assumingMemoryBound(to: CChar.self)), size = UInt64(data.count)
+        var engine = Self.engine()
+        func read(_ password: [UInt8]?) -> Bool {
+            let status = password.map { p in (p + [0]).withUnsafeBufferPointer { $0.withMemoryRebound(to: CChar.self) { qpdf_read_memory(engine, "document.pdf", bytes, size, $0.baseAddress) } } }
+                ?? qpdf_read_memory(engine, "document.pdf", bytes, size, nil)
+            return status & 2 == 0
+        }
+        var opened = false, error: QPDFError?
+        for (i, p) in Self.spellings(password).enumerated() {
+            if i > 0 {
+                var old: qpdf_data? = engine
+                qpdf_cleanup(&old)
+                engine = Self.engine()
+            }
+            opened = read(p)
+            if opened { break }
+            let found = Self.takeError(engine) ?? QPDFError(.damaged, "The file could not be read.")
+            if error == nil || found.code != .wrongPassword { error = found }
+            if found.code != .wrongPassword { break }
+        }
+        q = engine
+        if !opened { throw error ?? QPDFError(.damaged, "The file could not be read.") }
+    }
+    private static func engine() -> qpdf_data {
+        let q: qpdf_data = qpdf_init()
         qpdf_set_suppress_warnings(q, 1)
         qpdf_silence_errors(q)
-        // qpdf keeps pointers into this buffer, so it has to live, unmoved, as long as the document.
-        source = .allocate(byteCount: max(1, data.count), alignment: 16)
-        data.copyBytes(to: UnsafeMutableRawBufferPointer(start: source, count: data.count))
-        let bytes = UnsafePointer(source!.assumingMemoryBound(to: CChar.self))
-        let size = UInt64(data.count)
-        let status = password.map { p in p.withCString { qpdf_read_memory(q, "document.pdf", bytes, size, $0) } }
-            ?? qpdf_read_memory(q, "document.pdf", bytes, size, nil)
-        if status & 2 != 0 {
-            let error = takeError() ?? QPDFError(.damaged, "The file could not be read.")
-            throw error
+        return q
+    }
+    /// The bytes a typed password may stand for. Only locks made since 2008 say how letters such as "ü" are stored. Older ones took whatever the system used.
+    static func spellings(_ password: String?) -> [[UInt8]?] {
+        guard let password else { return [nil] }
+        var out = [Array(password.utf8)]
+        guard out[0].contains(where: { $0 > 127 }) else { return out }
+        let whole = password.precomposedStringWithCanonicalMapping
+        for p in [whole, password.precomposedStringWithCompatibilityMapping, password.decomposedStringWithCanonicalMapping] { out.append(Array(p.utf8)) }
+        // The PDF standard's own list of letters, which differs from Latin-1 in a few places.
+        let special = Array("•†‡…—–ƒ⁄‹›−‰„“”‘’‚™ﬁﬂŁŒŠŸŽıłœšž".unicodeScalars)
+        let standard = whole.unicodeScalars.map { u -> UInt8? in
+            if u == "€" { return 0xA0 }
+            if let i = special.firstIndex(of: u) { return UInt8(0x80 + i) }
+            return (0x80...0xA0).contains(u.value) ? nil : UInt8(exactly: u.value)
         }
+        if !standard.contains(nil) { out.append(standard.compactMap { $0 }) }
+        for e in [String.Encoding.windowsCP1252, .macOSRoman, .windowsCP1250, .windowsCP1251] { if let d = whole.data(using: e) { out.append([UInt8](d)) } }
+        var seen: Set<[UInt8]> = []
+        return out.filter { seen.insert($0).inserted }
     }
 
     public convenience init(url: URL, password: String? = nil) throws {
@@ -103,7 +140,8 @@ public final class QPDFDocument {
 
     // MARK: Errors
 
-    func takeError() -> QPDFError? {
+    func takeError() -> QPDFError? { Self.takeError(q) }
+    private static func takeError(_ q: qpdf_data) -> QPDFError? {
         guard qpdf_has_error(q) != 0, let e = qpdf_get_error(q) else { return nil }
         let text = String(cString: qpdf_get_error_full_text(q, e))
         switch qpdf_get_error_code(q, e) {
@@ -197,7 +235,7 @@ public final class QPDFDocument {
     public func newInt(_ v: Int) -> PDFObject { wrap(qpdf_oh_new_integer(q, Int64(v))) }
     public func newReal(_ v: Double, places: Int = 4) -> PDFObject { wrap(qpdf_oh_new_real_from_double(q, v, Int32(places))) }
     /// A name such as "/Type". The leading slash is added if missing.
-    public func newName(_ v: String) -> PDFObject { wrap(qpdf_oh_new_name(q, v.hasPrefix("/") ? v : "/" + v)) }
+    public func newName(_ v: String) -> PDFObject { wrap(PDFName.withBytes(v.hasPrefix("/") ? v : "/" + v) { qpdf_oh_new_name(q, $0) }) }
     /// A text string, stored so any Unicode text survives.
     public func newString(_ v: String) -> PDFObject { wrap(qpdf_oh_new_unicode_string(q, v)) }
     public func newBytes(_ v: Data) -> PDFObject {

@@ -8,6 +8,8 @@ enum Theme {
     static let paper = dynamic(0xFBFAF8, 0x111012)
     static let card = dynamic(0xFFFFFF, 0x1C1B1E)
     static let soft = dynamic(0xF4F2EE, 0x262428)
+    /// The chosen part of a switch. Lighter than `soft` in both looks.
+    static let raised = dynamic(0xFFFFFF, 0x4A474E)
     static let line = dynamic(0xECEAE6, 0x2F2D31)
     static let ink = dynamic(0x1B1A1C, 0xF5F3F1)
     static let inkSoft = dynamic(0x6F6C72, 0xA5A1A8)

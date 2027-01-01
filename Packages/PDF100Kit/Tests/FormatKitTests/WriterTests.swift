@@ -48,6 +48,37 @@ private typealias R = RichDocument.Run
         #expect(Sample.body(pages[3]).contains("<strong>bold</strong>") && Sample.body(pages[3]).contains("<ol"))
     }
 
+    @Test func rightToLeftTextIsMarked() throws {
+        let doc = RichDocument(title: "חוזה", language: "he", blocks: [
+            .heading(level: 1, [R("חוזה שכירות")]), .paragraph([R("המחיר הוא $1,200 ב-Windows 11.", bold: true)], .right),
+            .listItem([R("סעיף ראשון")], ordered: true, level: 0), .table([[[R("פריט")], [R("מחיר")]], [[R("שולחן")], [R("450.00")]]], header: true), .paragraph([R("In English")], .left),
+        ])
+        let x = try XNode.parse(ZipReader(DocxWriter.write(doc)).data("word/document.xml"))
+        let paragraphs = x.findAll("p")
+        #expect(paragraphs.first { $0.find("t")?.string == "חוזה שכירות" }?.find("bidi") != nil && paragraphs.first { $0.find("t")?.string == "In English" }?.find("bidi") == nil)
+        #expect(x.find("bidiVisual") != nil && x.findAll("jc").isEmpty)
+        // Word draws the words of a run in one direction only, so Latin ones have their own.
+        let runs = x.findAll("r").filter { $0.find("b") != nil && $0.find("rtl") == nil }.compactMap { $0.find("t")?.string }
+        #expect(runs == ["Windows 11"])
+
+        let html = String(decoding: try HTMLWriter.write(doc), as: UTF8.self)
+        #expect(html.contains("<html lang=\"he\" dir=\"rtl\">") && html.contains("<p dir=\"rtl\">") && html.contains("<ol dir=\"rtl\">") && html.contains("<table dir=\"rtl\">") && html.contains("<p dir=\"ltr\">In English</p>"))
+        let rtf = String(decoding: try RTFWriter.write(doc), as: UTF8.self)
+        #expect(rtf.contains("\\rtlpar\\qr") && rtf.contains("\\rtlrow") && rtf.contains("\\rtlch"))
+        let slide = SlideContent(width: 600, height: 400, boxes: [.init(x: 10, y: 10, width: 200, height: 20, paragraphs: [[R("שלום עולם")], [R("Hello")]])])
+        let s = try XNode.parse(ZipReader(PptxWriter.write([slide], title: "x")).data("ppt/slides/slide1.xml"))
+        #expect(s.findAll("pPr").map { $0["rtl"] } == ["1"])
+
+        // All of it is still there when it is read again.
+        for page in [try WordReader.read(DocxWriter.write(doc), name: "a.docx"), try RTFReader.read(RTFWriter.write(doc), name: "a.rtf"), try EpubReader.read(EpubWriter.write(doc), name: "a.epub")] {
+            let text = Entities.plain(page.html)
+            for word in ["חוזה שכירות", "$1,200", "Windows 11", "סעיף ראשון", "שולחן", "450.00"] { #expect(text.contains(word)) }
+        }
+        // Text from left to right is written as before.
+        #expect(try !String(decoding: ZipReader(DocxWriter.write(Self.document)).data("word/document.xml"), as: UTF8.self).contains("bidi"))
+        #expect(!String(decoding: try HTMLWriter.write(Self.document), as: UTF8.self).contains("dir="))
+    }
+
     @Test func rtfLabelsMatchTheirLevel() throws {
         let doc = RichDocument(blocks: (0..<3).flatMap { l in [RichDocument.Block.listItem([R("x")], ordered: true, level: l), .listItem([R("y")], ordered: true, level: l)] })
         let text = try Sample.text(RTFReader.read(RTFWriter.write(doc), name: "a.rtf"))

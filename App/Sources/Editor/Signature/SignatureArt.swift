@@ -25,7 +25,7 @@ enum SignatureArt {
     @MainActor static func drawn(_ strokes: [[InkBrush.Dab]], color: String, kind: SavedSignature.Kind) -> SavedSignature? {
         guard let ink = InkBrush.bounds(strokes) else { return nil }
         let box = ink.grown(2)
-        guard box.width > 6, box.height > 2 else { return nil }
+        guard max(box.width, box.height) > 6 else { return nil }
         let size = CGSize(width: box.width, height: box.height)
         // Large enough to stay sharp when it is signed big or zoomed in.
         let data = render(size, scale: min(8, 1800 / max(size.width, size.height))) { c in

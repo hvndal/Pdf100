@@ -168,6 +168,8 @@ import ToolModel
         #expect(two.width > two.height && two.cells.count == 2 && two.cells[0].x < two.cells[1].x)
         let slides = SheetPlan.grid(6, page: (width: 720, height: 405), paper: a4)
         #expect(slides.cells.count == 6 && slides.width > slides.height && slides.cells[0].y == slides.cells[1].y && slides.cells[2].y < slides.cells[0].y)
+        // A damaged file can claim pages of any size.
+        #expect(SheetPlan.grid(2, page: (width: 612, height: 9e18), paper: a4).cells.count == 2)
         let m = SheetPlan.fit(100, 50, in: .init(x: 10, y: 10, width: 200, height: 200))
         #expect(m == PDFMatrix(2, 0, 0, 2, 10, 60))
     }
@@ -225,6 +227,16 @@ import ToolModel
         #expect(inner.contains("0.587 g"))
         #expect(H.text(d.page(1).pageContent).contains("0.2 0.3 0 0 k"))
         #expect(close(d.page(2)["/Annots"]?[0]["/C"]?.numbers, [0.299], 0.001))
+    }
+    /// Names may be written with escapes. Such pictures went missing from gray pages.
+    @Test func escapedNamesStillFindTheirPicture() throws {
+        let image = "<< /Type /XObject /Subtype /Image /Width 2 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /ASCIIHexDecode /Length 13 >> stream\nFF00000000FF>\nendstream"
+        let d = try QPDFDocument(data: H.pages(1, extra: [1: "/Resources << /XObject << /My#20photo 13 0 R >> >>"], more: [image], content: [1: "q /My#20photo Do Q"]))
+        let found = try #require(d.page(0)["/Resources"]?["/XObject"]?["/My photo"])
+        #expect(found.isStream)
+        #expect(GrayConverter(d) { _ in nil }.convert(page: 0))
+        let gray = try #require(d.page(0)["/Resources"]?["/XObject"]?["/My photo"]?.streamData(.full))
+        #expect(gray == Data([76, 29]))
     }
     @Test func aPictureOfAPageKeepsOnlyItsWords() throws {
         let d = try QPDFDocument(data: H.pages(1, extra: [1: "/Rotate 90 /Annots [<< /Subtype /Link /Rect [0 0 9 9] /Border [0 0 2] >>]"], content: [1: "1 0 0 rg 0 0 100 100 re f q BT 0 Tr /F1 24 Tf 72 700 Td (Find me) Tj ET"]))

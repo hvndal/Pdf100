@@ -91,6 +91,22 @@ import ToolModel
         #expect(try Data(contentsOf: again.files[0]) == Data(contentsOf: once))
     }
 
+    /// A picture at 170 dots per inch that is already packed tightly. Balanced leaves it alone, Strong takes dots away.
+    @Test func saysWhenAStrongerLevelHelps() async throws {
+        let d = try QPDFDocument(url: album(side: 680, points: 288).url)
+        try DocumentShrinker(d).tidy()
+        _ = try DocumentShrinker(d).shrinkPictures(ShrinkLevel(dpi: 200, quality: 0.5)) { _ in }
+        var options = QPDFWriteOptions(); options.maximumCompression = true
+        let file = try F.save(d, name: "Scan", options)
+        let out = try await F.run("compress", [file], ["level": .string("balanced")])
+        let note = try #require(out.notes.first), copy = try Data(contentsOf: #require(out.files.first))
+        #expect(out.message == "Nothing got smaller at this level. Try Strong." && out.notes.count == 1 && note.contains("Strong would make it"), "\(out.message) \(out.notes)")
+        #expect(try copy == Data(contentsOf: file.url))
+        let strong = try await F.run("compress", [file], ["level": .string("strong")])
+        let now = try size(#require(strong.files.first)), old = try size(file.url)
+        #expect(now < old, "\(now) of \(old)")
+    }
+
     @Test func meetsASizeLimitOrSaysWhyNot() async throws {
         let file = try album(points: 300)
         let out = try await F.run("compress", [file], ["level": .string("target"), "kilobytes": .number(150)])

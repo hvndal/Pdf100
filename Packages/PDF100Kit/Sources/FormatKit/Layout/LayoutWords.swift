@@ -22,7 +22,7 @@ struct LayoutFrame: Sendable {
     }
 }
 
-/// Words that share a baseline, from left to right.
+/// Words that share a baseline, from left to right. Right-to-left words still hold their letters as they stand on the page; `LayoutLines.line` puts them in reading order.
 struct LayoutRow {
     var words: [LayoutWord]
     var baseline: Double
@@ -131,8 +131,8 @@ enum LayoutWords {
 
         for (n, p) in letters.enumerated() {
             var g = p.glyph
-            // The letters of a right-to-left word are reversed later; what one glyph stands for is already in order.
-            if g.text.count > 1, LayoutBidi.isRTL(g.text) { g.text = String(g.text.reversed()) }
+            // `LayoutBidi` puts right-to-left letters in order once the whole line is known; what one glyph stands for is already in order.
+            if g.text.count > 1, LayoutBidi.isRTL(g.text) { g.text = LayoutBidi.turned(g.text) }
             var style = g.style
             if bold.contains(n) { style.bold = true }
             var link: String?
@@ -159,7 +159,7 @@ enum LayoutWords {
             w.angle = Double(frame.turns) * 90
             out.append(w)
         }
-        return LayoutBidi.logical(out)
+        return out
     }
 
     /// The combining form of an accent, or nil if this is not one.
@@ -251,59 +251,4 @@ enum LayoutWords {
         guard rule.isHorizontal, rule.y0 > row.baseline, rule.y0 < row.baseline + 0.24 * em else { return false }
         return row.words.contains { abs($0.rect.x - rule.x0) < 0.4 * em } && row.words.contains { abs($0.rect.maxX - rule.x1) < 0.4 * em }
     }
-}
-
-/// Right-to-left text is drawn like any other, so letters found from left to right have to be put back in reading order.
-enum LayoutBidi {
-    static func isRTL(_ s: Unicode.Scalar) -> Bool {
-        switch s.value { case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF, 0x10800...0x10FFF, 0x1E800...0x1EFFF: !(0x0660...0x0669).contains(s.value) && !(0x06F0...0x06F9).contains(s.value); default: false }
-    }
-    static func isRTL(_ s: String) -> Bool { s.unicodeScalars.contains(where: isRTL) }
-    static func isLTR(_ s: String) -> Bool { s.unicodeScalars.contains { $0.properties.isAlphabetic && !isRTL($0) } }
-
-    /// Words come in from left to right. Letters of each right-to-left word are reversed here; the order of words is set by `order`.
-    static func logical(_ words: [LayoutWord]) -> [LayoutWord] {
-        guard words.contains(where: { isRTL($0.text) }) else { return words }
-        return words.map { w in
-            guard isRTL(w.text) else { return w }
-            var out = w
-            out.text = reversed(w.text)
-            return out
-        }
-    }
-    static func reversed(_ text: String) -> String {
-        // Numbers and Latin parts inside the word keep their order.
-        var runs: [(rtl: Bool, text: String)] = []
-        for c in text {
-            let rtl = c.unicodeScalars.contains(where: isRTL) || !(c.isLetter || c.isNumber)
-            if let last = runs.last, last.rtl == rtl { runs[runs.count - 1].text = rtl ? String(c) + last.text : last.text + String(c) } else { runs.append((rtl, String(c))) }
-        }
-        let joined = runs.reversed().map(\.text).joined()
-        // Arabic shapes (isolated, initial, medial, final) become plain letters.
-        guard joined.unicodeScalars.contains(where: { (0xFB50...0xFDFF).contains($0.value) || (0xFE70...0xFEFF).contains($0.value) }) else { return joined }
-        return joined.precomposedStringWithCompatibilityMapping
-    }
-    /// Puts the words of one line in reading order.
-    static func order(_ words: [LayoutWord], rightToLeft: Bool) -> [LayoutWord] {
-        guard words.contains(where: { isRTL($0.text) }) else { return words }
-        // Runs that read against the line's direction.
-        var groups: [[LayoutWord]] = []
-        var against: [Bool] = []
-        for w in words {
-            let a = rightToLeft ? !isRTL(w.text) && (isLTR(w.text) || w.text.contains(where: \.isNumber)) : isRTL(w.text)
-            if let last = against.last, last == a { groups[groups.count - 1].append(w) } else { groups.append([w]); against.append(a) }
-        }
-        var out: [LayoutWord] = []
-        for (g, a) in rightToLeft ? Array(zip(groups, against)).reversed() : Array(zip(groups, against)) {
-            out += rightToLeft == a ? g : g.reversed()
-        }
-        // A space belongs between two words if there was one between them on the page.
-        let place = Dictionary(uniqueKeysWithValues: words.enumerated().map { (Key($0.element), $0.offset) }.reduce(into: [Key: Int]()) { $0[$1.0] = $1.1 }.map { ($0.key, $0.value) })
-        for n in out.indices.dropFirst() {
-            guard let i = place[Key(out[n - 1])], let j = place[Key(out[n])] else { continue }
-            out[n].spaceBefore = abs(i - j) == 1 ? words[max(i, j)].spaceBefore : true
-        }
-        return out
-    }
-    private struct Key: Hashable { let x, y: Double; let text: String; init(_ w: LayoutWord) { x = w.rect.x; y = w.rect.y; text = w.text } }
 }

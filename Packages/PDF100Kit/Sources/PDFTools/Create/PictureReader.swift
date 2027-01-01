@@ -14,11 +14,12 @@ enum PictureReader {
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { throw unreadable }
         let count = CGImageSourceGetCount(source)
         guard count > 0 else { throw unreadable }
-        // The JPEG goes into the PDF untouched, so it keeps its full quality.
-        if let info = JPEGInfo(data), info.canEmbed {
+        // The JPEG isn't compressed again, so it keeps its full quality. Its hidden notes, such as the place where it was taken, stay out of the PDF.
+        // If they can't be told apart from the picture, it is drawn anew below.
+        if let info = JPEGInfo(data), info.canEmbed, let jpeg = JPEGFile.withoutHiddenData(data)?.data ?? (info.hasNotes ? nil : data) {
             guard thumbnail(source, 0, 64) != nil else { throw unreadable }
             let layout = ImageLayout(pixelWidth: info.uprightWidth, pixelHeight: info.uprightHeight, dpi: info.dpi, page: page, margin: margin)
-            try builder.add(jpeg: data, info, layout: layout)
+            try builder.add(jpeg: jpeg, info, layout: layout)
             report?(1, 1)
             return CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete ? [] : ["\(name) is cut off, so part of the picture may be missing."]
         }

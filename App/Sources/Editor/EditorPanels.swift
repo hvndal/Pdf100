@@ -26,15 +26,16 @@ struct SelectionBar: View {
                 case .note: chip("Edit note", "square.and.pencil", id: "edit-note") { model.openNote = mark.id }
                 default: EmptyView()
                 }
+                // Early in the row, so it is in sight on every phone. The others can be scrolled to.
+                switch mark.kind {
+                case .replaceText, .replaceImage: chip("Undo change", "arrow.uturn.backward", id: "delete-mark") { model.delete(mark.id) }
+                default: chip("Delete", "trash", id: "delete-mark") { remove() }
+                }
                 if canCopy {
                     if model.pageCount > 1 { chip("More pages", "square.stack", id: "spread", action: onSpread) }
                     chip("Copy", "plus.square.on.square", id: "duplicate") { model.duplicate(mark.id) }
                 }
                 if canTurn { chip("Turn", "rotate.right", id: "turn") { model.turn(mark.id, by: 15) } }
-                switch mark.kind {
-                case .replaceText, .replaceImage: chip("Undo change", "arrow.uturn.backward", id: "delete-mark") { model.delete(mark.id) }
-                default: chip("Delete", "trash", id: "delete-mark") { remove() }
-                }
             }
             .padding(.horizontal, Theme.gutter)
         }
@@ -62,7 +63,7 @@ struct SignPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                SectionLabel("Your signatures")
+                SectionLabel(shelf.items.isEmpty ? "Add a signature" : "Your signatures")
                 if !shelf.items.isEmpty {
                     Button("Edit") { showsAll = true }.font(.small.weight(.semibold)).foregroundStyle(Theme.ink).frame(minWidth: 44, minHeight: 32).contentShape(.rect)
                         .accessibilityLabel("Edit your signatures")
@@ -124,8 +125,8 @@ struct SignPanel: View {
             .accessibilityIdentifier("date")
     }
     private func plain(_ title: String, _ icon: String, isMain: Bool = false) -> some View {
-        HStack(spacing: 6) { Image(systemName: icon).font(.system(size: 14, weight: .semibold)); Text(title).lineLimit(1).minimumScaleFactor(0.7) }
-            .font(.caption100.weight(.semibold)).foregroundStyle(isMain ? Theme.crimson : Theme.ink).padding(.horizontal, 8).frame(width: 108, height: 58)
+        HStack(spacing: 6) { Image(systemName: icon).font(.system(size: 14, weight: .semibold)); Text(title).lineLimit(1).fixedSize() }
+            .font(.caption100.weight(.semibold)).foregroundStyle(isMain ? Theme.crimson : Theme.ink).padding(.horizontal, 12).frame(minWidth: 108, minHeight: 58)
             .background(Theme.card, in: .rect(cornerRadius: 14, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line, lineWidth: 1.5) }.contentShape(.rect)
     }
@@ -318,9 +319,10 @@ private struct WidthMenu: View {
         model.penWidth = w
         Haptics.tick()
         guard var m = model.selection else { return }
+        let points = w * MarkGeometry.unit(model.size(m.page))
         switch m.kind {
-        case let .shape(s, _, filled): m.kind = .shape(s, lineWidth: w, filled: filled)
-        case let .ink(strokes): m.kind = .ink(strokes.map { PageMark.Stroke(points: $0.points, width: w) })
+        case let .shape(s, _, filled): m.kind = .shape(s, lineWidth: points, filled: filled)
+        case let .ink(strokes): m.kind = .ink(strokes.map { PageMark.Stroke(points: $0.points, width: points) })
         default: return
         }
         let n = m
@@ -393,10 +395,7 @@ struct ChipLabel: View {
 /// Size, weight, font and color of text.
 private struct TextStylePanel: View {
     let model: EditorModel
-    private var style: EditorModel.TextStyle {
-        if let m = model.selection, case let .text(_, size, bold, font) = m.kind { return EditorModel.TextStyle(size: size, isBold: bold, font: font, color: m.color) }
-        return model.style
-    }
+    private var style: EditorModel.TextStyle { model.shownStyle }
     private func set(_ edit: (inout EditorModel.TextStyle) -> Void) { var s = style; edit(&s); model.setStyle(s) }
     private static let fonts: [(id: String, title: String)] = [("sans", "Sans"), ("serif", "Serif"), ("mono", "Mono")]
     var body: some View {
@@ -440,13 +439,16 @@ struct PicturePick<Label: View>: View {
     @State private var showsFiles = false
     @State private var photo: PhotosPickerItem?
     @State private var failed = false
+    /// A photo that is only in iCloud can take a while.
+    @State private var isReading = false
 
     init(onPick: @escaping (Data, CGSize) -> Void, @ViewBuilder label: () -> Label) { self.onPick = onPick; self.label = label() }
     var body: some View {
         Menu {
             Button("Photos", systemImage: "photo") { showsPhotos = true }
             Button("Files", systemImage: "folder") { showsFiles = true }
-        } label: { label }
+        } label: { label.opacity(isReading ? 0.4 : 1).overlay { if isReading { ProgressView() } } }
+            .disabled(isReading).accessibilityValue(isReading ? "Loading" : "")
             .photosPicker(isPresented: $showsPhotos, selection: $photo, matching: .images)
             .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.image]) { result in
                 guard case let .success(url) = result else { return }
@@ -464,11 +466,13 @@ struct PicturePick<Label: View>: View {
             .alert("This picture couldn't be opened", isPresented: $failed) { Button("OK") {} } message: { Text("Choose another one.") }
     }
     private func read(_ load: @escaping @Sendable () async -> Data?) {
+        isReading = true
         Task {
             let ready = await Task.detached(priority: .userInitiated) { () -> (data: Data, size: CGSize)? in
                 guard let data = await load() else { return nil }
                 return PictureData.prepared(data)
             }.value
+            isReading = false
             if let ready { onPick(ready.data, ready.size) } else { failed = true }
         }
     }
@@ -482,9 +486,10 @@ struct ContentPanel: View {
     var body: some View {
         VStack(spacing: 8) {
             if let item = model.itemInHand {
+                let page = model.page
                 HStack(spacing: 8) {
-                    PicturePick { data, _ in model.replacePicture(item, with: data) } label: { ChipLabel(title: "Replace picture", icon: "photo") }.accessibilityIdentifier("replace-picture")
-                    ShellChip(title: "Delete picture", icon: "trash") { model.replacePicture(item, with: nil) }.accessibilityIdentifier("delete-picture")
+                    PicturePick { data, _ in model.replacePicture(item, page: page, with: data) } label: { ChipLabel(title: "Replace picture", icon: "photo") }.accessibilityIdentifier("replace-picture")
+                    ShellChip(title: "Delete picture", icon: "trash") { model.replacePicture(item, page: page, with: nil) }.accessibilityIdentifier("delete-picture")
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, Theme.gutter)
@@ -541,7 +546,7 @@ struct RedactPanel: View {
             isBusy = false
             var text = EditorWords.found(hits.found, new: hits.new)
             // A scan looks like text but can't be searched. Saying so prevents a false sense of safety.
-            if (0..<model.pageCount).contains(where: { !model.hasText($0) }) { text += " Pages that are pictures can't be searched, so check those by eye." }
+            if hits.hasPictures { text += " Pages that are pictures can't be searched, so check those by eye." }
             withAnimation(Motion.settle) { result = text }
             if hits.new > 0 { Haptics.thud() } else { Haptics.warning() }
             UIAccessibility.post(notification: .announcement, argument: text)
@@ -566,8 +571,9 @@ struct CropPanel: View {
             }
             if model.pageCount > 1 {
                 VStack(alignment: .leading, spacing: 8) {
+                    SectionLabel("Pages to crop")
                     PagesField(title: "Pages to crop", text: $pages, pageCount: model.pageCount)
-                    FieldNote(text: "All pages are shown on top of each other, so you can see what gets cut off.")
+                    FieldNote(text: EditorWords.layers(model.layered, of: model.pageCount))
                 }
                 .padding(.horizontal, Theme.gutter)
             }

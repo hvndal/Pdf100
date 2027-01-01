@@ -1,8 +1,16 @@
 import Foundation
 
 public enum TextDecoding {
-    /// Text of unknown origin: byte order mark, then UTF-8, then Windows-1252. Never fails.
-    public static func string(_ data: Data) -> String {
+    /// Text of unknown origin: byte order mark, then UTF-8, then the code page that fits best. Never fails.
+    public static func string(_ data: Data) -> String { unicode(data) ?? mended(data) ?? known(data, codePage: TextGuess.codePage(data).code) ?? CodePage.western.decode(data) }
+    /// What to tell the person about text whose letters had to be guessed.
+    public static func note(_ data: Data) -> String? {
+        if unicode(data) != nil { return nil }
+        if mended(data) != nil { return "Some letters in the file are damaged and can't be read." }
+        return TextGuess.codePage(data).isSure ? nil : "The file doesn't say which alphabet it was saved in. If letters look wrong, save it as UTF-8 and try again."
+    }
+
+    private static func unicode(_ data: Data) -> String? {
         if data.hasPrefix([0xEF, 0xBB, 0xBF]) { return String(decoding: data.dropFirst(3), as: UTF8.self) }
         if data.hasPrefix([0xFF, 0xFE]) { return utf16(data.dropFirst(2), bigEndian: false) }
         if data.hasPrefix([0xFE, 0xFF]) { return utf16(data.dropFirst(2), bigEndian: true) }
@@ -14,7 +22,14 @@ public enum TextDecoding {
             if odd > sample.count / 3, even == 0 { return utf16(data, bigEndian: false) }
             if even > sample.count / 3, odd == 0 { return utf16(data, bigEndian: true) }
         }
-        return String(data: data, encoding: .utf8) ?? CodePage.western.decode(data)
+        return String(data: data, encoding: .utf8)
+    }
+    /// UTF-8 with broken places. One broken letter doesn't turn all others into Western ones.
+    private static func mended(_ data: Data) -> String? {
+        let s = String(decoding: data, as: UTF8.self)
+        var broken = 0, whole = 0
+        for u in s.unicodeScalars { if u == "\u{FFFD}" { broken += 1 } else if u.value > 127 { whole += 1 } }
+        return whole > broken ? s : nil
     }
 
     static func utf16(_ data: Data, bigEndian: Bool) -> String {
@@ -53,12 +68,15 @@ public enum TextDecoding {
     }
 
     /// Text in a Windows code page, as used by RTF and Outlook.
-    static func string(_ data: Data, codePage: Int) -> String {
+    static func string(_ data: Data, codePage: Int) -> String { known(data, codePage: codePage) ?? string(data) }
+    /// Nil if the system doesn't know the code page.
+    static func known(_ data: Data, codePage: Int) -> String? {
         switch codePage {
         case 0, 1252, 28591, 20127, 1: return CodePage.western.decode(data)
         case 65001: return claimed(data)
         case 1200: return utf16(data, bigEndian: false)
         case 437, 850: return CodePage.dos.decode(data)
+        case 866: return CodePage.russianDOS.decode(data)
         case 10000: if let s = String(data: data, encoding: .macOSRoman) { return s }
         default: break
         }
@@ -66,28 +84,15 @@ public enum TextDecoding {
         let id = CFStringConvertWindowsCodepageToEncoding(UInt32(codePage))
         if id != kCFStringEncodingInvalidId, let s = text(data, String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(id))) { return s }
         #endif
-        let encoding: String.Encoding? = switch codePage {
-        case 1250: .windowsCP1250
-        case 1251: .windowsCP1251
-        case 1253: .windowsCP1253
-        case 1254: .windowsCP1254
-        case 28592: .isoLatin2
-        case 932: .shiftJIS
-        case 20932, 51932: .japaneseEUC
-        case 50220, 50221, 50222: .iso2022JP
-        default: nil
-        }
-        if let encoding, let s = text(data, encoding) { return s }
-        return string(data)
+        // The numbers of Core Foundation, which also work where its functions are missing.
+        let numbers = [874: 0x41D, 932: 0x420, 936: 0x421, 949: 0x422, 950: 0x423, 1250: 0x501, 1251: 0x502, 1253: 0x503, 1254: 0x504, 1255: 0x505, 1256: 0x506, 1257: 0x507, 28592: 0x202, 20866: 0xA02, 20932: 0x920, 51932: 0x920, 50220: 0x820, 50221: 0x820, 50222: 0x820]
+        return numbers[codePage].flatMap { text(data, String.Encoding(rawValue: 0x8000_0000 | UInt($0))) }
     }
 
-    /// Text that says it is UTF-8. One broken letter doesn't turn all others into Western ones.
+    /// Text that says it is UTF-8.
     private static func claimed(_ data: Data) -> String {
-        if let s = String(data: data, encoding: .utf8) { return s.hasPrefix("\u{FEFF}") ? String(s.dropFirst()) : s }
-        let s = String(decoding: data, as: UTF8.self)
-        var broken = 0, whole = 0
-        for u in s.unicodeScalars { if u == "\u{FFFD}" { broken += 1 } else if u.value > 127 { whole += 1 } }
-        return whole > broken ? s : string(data)
+        guard let s = String(data: data, encoding: .utf8) ?? mended(data) else { return string(data) }
+        return s.hasPrefix("\u{FEFF}") ? String(s.dropFirst()) : s
     }
     /// Decodes everything, or line by line and letter by letter where something is broken. Nil if the system doesn't know the encoding.
     private static func text(_ data: Data, _ encoding: String.Encoding) -> String? {
@@ -118,4 +123,5 @@ struct CodePage {
     }
     static let western = CodePage("€\u{81}‚ƒ„…†‡ˆ‰Š‹Œ\u{8D}Ž\u{8F}\u{90}‘’“”•–—˜™š›œ\u{9D}žŸ" + (0xA0...0xFF).map { String(Unicode.Scalar(UInt8($0))) }.joined())
     static let dos = CodePage("ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u{A0}")
+    static let russianDOS = CodePage("АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмноп░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀рстуфхцчшщъыьэюяЁёЄєЇїЎў°∙·√№¤■\u{A0}")
 }

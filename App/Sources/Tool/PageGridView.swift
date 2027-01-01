@@ -41,9 +41,8 @@ struct PageGridView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(grid.allSelected ? "Select none" : "Select all") { grid.toggleAll(); Haptics.tick() }.foregroundStyle(Theme.crimson).accessibilityIdentifier("selectAll")
             }
-            if !history.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.accessibilityLabel("Undo") }
-            }
+            // Always there, so the title doesn't move when the first change is made.
+            ToolbarItem(placement: .topBarTrailing) { Button { undo() } label: { Image(systemName: "arrow.uturn.backward") }.disabled(history.isEmpty).accessibilityLabel("Undo") }
         }
         .asksBeforeLeaving(grid.isChanged, text: "Your changes to the pages will be lost.")
     }

@@ -83,7 +83,7 @@ struct PageOrderRunner: ToolRunner {
             let pages = try job.selectedPages(count: count)
             let made = try Self.build(source, pages.map { PageSlot(source: $0) }, whole: false, job.report)
             return ToolResult(files: [try job.save(made.data, "\(file.name) \(pages.count == 1 ? "page \(pages[0] + 1)" : "extract")")],
-                              message: "Saved \(PageWords.pages(pages.count)) as a new PDF.", notes: made.notes)
+                              message: "Made a new PDF with \(PageWords.pages(pages.count)).", notes: made.notes)
         case "delete-pages":
             let gone = Set(try job.selectedPages(count: count))
             guard gone.count < count else { throw ToolError("You can't delete every page", "Leave at least one page.") }
@@ -105,7 +105,7 @@ struct PageOrderRunner: ToolRunner {
             if !moved { return try rotate(job, file, source, slots, turned) }
             let made = try Self.build(source, slots, whole: true, job.report)
             let removed = count - Set(slots.map(\.source)).count
-            var message = "Saved \(PageWords.pages(slots.count)) in the new order."
+            var message = "Put \(PageWords.pages(slots.count)) in the new order."
             if removed > 0 { message += " \(PageWords.pages(removed)) left out." }
             return ToolResult(files: [try job.save(made.data, "\(file.name) \(job.tool == "rotate" ? "rotated" : "reordered")")], message: message, notes: made.notes)
         }

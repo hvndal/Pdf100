@@ -154,7 +154,7 @@ enum Gutter {
         var gap = (middle: 0.5, score: 0.0), start = -1
         for x in from...to {
             let marks = x < to ? rows.reduce(0) { $0 + Int(ink[$1 * w + x]) } : Int.max
-            if marks * 200 <= rows.count { if start < 0 { start = x } } else if start >= 0 {
+            if marks <= rows.count / 200 { if start < 0 { start = x } } else if start >= 0 {
                 let width = Double(x - start) / Double(w), middle = Double(x + start) / 2 / Double(w)
                 let score = width * (1 - 3 * abs(middle - 0.5))
                 if width > 0.012, score > gap.score { gap = (middle, score) }

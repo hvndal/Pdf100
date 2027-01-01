@@ -65,7 +65,7 @@ public enum PptxWriter {
                 var body = ""
                 let largest = b.paragraphs.joined().compactMap(\.size).max() ?? 18
                 for p in b.paragraphs {
-                    body += "<a:p>" + p.merged.map { run($0, scale: k, links: &links) }.joined() + "</a:p>"
+                    body += "<a:p>" + (RichDocument.isRightToLeft(p) ? "<a:pPr algn=\"r\" rtl=\"1\"/>" : "") + p.merged.map { run($0, scale: k, links: &links) }.joined() + "</a:p>"
                 }
                 if body.isEmpty { continue }
                 // One line per paragraph must not wrap when the font is a little wider than the original.

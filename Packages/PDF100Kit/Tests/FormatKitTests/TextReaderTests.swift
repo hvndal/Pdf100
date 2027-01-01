@@ -17,6 +17,12 @@ import Testing
         #expect(html.contains("<a href=\"https://example.com/a_b\">https://example.com/a_b</a>.") && html.contains("mailto:me@example.com"))
     }
 
+    @Test func hebrewStartsOnTheRight() throws {
+        #expect(try MarkdownReader.read(Data("# משימות\n\n- לקנות חלב (2 ליטר).".utf8), name: "a.md").html.contains("<html dir=\"rtl\">"))
+        let english = try MarkdownReader.read(Data("# Tasks\n\nשלום".utf8), name: "a.md").html
+        #expect(!english.contains("dir=\"rtl\"") && english.contains("unicode-bidi:plaintext;text-align:start"))
+        #expect(MailPage.html("שלום רב,\n> תודה", isFlowed: false).hasPrefix("<div class=\"mail-t\" dir=\"rtl\">") && MailPage.html("Hi", isFlowed: false).hasPrefix("<div class=\"mail-t\">"))
+    }
     @Test func markdownIsHarmless() throws {
         let html = try md("<script>alert(1)</script>\n\n[x](javascript:alert(1)) ![pic](https://example.com/a.png) <b onclick=x>\n\n[ref]\n\n[ref]: https://example.com/r \"T\"\n")
         #expect(!html.contains("<script") && !html.contains("href=\"javascript") && !html.contains("<img") && !html.contains("<b "))

@@ -116,6 +116,8 @@ struct ScanPage: Identifiable, Equatable, Sendable {
     var quad: ScanQuad
     var result: URL
     var preview: UIImage
+    /// Quarter turns clockwise, for a page that was photographed lying on its side.
+    var turns = 0
 }
 
 /// Straightens photos of paper. Works on files, one at a time, so a stack of pages never fills the memory.
@@ -131,7 +133,7 @@ enum ScanDesk {
         let quad = PageFinder.quad(in: VNImageRequestHandler(ciImage: upright)) ?? hint ?? .full
         return cut(ScanPage(id: id, original: original, quad: quad, result: original, preview: UIImage()), quad: quad, in: folder)
     }
-    /// Cuts the page out again with other corners.
+    /// Cuts the page out again with other corners, or turned another way.
     static func cut(_ page: ScanPage, quad: ScanQuad, in folder: URL) -> ScanPage? {
         guard let image = CIImage(contentsOf: page.original) else { return nil }
         let w = image.extent.width, h = image.extent.height
@@ -140,8 +142,9 @@ enum ScanDesk {
             "inputTopLeft": corner(quad.topLeft), "inputTopRight": corner(quad.topRight), "inputBottomRight": corner(quad.bottomRight), "inputBottomLeft": corner(quad.bottomLeft),
         ])
         guard flat.extent.width > 8, flat.extent.height > 8, !flat.extent.isInfinite else { return nil }
+        let sides: [CGImagePropertyOrientation] = [.up, .right, .down, .left]
         let result = folder.appending(path: "page-\(page.id.uuidString)-\(UUID().uuidString.prefix(4)).jpg")
-        guard write(flat, to: result), let preview = thumbnail(result) else { return nil }
+        guard write(flat.oriented(sides[page.turns & 3]), to: result), let preview = thumbnail(result) else { return nil }
         if page.result != page.original { try? FileManager.default.removeItem(at: page.result) }
         var out = page
         out.quad = quad; out.result = result; out.preview = preview
@@ -169,14 +172,22 @@ enum ScanDesk {
     /// The outline in the camera's own coordinates.
     private(set) var quad: ScanQuad?
     private(set) var step = SteadyHand.Step.searching
-    private(set) var isBusy = false
+    private var isCutting = false
+    /// Which of the picked photos is being loaded.
+    private(set) var loading: (number: Int, count: Int)?
+    /// Finishing has to wait for a photo that is on its way, and for all photos that were picked together.
+    var isBusy: Bool { isCutting || loading != nil }
     private(set) var pages: [ScanPage] = []
     var isAuto = true
     var usesFlash = false
     /// The page to take again. The next photo replaces it.
     var retaking: UUID?
     var problem: String?
+    /// Something covers the camera: the photos, a question or the pages to check. Nothing may be taken by itself behind it.
+    var isPaused = false
     @ObservationIgnored private var hand = SteadyHand()
+    @ObservationIgnored private var batch: Task<Void, Never>?
+    @ObservationIgnored private var isThrownAway = false
     let folder: URL
 
     init() {
@@ -211,47 +222,67 @@ enum ScanDesk {
         guard isLive else { return }
         if let found, let now = quad, found.distance(to: now) < 0.15 { quad = now.mixed(with: found, 0.5) } else { quad = found }
         guard !isBusy else { return }
+        if isPaused { hand.rest(); step = .searching; return }
         let next = hand.see(found, at: time)
         step = isAuto ? next : .searching
         if isAuto, next == .capture { capture() } else if !isAuto { hand.forget() }
     }
     func capture() {
         guard isLive, !isBusy else { return }
-        isBusy = true
+        isCutting = true
         hand.took(quad)
         Haptics.tap()
         // The live picture lies on its side. The photo is upright, a quarter turn clockwise.
         let hint = quad?.turned
         worker.takePhoto(flash: usesFlash) { [weak self] data in
             guard let self else { return }
-            guard let data else { self.isBusy = false; self.problem = "That photo didn't work. Try again."; return }
+            guard let data else { self.isCutting = false; self.problem = "That photo didn't work. Try again."; return }
             Task { await self.keep(data, hint: hint) }
         }
     }
     /// Straightens a photo and puts it with the others.
     private func keep(_ data: Data, hint: ScanQuad?) async {
+        // A photo that arrives after everything was thrown away must not make the folder again.
+        guard !isThrownAway else { return }
+        isCutting = true
+        defer { isCutting = false }
         let folder = self.folder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let page = await Task.detached(priority: .userInitiated) { ScanDesk.page(from: data, hint: hint, in: folder) }.value
-        isBusy = false
+        guard !isThrownAway else { return }
         guard let page else { problem = "That photo couldn't be saved. Free up some space and try again."; Haptics.warning(); return }
         problem = nil
         if let old = retaking, let i = pages.firstIndex(where: { $0.id == old }) { discard(pages[i]); pages[i] = page; retaking = nil } else { pages.append(page) }
         UIAccessibility.post(notification: .announcement, argument: "Page \(pages.count) captured")
     }
-    /// Photos picked instead of taken go through the same steps.
-    func add(_ photos: [Data]) async {
-        isBusy = true
-        for p in photos { isBusy = true; await keep(p, hint: nil) }
-        isBusy = false
+    /// Photos picked instead of taken go through the same steps, one after another. Each one is loaded when its turn comes, which takes a while if it is only in iCloud.
+    func add(_ photos: [() async -> Data?]) {
+        guard loading == nil, !photos.isEmpty else { return }
+        problem = nil
+        loading = (1, photos.count)
+        batch = Task {
+            var missed = 0
+            for (i, load) in photos.enumerated() {
+                loading = (i + 1, photos.count)
+                let data = await load()
+                guard !Task.isCancelled else { return }
+                if let data { await keep(data, hint: nil) } else { missed += 1 }
+            }
+            loading = nil
+            if missed > 0 { problem = missed == 1 ? "One picture couldn't be loaded." : "\(missed) pictures couldn't be loaded." }
+        }
     }
-    func recut(_ id: UUID, to quad: ScanQuad) async {
-        guard let page = pages.first(where: { $0.id == id }) else { return }
-        isBusy = true
-        let folder = self.folder
-        let new = await Task.detached(priority: .userInitiated) { ScanDesk.cut(page, quad: quad, in: folder) }.value
-        isBusy = false
-        if let new, let i = pages.firstIndex(where: { $0.id == id }) { pages[i] = new } else { problem = "Those corners don't work. Try moving them a little." }
+    func recut(_ id: UUID, to quad: ScanQuad) async { await cut(id, problem: "Those corners don't work. Try moving them a little.") { $0.quad = quad } }
+    /// A quarter turn clockwise.
+    func turn(_ id: UUID) async { await cut(id, problem: "This page couldn't be turned. Free up some space and try again.") { $0.turns = ($0.turns + 1) % 4 } }
+    private func cut(_ id: UUID, problem text: String, _ edit: (inout ScanPage) -> Void) async {
+        guard !isBusy, var page = pages.first(where: { $0.id == id }) else { return }
+        edit(&page)
+        isCutting = true
+        let folder = self.folder, wanted = page
+        let new = await Task.detached(priority: .userInitiated) { ScanDesk.cut(wanted, quad: wanted.quad, in: folder) }.value
+        isCutting = false
+        if let new, let i = pages.firstIndex(where: { $0.id == id }) { pages[i] = new; problem = nil } else { problem = text }
     }
     func delete(_ id: UUID) {
         guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
@@ -271,5 +302,5 @@ enum ScanDesk {
         }
         return out
     }
-    func throwAway() { try? FileManager.default.removeItem(at: folder) }
+    func throwAway() { isThrownAway = true; batch?.cancel(); try? FileManager.default.removeItem(at: folder) }
 }

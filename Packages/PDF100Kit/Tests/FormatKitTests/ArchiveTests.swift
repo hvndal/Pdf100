@@ -84,6 +84,39 @@ import Testing
         #expect(TextDecoding.string(Data([0xCF, 0xF0, 0xE8]), charset: "windows-1251") == "При")
     }
 
+    @Test func olderAlphabetsAreRecognized() throws {
+        // Files that don't name their alphabet, as Excel saves them. The numbers are those of Core Foundation.
+        let samples: [(code: UInt, text: String)] = [
+            (0x502, "Имя;Город;Сумма\r\nИван Петров;Москва;100"), (0x502, "Назва;Місто\nОлена Шевченко;Львів"), (0xA02, "Привет, мир. Это простой текст на русском языке."),
+            (0x501, "Imię;Miasto\nŁukasz Żółć;Łódź"), (0x501, "Jméno;Město\nJiří Dvořák;Plzeň"), (0x501, "Név;Város\nKovács Győző;Győr"),
+            (0x503, "Όνομα;Πόλη\nΓιώργος Παπαδόπουλος;Αθήνα"), (0x504, "Ad;Şehir\nAyşe Yılmaz;Iğdır\nGökhan Çağlar;İstanbul"), (0x505, "שם;עיר;סכום\nדוד כהן;תל אביב;100"),
+            (0x506, "الاسم;المدينة;المبلغ\nمحمد علي;القاهرة;100"), (0x507, "Vardas;Miestas\nŽydrūnas Šimkus;Šiauliai\nGintarė Vaičiūnė;Panevėžys"),
+            (0x421, "你好，世界。这是一个简单的中文文本。"), (0x423, "姓名,城市,金額\n陳小明,台北市,100\n王美麗,高雄市,20"), (0x422, "이름,도시,금액\n김철수,서울,100\n이영희,부산,20"),
+        ]
+        for (code, text) in samples {
+            let data = text.data(using: String.Encoding(rawValue: 0x8000_0000 | code))
+            guard let data else { Issue.record("can't write \(text)"); continue }
+            #expect(TextDecoding.string(data) == text)
+        }
+        let japanese = "名前,住所,金額\n山田太郎,東京都新宿区,100\nさとう花子,大阪市,20".data(using: .shiftJIS)
+        #expect(japanese.map { TextDecoding.string($0) } == "名前,住所,金額\n山田太郎,東京都新宿区,100\nさとう花子,大阪市,20")
+        // Western text stays as it is.
+        for text in ["Müller;Gänseweg 5;100 m²\nGroß;Köln;20 m³", "Café", "¿Qué tal? ¡Mañana! 1ª planta", "Søren;Århus", "He said “hello” – it’s £5", "São Paulo, ações, coração"] {
+            let data = try #require(text.data(using: .windowsCP1252))
+            #expect(TextDecoding.string(data) == text && TextDecoding.note(data) == nil)
+        }
+        // A guess is said to be one, unless it is the language of the phone.
+        let russian = try #require("Имя;Город;Сумма".data(using: .windowsCP1251))
+        #expect(!TextGuess.codePage(russian, language: "en-US").isSure && TextGuess.codePage(russian, language: "ru-RU").isSure)
+    }
+
+    @Test func oneBrokenLetterDoesNotSpoilTheRest() {
+        // A file that was cut in the middle of a letter
+        let cut = Data(String(repeating: "Größe über Straße\n", count: 3).utf8) + Data([0xC3])
+        #expect(TextDecoding.string(cut) == String(repeating: "Größe über Straße\n", count: 3) + "\u{FFFD}")
+        #expect(TextDecoding.note(cut)?.contains("damaged") == true && TextDecoding.note(Data("Größe".utf8)) == nil)
+    }
+
     @Test func iWorkPreviews() throws {
         let small = Sample.png(10, 10), large = Sample.png(40, 60), pdf = Data("%PDF-1.4 test".utf8)
         let new = try file(Sample.zip([("Index/Document.iwa", "x")], ["preview.jpg": large, "preview-micro.jpg": small]), "a.pages")

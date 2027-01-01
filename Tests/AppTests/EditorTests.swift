@@ -220,6 +220,17 @@ private let a4 = CGSize(width: 595, height: 842)
         #expect(c.page == 3 && c.id != m.id && c.rect.width == 100); #expect(near(c.rect.center, P(890, 1534)))
         #expect(MarkGeometry.copy(m, to: 1, from: a4, size: CGSize(width: 50, height: 50)).rect.width <= 50)
     }
+    /// A photo that became a page can be 3000 points wide. A signature of the usual size would be a speck there.
+    @Test func hugePagesGetLargerThings() {
+        for paper in [a4, CGSize(width: 842, height: 595), CGSize(width: 612, height: 792), CGSize(width: 842, height: 1191)] { #expect(MarkGeometry.unit(paper) == 1, "Real paper keeps real sizes") }
+        let photo = CGSize(width: 3024, height: 4032)
+        #expect(near(MarkGeometry.unit(photo), 3024.0 / 612)); #expect(MarkGeometry.unit(.zero) == 1)
+        let m = mark(.text("Hi", size: 14 * MarkGeometry.unit(photo), bold: false, font: "sans"), R(x: 1000, y: 1000, width: 200, height: 80)), c = MarkGeometry.copy(m, to: 1, from: photo, size: a4)
+        guard case let .text(_, size, _, _) = c.kind else { Issue.record("No text"); return }
+        #expect(near(size, 14), "Copied to a normal page it has a normal size again")
+        guard case let .text(_, big, _, _) = MarkGeometry.scaled(m, by: 8).kind else { Issue.record("No text"); return }
+        #expect(near(big, 14 * 8 * MarkGeometry.unit(photo)))
+    }
 }
 
 @Suite struct CropMathTests {
@@ -326,6 +337,17 @@ private let a4 = CGSize(width: 595, height: 842)
         let small = s.see(tiny, at: 0.7)
         #expect(small == .searching)
     }
+    /// While the photos or the pages to check are in front of the camera.
+    @Test func nothingIsTakenRightAfterAPause() {
+        var s = SteadyHand()
+        _ = s.see(quad(), at: 0)
+        s.rest()
+        let back = s.see(quad(), at: 3), later = s.see(quad(), at: 3.6)
+        #expect(back == .holding(0) && later == .capture)
+        s.rest()
+        let same = s.see(quad(), at: 9)
+        #expect(same == .waiting, "The page that was just taken isn't taken again")
+    }
 }
 
 @Suite struct FormFlowTests {
@@ -403,6 +425,9 @@ private let a4 = CGSize(width: 595, height: 842)
     @Test func wordsCount() {
         #expect(EditorWords.button(.redact, action: "Redact", count: 2) == "Redact 2 areas"); #expect(EditorWords.button(.redact, action: "Redact", count: 1) == "Redact 1 area"); #expect(EditorWords.button(.sign, action: "Save signed copy", count: 3) == "Save signed copy")
         #expect(EditorWords.found(3, new: 1) == "1 match marked."); #expect(EditorWords.found(0, new: 0) == "No matches in this file.")
+        let all = EditorWords.layers(2, of: 2)
+        #expect(all.hasPrefix("All pages") && EditorWords.layers(1, of: 12) == all && EditorWords.layers(200, of: 200) == all)
+        #expect(EditorWords.layers(40, of: 200).hasPrefix("40 of 200 pages")); #expect(!EditorWords.layers(1, of: 200).hasPrefix("All"))
     }
     @Test func datesAndStamps() throws {
         let day = Date(timeIntervalSince1970: 1_780_000_000), utc = try #require(TimeZone(identifier: "UTC"))
@@ -481,10 +506,10 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
         }
         return (bytes, w, h)
     }
-    private func document(_ words: String) throws -> InputFile {
+    private func document(_ words: String, size: CGSize? = nil, second: String? = nil) throws -> InputFile {
         let url = FileManager.default.temporaryDirectory.appending(path: "editor-\(UUID().uuidString).pdf")
-        try UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: a4)).writePDF(to: url) { c in
-            for _ in 0..<2 { c.beginPage(); (words as NSString).draw(at: CGPoint(x: 72, y: 100), withAttributes: [.font: UIFont.systemFont(ofSize: 20)]) }
+        try UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: size ?? a4)).writePDF(to: url) { c in
+            for words in [words, second ?? words] { c.beginPage(); (words as NSString).draw(at: CGPoint(x: 72, y: 100), withAttributes: [.font: UIFont.systemFont(ofSize: 20)]) }
         }
         return InputFile(url: url)
     }
@@ -497,6 +522,23 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
         let solid = stride(from: 3, to: p.bytes.count, by: 4).filter { p.bytes[$0] > 200 }.count
         #expect(solid > 500 && solid < p.width * p.height / 3)
         #expect(SignatureArt.drawn([], color: SignatureArt.black, kind: .signature) == nil)
+    }
+    /// The pad lies in a sheet and in a scroll view. Both follow a finger that goes up or down, and used to take it away after a few points.
+    @Test func nothingTakesTheFingerOffTheSignaturePad() throws {
+        let pad = InkPadView(frame: CGRect(x: 0, y: 0, width: 340, height: 170))
+        #expect(!pad.gestureRecognizerShouldBegin(UIPanGestureRecognizer()))
+        let pen = try #require(pad.gestureRecognizers?.compactMap { $0 as? StrokeGesture }.first)
+        #expect(pen.slop == 0 && pad.gestureRecognizerShouldBegin(pen))
+        #expect(!pen.canBePrevented(by: UIPanGestureRecognizer()) && !pen.canBePrevented(by: UITapGestureRecognizer()))
+        let empty = pad.accessibilityValue
+        pad.show([InkBrush.signature([InkBrush.Touch(x: 10, y: 10, time: 0)])], color: SignatureArt.black)
+        let signed = pad.accessibilityValue
+        #expect(empty == "Empty" && signed == "Signed")
+    }
+    @Test func aQuickStraightLineIsASignatureToo() throws {
+        let down = (0...12).map { InkBrush.Touch(x: 100, y: 10 + Double($0) * 12, time: Double($0) * 0.008) }, across = down.map { InkBrush.Touch(x: $0.y, y: 80, time: $0.time) }
+        let tall = try #require(SignatureArt.drawn([InkBrush.signature(down)], color: SignatureArt.black, kind: .signature)), wide = try #require(SignatureArt.drawn([InkBrush.signature(across)], color: SignatureArt.black, kind: .signature))
+        #expect(tall.height > 140 && tall.width < 20); #expect(wide.width > 140 && wide.height < 20)
     }
     @Test func typedSignaturesUseEveryFont() throws {
         for f in SignatureArt.fonts {
@@ -523,7 +565,7 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
         let model = EditorModel(tool: try #require(Catalog.tool("redact")), file: try document("Account 4821 is secret"))
         model.load()
         let first = await model.markAll("4821")
-        #expect(first.found == 2 && first.new == 2)
+        #expect(first.found == 2 && first.new == 2 && !first.hasPictures)
         let mark = try #require(model.state.on(1).first)
         #expect(mark.kind == .redact && mark.rect.x > 100 && mark.rect.y > 90 && mark.rect.maxY < 135, "The box is where the number is: \(mark.rect)")
         let again = await model.markAll("4821")
@@ -541,6 +583,79 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
             #expect(hits.found == 2 && hits.new == 2, "\(words) in \(stored)")
         }
     }
+    @Test func searchingTellsWhenAPageIsAPicture() async throws {
+        let model = EditorModel(tool: try #require(Catalog.tool("redact")), file: try document("Account 4821", second: ""))
+        model.load()
+        let hits = await model.markAll("4821")
+        #expect(hits.found == 1 && hits.hasPictures)
+    }
+    @Test func thingsSuitAHugePage() throws {
+        let photo = CGSize(width: 3000, height: 4000), unit = MarkGeometry.unit(photo)
+        let model = EditorModel(tool: try #require(Catalog.tool("add-content")), file: try document("Photo", size: photo))
+        model.load()
+        #expect(near(model.unit, unit))
+        model.place(.check, at: PageMark.Point(1500, 2000))
+        let check = try #require(model.state.marks.first)
+        #expect(near(check.rect.width, 14 * unit))
+        model.place(.text("2026-05-28"), at: PageMark.Point(1500, 3000))
+        guard case let .text(_, size, _, _)? = model.selection?.kind else { Issue.record("No text"); return }
+        #expect(near(size, model.style.size * unit)); #expect(near(model.shownStyle.size, model.style.size), "The panel shows the size as on a normal page")
+        var larger = model.shownStyle
+        larger.size = 20
+        model.setStyle(larger)
+        guard case let .text(_, now, _, _)? = model.selection?.kind else { Issue.record("No text"); return }
+        #expect(near(now, 20 * unit))
+    }
+    @Test func aDateNearTheEdgeStaysOnOneLine() throws {
+        let model = EditorModel(tool: try #require(Catalog.tool("add-content")), file: try document("Form"))
+        model.load()
+        model.place(.text("28 May 2026"), at: PageMark.Point(300, 300))
+        let middle = try #require(model.selection).rect
+        model.place(.text("28 May 2026"), at: PageMark.Point(585, 500))
+        let edge = try #require(model.selection).rect
+        #expect(near(edge.height, middle.height) && near(edge.width, middle.width), "\(edge) against \(middle)")
+        #expect(edge.maxX <= Double(a4.width) && edge.x > 400)
+    }
+    @Test func changingALineIsOneStep() throws {
+        let model = EditorModel(tool: try #require(Catalog.tool("edit-content")), file: try document("Form"))
+        model.load()
+        // What tapping a line does once its colors are known.
+        let line = PageMark(page: 0, rect: R(x: 72, y: 100, width: 60, height: 24), kind: .replaceText(original: "Form", with: "Form"))
+        model.add(line)
+        model.typing = line.id
+        model.finishTyping(line.id, "Letter")
+        let changed = try #require(model.state[line.id])
+        #expect(changed.kind == .replaceText(original: "Form", with: "Letter"))
+        model.undo()
+        #expect(!model.hasMarks && !model.canUndo, "One step back, and the page is as it was")
+        model.redo()
+        model.finishTyping(line.id, "Report")
+        model.undo()
+        let before = try #require(model.state[line.id])
+        #expect(before.kind == .replaceText(original: "Form", with: "Letter"), "A second change is a step of its own")
+    }
+    @Test func aNoteStaysHoweverItsSheetCloses() throws {
+        let model = EditorModel(tool: try #require(Catalog.tool("annotate")), file: try document("Form"))
+        model.load()
+        func open() -> UUID {
+            let m = PageMark(page: 0, rect: R(x: 100, y: 100, width: 24, height: 24), kind: .note(""))
+            model.add(m); model.openNote = m.id
+            return m.id
+        }
+        let id = open()
+        // What was typed, nothing typed, and everything rubbed out again. Only the Delete button deletes an older note.
+        for typed in ["Ask about this", nil, "  "] {
+            model.openNote = id
+            model.closeNote(typed)
+            let note = try #require(model.state[id])
+            #expect(model.openNote == nil && note.kind == .note("Ask about this"))
+        }
+        let empty = open(), typed = open()
+        model.closeNote("Second")
+        model.openNote = empty
+        model.closeNote(nil)
+        #expect(model.state.marks.map(\.id) == [id, typed], "A note without words leaves the page")
+    }
     @Test func stampsBecomePicturesWhenSaved() throws {
         let model = EditorModel(tool: try #require(Catalog.tool("stamp")), file: try document("Offer"))
         model.load()
@@ -549,7 +664,8 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
         #expect(model.spread(id, to: [1]) == 1)
         #expect(model.hasUnsaved)
         let marks = model.finished()
-        #expect(marks.map(\.page) == [0, 1] && !model.hasUnsaved)
+        // Saving has only started now. It can still be stopped or fail, so leaving has to ask until then and after.
+        #expect(marks.map(\.page) == [0, 1] && model.hasUnsaved)
         for m in marks { guard case let .image(png) = m.kind else { Issue.record("Not a picture"); continue }; #expect(try pixels(png).width > 200) }
     }
     @Test func emptyTextIsNeverSaved() throws {
@@ -584,6 +700,43 @@ private final class MemoryKeyStore: VaultKeyStore, @unchecked Sendable {
         #expect(image.height > image.width)
         let bytes = try #require(Pixels.rgba(image)), middle = (image.height / 2 * image.width + image.width / 2) * 4, corner = (12 * image.width + 12) * 4
         #expect(bytes[middle] > 230 && bytes[corner] > 200, "Only the paper is left")
+    }
+    private func plainPhoto(width: CGFloat, height: CGFloat) -> Data {
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        // Dark at the top, so it shows which side is up.
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).jpegData(withCompressionQuality: 0.95) { c in
+            UIColor.white.setFill(); c.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            UIColor.black.setFill(); c.fill(CGRect(x: 0, y: 0, width: width, height: height / 4))
+        }
+    }
+    @Test func aPageOnItsSideCanBeTurned() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "scan-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var page = try #require(ScanDesk.page(from: plainPhoto(width: 800, height: 600), hint: nil, in: folder))
+        page.turns = 1
+        let turned = try #require(ScanDesk.cut(page, quad: .full, in: folder)), image = try #require(UIImage(contentsOfFile: turned.result.path)?.cgImage)
+        #expect(image.height > image.width, "It was wider than tall")
+        let bytes = try #require(Pixels.rgba(image)), row = image.height / 2 * image.width
+        #expect(bytes[(row + 40) * 4] > 200 && bytes[(row + image.width - 40) * 4] < 60, "Turned clockwise, the top is on the right")
+        // Moving the corners afterwards keeps the turn.
+        let again = try #require(ScanDesk.cut(turned, quad: .full, in: folder)), second = try #require(UIImage(contentsOfFile: again.result.path)?.cgImage)
+        #expect(again.turns == 1 && second.height > second.width)
+    }
+    @Test func photosPickedTogetherFinishTogether() async throws {
+        let model = ScanModel(), photo = plainPhoto(width: 300, height: 400)
+        defer { model.throwAway() }
+        var busy: [Bool] = []
+        model.add([{ busy.append(model.isBusy); return photo }, { busy.append(model.isBusy); return nil }, { busy.append(model.isBusy); return photo }])
+        #expect(model.isBusy, "Done is off from the first moment")
+        for _ in 0..<400 where model.isBusy { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(busy == [true, true, true] && model.pages.count == 2 && model.problem == "One picture couldn't be loaded.")
+    }
+    @Test func photosStopLoadingAfterLeaving() async throws {
+        let model = ScanModel(), photo = plainPhoto(width: 300, height: 400)
+        model.add([{ model.throwAway(); return photo }, { photo }])
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(model.pages.isEmpty && !FileManager.default.fileExists(atPath: model.folder.path))
     }
 }
 #endif

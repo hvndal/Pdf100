@@ -42,8 +42,6 @@ struct SignaturePad: View {
             }
             .padding(.horizontal, Theme.gutter).padding(.top, 28).padding(.bottom, 16)
         }
-        // Dragging on the pad must draw, not scroll.
-        .scrollDisabled(way == .draw && !isLarge)
         .scrollBounceBehavior(.basedOnSize)
         .background(Theme.card.ignoresSafeArea())
         .presentationDetents(way == .draw ? [.height(470), .large] : [.height(520), .large])
@@ -62,8 +60,6 @@ struct SignaturePad: View {
             read { try? await item.loadTransferable(type: Data.self) }
         }
     }
-    @Environment(\.dynamicTypeSize) private var type
-    private var isLarge: Bool { type.isAccessibilitySize }
     private var isReady: Bool {
         switch way { case .draw: !strokes.isEmpty; case .type: !words.trimmingCharacters(in: .whitespaces).isEmpty; case .scan: scan != nil }
     }
@@ -192,7 +188,6 @@ private struct InkPad: UIViewRepresentable {
     private var strokes: [[InkBrush.Dab]] = []
     private var color = SignatureArt.black
     private var touches: [InkBrush.Touch] = []
-    private var finger: UITouch?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -205,42 +200,37 @@ private struct InkPad: UIViewRepresentable {
         accessibilityIdentifier = "signature-pad"
         // Lets a finger draw while VoiceOver is on.
         accessibilityTraits = .allowsDirectInteraction
+        // Plain touches are taken away as soon as the sheet or the scroll view starts to move.
+        let pen = StrokeGesture(target: self, action: #selector(drew))
+        pen.slop = 0
+        addGestureRecognizer(pen)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { nil }
 
     func show(_ s: [[InkBrush.Dab]], color: String) {
         guard s != strokes || color != self.color else { return }
         strokes = s; self.color = color
-        accessibilityValue = s.isEmpty ? "Empty" : "Signed"
         setNeedsDisplay()
     }
+    override var accessibilityValue: String? { get { strokes.isEmpty ? "Empty" : "Signed" } set {} }
     override func draw(_ rect: CGRect) {
         guard let c = UIGraphicsGetCurrentContext() else { return }
         SignatureArt.draw(strokes, color: CGColor.hex(color), in: c)
         if !touches.isEmpty { SignatureArt.draw([InkBrush.signature(touches)], color: CGColor.hex(color), in: c) }
     }
-    override func touchesBegan(_ new: Set<UITouch>, with event: UIEvent?) {
-        guard finger == nil, let t = new.first else { return }
-        finger = t
-        touches = [sample(t)]
+    /// UIKit asks this for the sheet and the scroll view too. Neither may move while a finger is on the pad.
+    override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool { !(g is UIPanGestureRecognizer) }
+
+    @objc private func drew(_ pen: StrokeGesture) {
+        touches = pen.samples.map { InkBrush.Touch(x: Double($0.point.x), y: Double($0.point.y), time: $0.time) }
+        // A stroke that iOS interrupts, for example for a call, stays as far as it was drawn.
+        if pen.state == .ended || pen.state == .cancelled {
+            let stroke = InkBrush.signature(touches)
+            touches = []
+            // Shown at once, so nothing flickers while the change travels through SwiftUI.
+            strokes.append(stroke)
+            onStroke?(stroke)
+        }
         setNeedsDisplay()
     }
-    override func touchesMoved(_ moved: Set<UITouch>, with event: UIEvent?) {
-        guard let finger, moved.contains(finger) else { return }
-        for t in event?.coalescedTouches(for: finger) ?? [finger] { touches.append(sample(t)) }
-        setNeedsDisplay()
-    }
-    override func touchesEnded(_ ended: Set<UITouch>, with event: UIEvent?) { finish(ended) }
-    override func touchesCancelled(_ ended: Set<UITouch>, with event: UIEvent?) { finish(ended) }
-    private func finish(_ ended: Set<UITouch>) {
-        guard let finger, ended.contains(finger) else { return }
-        self.finger = nil
-        let stroke = InkBrush.signature(touches)
-        touches = []
-        // Shown at once, so nothing flickers while the change travels through SwiftUI.
-        strokes.append(stroke)
-        onStroke?(stroke)
-        setNeedsDisplay()
-    }
-    private func sample(_ t: UITouch) -> InkBrush.Touch { let p = t.preciseLocation(in: self); return InkBrush.Touch(x: Double(p.x), y: Double(p.y), time: t.timestamp) }
 }

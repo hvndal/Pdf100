@@ -11,6 +11,10 @@ struct RootView: View {
     @State private var isCollecting = false
     /// More may have been shared while the first files were being copied.
     @State private var collectsAgain = false
+    /// Files are on their way in from another app.
+    @State private var isBringingIn = false
+    /// Shared files that couldn't be copied, so the same ones are mentioned once.
+    @State private var missed: [String] = []
 
     var body: some View {
         @Bindable var app = app
@@ -18,21 +22,28 @@ struct RootView: View {
             if shell.needsOnboarding {
                 OnboardingView { files in finish(with: files) }.transition(.opacity)
             } else {
-                MainTabs(isLaunching: isLaunching).transition(.opacity)
+                MainTabs(isBusy: isLaunching || isBringingIn).transition(.opacity)
             }
+            if isBringingIn, !isLaunching { AddingPill().transition(.opacity) }
             if isLaunching { LaunchView { isLaunching = false }.zIndex(1) }
         }
+        .animation(Motion.quick, value: isBringingIn)
         .environment(shell)
         .sheet(isPresented: $app.showsUnlock) { UnlockSheet() }
         .task { await start() }
         .onOpenURL { url in Task { await open(url) } }
         .onChange(of: phase) { _, now in
-            if now == .active { Task { await collect() } }
+            #if DEBUG && targetEnvironment(simulator)
+            if now == .background { DebugLaunch.share() }
+            #endif
+            // Files may have been moved or deleted in the Files app in the meantime.
+            if now == .active { Task { await collect(); if !app.library.isLoading { await app.library.refresh() } } }
         }
     }
 
     private func start() async {
         if LaunchFlags.isTest { Samples.prepare() }
+        Library.tidyUp()
         PDF100Shortcuts.updateAppShortcutParameters()
         await app.library.refresh()
         #if DEBUG && targetEnvironment(simulator)
@@ -54,12 +65,18 @@ struct RootView: View {
             app.start(tool, shell: shell)
             return
         }
+        isBringingIn = true
+        defer { isBringingIn = false }
+        // iOS leaves its own copy when another app hands a file over.
+        let isOurs = Library.isHandOver(url)
+        // No tool opens a raw photo, so it becomes a JPG on the way in.
+        let photo = Intake.isRaw(url) ? await Intake.fit([url], to: [.jpg]).first : nil
+        defer { if let photo { Intake.cleanUp([photo]) } }
         do {
-            let files = try await app.library.add([url])
-            // iOS leaves its own copy here when another app hands a file over.
-            if url.deletingLastPathComponent().lastPathComponent == "Inbox", url.path.hasPrefix(Library.folder.path) { try? FileManager.default.removeItem(at: url) }
+            let files = try await app.library.add([photo ?? url])
+            if isOurs { try? FileManager.default.removeItem(at: url) }
             if shell.needsOnboarding { shell.finishOnboarding() }
-            show(files)
+            app.show(files, shell: shell)
         } catch { app.say("That file couldn't be opened. Try adding it from Files") }
     }
     /// Brings in what arrived through the share menu.
@@ -67,27 +84,30 @@ struct RootView: View {
         // Launching and coming to the front both ask for this. Two at once would bring in the same file twice.
         guard !isCollecting else { collectsAgain = true; return }
         isCollecting = true
-        defer { isCollecting = false }
-        var files: [InputFile] = []
-        repeat { collectsAgain = false; files += await app.library.takeShared() } while collectsAgain
-        guard !files.isEmpty else { return }
-        if shell.needsOnboarding { shell.finishOnboarding() }
-        show(files)
-    }
-    /// Someone in the middle of a tool keeps their place. The new files are in the list, one tap away.
-    private func show(_ files: [InputFile]) {
-        if app.hasOpenTool {
-            app.say(files.count == 1 ? "\(files[0].name) was added to Files" : "\(files.count) files were added to Files")
-        } else {
-            app.tab = .home
-            app.homePath = [.files(files)]
+        defer { isCollecting = false; isBringingIn = false }
+        var files: [InputFile] = [], left: [String] = []
+        repeat {
+            collectsAgain = false
+            let shared = Library.shared()
+            guard !shared.isEmpty else { left = []; continue }
+            isBringingIn = true
+            let got = await app.library.take(shared)
+            files += got.files
+            left = got.missed
+        } while collectsAgain
+        if !files.isEmpty {
+            if shell.needsOnboarding { shell.finishOnboarding() }
+            app.show(files, shell: shell)
         }
+        if !left.isEmpty, left != missed { app.say(Wording.stillWaiting(left)) }
+        missed = left
     }
 }
 
 /// The three tabs, each with its own screens, and the floating bar.
 private struct MainTabs: View {
-    let isLaunching: Bool
+    /// The app is still starting, or files are on their way in from another app.
+    let isBusy: Bool
     @Environment(AppModel.self) private var app
     @Environment(ShellModel.self) private var shell
     @State private var visited: Set<AppTab> = [.home]
@@ -100,13 +120,15 @@ private struct MainTabs: View {
             tab(.tools) { NavigationStack(path: $app.toolsPath) { ToolsView().shellRoutes() } }
             tab(.files) { NavigationStack(path: $app.filesPath) { FilesView().shellRoutes() } }
             if showsBar { TabBar(tab: $app.tab).padding(.bottom, 4).transition(.move(edge: .bottom).combined(with: .opacity)) }
-            if let toast = app.toast { ToastView(toast: toast).id(toast.id).padding(.bottom, 80).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            // Above the tab bar, or above the two buttons a tool can have, so it never covers what someone wants to tap next.
+            if let toast = app.toast { ToastView(toast: toast).id(toast.id).padding(.bottom, app.path.isEmpty ? 80 : 146).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(Motion.settle, value: showsBar)
         .background(Theme.paper.ignoresSafeArea())
         .sheet(item: $shell.asking) { tool in
             AddFileSheet(kinds: tool.input.kinds, allowsMany: tool.input.max > 1) { files in app.open(.tool(tool.id, files)) }
         }
+        .offersUnsavedResults(when: isCalm)
         .onChange(of: app.tab) { _, now in visited.insert(now) }
         .onChange(of: app.homePath) { old, new in note(old, new) }
         .onChange(of: app.toolsPath) { old, new in note(old, new) }
@@ -116,12 +138,17 @@ private struct MainTabs: View {
             PendingTool.shared.id = nil
             app.start(tool, shell: shell)
         }
-        .task(id: canStartAds) { if canStartAds { await app.ads.start { canStartAds && !app.store.isUnlocked } } }
+        // Not `.task`, which would stop halfway when someone opens something and never begin again.
+        .onChange(of: canStartAds, initial: true) { _, canStart in
+            if canStart { Task { await app.ads.start { canStartAds && !app.store.isUnlocked } } }
+        }
     }
 
-    private var showsBar: Bool { app.path.isEmpty && !shell.isSearching }
-    /// Ads start only on a calm first screen after onboarding, so their consent question never interrupts a job.
-    private var canStartAds: Bool { !isLaunching && shell.isStoreReady && app.path.isEmpty && !shell.isSearching && shell.asking == nil && !app.showsUnlock }
+    private var showsBar: Bool { app.path.isEmpty && !shell.searching.contains(app.tab) }
+    /// A first screen with nothing open on it or on its way.
+    private var isCalm: Bool { !isBusy && showsBar && shell.asking == nil && !app.showsUnlock }
+    /// Ads start only on a calm first screen after onboarding, so their consent question never interrupts a job. Files that aren't saved yet come first.
+    private var canStartAds: Bool { isCalm && shell.isStoreReady && !UnsavedResults.shared.isDue }
     /// Remembers a tool when its screen opens, however it was reached.
     private func note(_ old: [Route], _ new: [Route]) {
         if new.count > old.count, case let .tool(id, _)? = new.last { shell.used(id) }
@@ -143,15 +170,16 @@ private extension View {
     func shellRoutes() -> some View { navigationDestination(for: Route.self) { RouteView(route: $0) } }
 }
 
+/// Each screen has its route as its identity. Without it, a file that arrives while another one is open would keep the old file's screen.
 private struct RouteView: View {
     let route: Route
     var body: some View {
         switch route {
-        case let .group(group): GroupView(group: group)
+        case let .group(group): GroupView(group: group).id(route)
         case let .files(files):
-            if files.count == 1, let file = files.first { FileScreen(files: files).zoomTarget(file.url.lastPathComponent) } else { FileScreen(files: files) }
-        case let .tool(id, files): if let tool = Catalog.tool(id) { ToolScreenView(tool: tool, files: files) }
-        case let .viewer(file): ViewerView(file: file).zoomTarget(file.url.lastPathComponent)
+            if files.count == 1, let file = files.first { FileScreen(files: files).id(route).zoomTarget(file.url.lastPathComponent) } else { FileScreen(files: files).id(route) }
+        case let .tool(id, files): if let tool = Catalog.tool(id) { ToolScreenView(tool: tool, files: files).id(route) }
+        case let .viewer(file): ViewerView(file: file).id(route).zoomTarget(file.url.lastPathComponent)
         case .settings: SettingsView()
         }
     }
@@ -195,8 +223,8 @@ private struct TabBar: View {
 /// A short message that leaves on its own. Swipe it down to dismiss it sooner.
 private struct ToastView: View {
     let toast: AppModel.Toast
+    @Environment(AppModel.self) private var app
     @State private var drag: CGFloat = 0
-    @State private var isGone = false
     @State private var isUsed = false
     var body: some View {
         HStack(spacing: 12) {
@@ -215,13 +243,12 @@ private struct ToastView: View {
         .background(Color(red: 0x1B / 255, green: 0x1A / 255, blue: 0x1C / 255), in: .rect(cornerRadius: 16, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.12)) }
         .padding(.horizontal, Theme.gutter)
-        .offset(y: max(0, drag)).opacity(isGone ? 0 : 1)
-        .allowsHitTesting(!isGone)
+        .offset(y: max(0, drag))
         .gesture(DragGesture(minimumDistance: 8).onChanged { drag = $0.translation.height }.onEnded { v in
             if v.translation.height > 24 { leave() } else { withAnimation(Motion.settle) { drag = 0 } }
         })
         .accessibilityElement(children: .contain)
         .onAppear { AccessibilityNotification.Announcement(toast.text).post() }
     }
-    private func leave() { withAnimation(Motion.leave) { drag = 90; isGone = true } }
+    private func leave() { app.end(toast) }
 }

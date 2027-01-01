@@ -76,7 +76,8 @@ struct ImageExportRunner: ToolRunner {
         if !reduced.isEmpty { notes.append("\(ExportWords.list(reduced)) \(reduced.count == 1 ? "is" : "are") too large for this sharpness, so \(reduced.count == 1 ? "it" : "they") came out a little less sharp.") }
         if format == .gif { notes.append("GIF only has 256 colors, so photos can look grainy.") }
         let name = format == .gif || format == .bmp || format == .jpg || format == .png || format == .heic || format == .tiff ? format.rawValue.uppercased() : "WebP"
-        let message = joined ? "Saved \(ExportWords.pages(indices.count)) in one \(name) file." : "Saved \(ExportWords.pages(indices.count)) as \(name)."
+        // Nothing is saved yet when this shows. That happens when the person picks a place for the files.
+        let message = joined ? "Put \(ExportWords.pages(indices.count)) into one \(name) file." : "Made \(indices.count) \(name) \(indices.count == 1 ? "picture" : "pictures")."
         return ToolResult(files: urls, message: message, notes: notes)
     }
 

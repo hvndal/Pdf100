@@ -36,10 +36,12 @@ struct FileListView: View {
                     OptionsForm(tool: session.tool, state: $session.form, problems: session.problems, picks: session.picks.url)
                     if let caution = session.tool.caution { NoteBox(text: caution) }
                 }
+                // The list rounds the corners of every row, clear ones too, and would cut the outlines in this one.
+                .padding(.vertical, 10)
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets())
             }
         }
-        .listStyle(.insetGrouped).scrollContentBackground(.hidden).listSectionSpacing(12).contentMargins(.top, 4, for: .scrollContent)
+        .listStyle(.insetGrouped).scrollContentBackground(.hidden).listSectionSpacing(12).contentMargins(.top, 4, for: .scrollContent).contentMargins(.horizontal, Theme.gutter, for: .scrollContent)
         .screen()
         .bottomBar {
             if let note { Text(note).font(.caption100).foregroundStyle(Theme.inkSoft).contentTransition(.numericText()).animation(Motion.quick, value: note) }

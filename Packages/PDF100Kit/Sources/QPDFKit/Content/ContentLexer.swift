@@ -39,7 +39,7 @@ public indirect enum ContentValue: Equatable, Sendable {
     }
     static func escape(name: String) -> String {
         var out = "/"
-        for b in name.dropFirst(name.hasPrefix("/") ? 1 : 0).utf8 {
+        for b in PDFName.bytes(name.hasPrefix("/") ? String(name.dropFirst()) : name) {
             if b > 32, b < 127, !ContentLexer.isDelimiter(b), b != 35 { out.unicodeScalars.append(Unicode.Scalar(b)) } else { out += String(format: "#%02X", b) }
         }
         return out
@@ -74,6 +74,13 @@ public struct ContentLexer {
         var out: [ContentOperator] = []
         while let op = lexer.next() { out.append(op) }
         return (out, lexer.isDamaged)
+    }
+
+    /// How many saved states a stream leaves open, and how many it restores without having saved them.
+    static func balance(_ content: Data) -> (open: Int, extra: Int) {
+        var lexer = ContentLexer([UInt8](content)), open = 0, extra = 0
+        while let op = lexer.next() { if op.name == "q" { open += 1 } else if op.name == "Q" { if open > 0 { open -= 1 } else { extra += 1 } } }
+        return (open, extra)
     }
 
     static func isSpace(_ b: UInt8) -> Bool { b == 32 || b == 10 || b == 13 || b == 9 || b == 0 || b == 12 }
@@ -172,11 +179,9 @@ public struct ContentLexer {
     }
 
     private mutating func nameText() -> String {
-        var out: [UInt8] = []
-        while at < bytes.count, ContentLexer.isRegular(bytes[at]) {
-            if bytes[at] == 35, at + 2 < bytes.count, let h = hexDigit(bytes[at + 1]), let l = hexDigit(bytes[at + 2]) { out.append(h << 4 | l); at += 3 } else { out.append(bytes[at]); at += 1 }
-        }
-        return String(decoding: out, as: UTF8.self)
+        let from = at
+        while at < bytes.count, ContentLexer.isRegular(bytes[at]) { at += 1 }
+        return PDFName.unescaped(bytes[from..<at])
     }
 
     private func hexDigit(_ b: UInt8) -> UInt8? {

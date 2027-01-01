@@ -70,7 +70,7 @@ public struct FieldFinder {
             var word = "", wordBox: ContentRect = .none
             func endWord() {
                 let t = word.trimmingCharacters(in: .whitespaces)
-                if !t.isEmpty { texts.append(Text(t, box(wordBox))) }
+                if !t.isEmpty { texts.append(Text(ReadingOrder.turned(t), box(wordBox))) }
                 word = ""; wordBox = .none
             }
             func endRun() {

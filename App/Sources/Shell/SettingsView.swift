@@ -36,7 +36,7 @@ struct SettingsView: View {
                     ForEach(Preferences.papers) { Text($0.title).tag($0.id) }
                 }
             } label: {
-                Row(icon: "doc", title: "Page size", detail: "What tools start with", highlighted: true) {
+                Row(icon: "doc", title: "Page size", detail: "Used unless you pick another", highlighted: true) {
                     HStack(spacing: 6) {
                         Text(Preferences.papers.first { $0.id == shell.paper }?.title ?? "A4").font(.caption100)
                         Image(systemName: "chevron.up.chevron.down").font(.small).accessibilityHidden(true)
@@ -54,7 +54,7 @@ struct SettingsView: View {
                 Row(icon: "checkmark.seal", title: "Ads are removed", detail: "Thank you for supporting PDF 100.", highlighted: true) { EmptyView() }
             } else {
                 Button { Haptics.tap(); app.showsUnlock = true } label: {
-                    Row(icon: "sparkles", title: "Remove ads", detail: "One payment. Yours for good.", highlighted: true) { SettingsChevron() }
+                    Row(icon: "sparkles", title: "Remove ads", detail: "One payment. Yours for good.", highlighted: true) { RowChevron() }
                 }
                 .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("remove-ads")
                 RowDivider()
@@ -65,7 +65,7 @@ struct SettingsView: View {
                 if app.ads.canChangePrivacy {
                     RowDivider()
                     Button { Task { await app.ads.changePrivacy() } } label: {
-                        Row(icon: "hand.raised", title: "Ad privacy choices", detail: "Change what you agreed to", highlighted: true) { SettingsChevron() }
+                        Row(icon: "hand.raised", title: "Ad privacy choices", detail: "Change what you agreed to", highlighted: true) { RowChevron() }
                     }
                     .buttonStyle(PressStyle(scale: 0.99))
                 }
@@ -87,13 +87,13 @@ struct SettingsView: View {
     private var privacy: some View {
         Card {
             NavigationLink { PrivacyView() } label: {
-                Row(icon: "shield", title: "Your files stay on this iPhone", detail: "No uploads and no account", highlighted: true) { SettingsChevron() }
+                Row(icon: "shield", title: "Your files stay on this iPhone", detail: "No uploads and no account", highlighted: true) { RowChevron() }
             }
             .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("privacy")
             if let policy = URL(string: Self.policy) {
                 RowDivider()
                 Link(destination: policy) {
-                    Row(icon: "doc.plaintext", title: "Privacy policy", detail: "Opens in your browser", highlighted: true) { SettingsChevron() }
+                    Row(icon: "doc.plaintext", title: "Privacy policy", detail: "Opens in your browser", highlighted: true) { RowChevron() }
                 }
                 .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("privacy-policy")
             }
@@ -101,20 +101,16 @@ struct SettingsView: View {
     }
     private var more: some View {
         Card {
-            NavigationLink { SavedSignaturesView() } label: { Row(icon: "signature", title: "Saved signatures", detail: "Kept only on this iPhone", highlighted: true) { SettingsChevron() } }
+            NavigationLink { SavedSignaturesView() } label: { Row(icon: "signature", title: "Saved signatures", detail: "Kept only on this iPhone", highlighted: true) { RowChevron() } }
                 .buttonStyle(PressStyle())
             RowDivider()
-            NavigationLink { ShortcutsView() } label: { Row(icon: "mic", title: "Siri and Shortcuts", highlighted: true) { SettingsChevron() } }
+            NavigationLink { ShortcutsView() } label: { Row(icon: "mic", title: "Siri and Shortcuts", highlighted: true) { RowChevron() } }
                 .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("shortcuts")
             RowDivider()
-            NavigationLink { LicensesView() } label: { Row(icon: "info.circle", title: "Open source licenses", highlighted: true) { SettingsChevron() } }
+            NavigationLink { LicensesView() } label: { Row(icon: "info.circle", title: "Open source licenses", highlighted: true) { RowChevron() } }
                 .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("licenses")
         }
     }
-}
-
-private struct SettingsChevron: View {
-    var body: some View { Image(systemName: "chevron.right").font(.small).foregroundStyle(Theme.inkSoft).accessibilityHidden(true) }
 }
 
 /// What happens to files, and what the ads do. Written to be exactly true.
@@ -124,7 +120,7 @@ struct PrivacyView: View {
         Point(icon: "iphone", title: "Your files never leave this iPhone", text: "Every tool runs on this device. Nothing you open, scan or make is uploaded, and there is no account. Copies are kept in the app's own folder, which you can see in the Files app and delete at any time."),
         Point(icon: "link", title: "When the app goes online", text: "If you type a web address, the app loads that page or file. The App Store is asked about your purchase. Ads load from Google. That's all."),
         Point(icon: "megaphone", title: "Ads come from Google", text: "Ads keep the app free. Google may use information about your device, such as its advertising ID if you allow it, to choose and count ads. Google never gets your files, their names or what's in them."),
-        Point(icon: "checkmark.seal", title: "Paying removes the ads", text: "After you buy the unlock, the app stops loading ads."),
+        Point(icon: "checkmark.seal", title: "Paying removes the ads", text: "After you pay, the app stops loading ads."),
         Point(icon: "camera", title: "Camera and photos", text: "The camera is used only while you scan. The app sees only the photos you pick."),
     ]
     var body: some View {
@@ -152,11 +148,12 @@ struct PrivacyView: View {
 
 /// What Siri understands. iOS adds these by itself, so there is nothing to set up.
 struct ShortcutsView: View {
-    private struct Phrase: Identifiable { let tool: ToolID, words: String; var id: ToolID { tool } }
+    /// `tool` gives the icon. Without one the words are about any tool.
+    private struct Phrase: Identifiable { var tool: ToolID?; let words: String; var id: String { words } }
     private let phrases = [
         Phrase(tool: "compress", words: "Compress a PDF with PDF 100"), Phrase(tool: "merge", words: "Merge PDFs with PDF 100"),
         Phrase(tool: "ocr", words: "Make a PDF searchable with PDF 100"), Phrase(tool: "encrypt", words: "Protect a PDF with PDF 100"),
-        Phrase(tool: "from-jpg", words: "Turn pictures into a PDF with PDF 100"), Phrase(tool: "from-camera", words: "Open a tool in PDF 100"),
+        Phrase(tool: "from-jpg", words: "Turn pictures into a PDF with PDF 100"), Phrase(words: "Open a tool in PDF 100"),
     ]
     var body: some View {
         ScrollView {
@@ -165,7 +162,7 @@ struct ShortcutsView: View {
                 Card {
                     ForEach(Array(phrases.enumerated()), id: \.element.id) { i, p in
                         if i > 0 { RowDivider() }
-                        Row(icon: Catalog.tool(p.tool)?.icon ?? "mic", title: "“\(p.words)”", highlighted: true) { EmptyView() }
+                        Row(icon: p.tool.flatMap { Catalog.tool($0)?.icon } ?? "square.grid.2x2", title: "“\(p.words)”", highlighted: true) { EmptyView() }
                     }
                 }
                 Text("More tools are available as actions inside the Shortcuts app.").font(.caption100).foregroundStyle(Theme.inkSoft)

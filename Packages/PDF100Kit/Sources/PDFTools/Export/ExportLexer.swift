@@ -1,4 +1,5 @@
 import Foundation
+import QPDFKit
 
 /// One operand of a page's drawing instructions.
 enum ExportOperand {
@@ -149,7 +150,7 @@ struct ExportLexer {
         while i < b.count, isRegular(b[i]) {
             if b[i] == 0x23, i + 2 < b.count, let h = Self.hexDigit(b[i + 1]), let l = Self.hexDigit(b[i + 2]) { out.append(h << 4 | l); i += 3 } else { out.append(b[i]); i += 1 }
         }
-        return String(decoding: out, as: UTF8.self)
+        return PDFName.text(out)
     }
     static func hexDigit(_ c: UInt8) -> UInt8? {
         switch c { case 0x30...0x39: c - 0x30; case 0x41...0x46: c - 0x37; case 0x61...0x66: c - 0x57; default: nil }

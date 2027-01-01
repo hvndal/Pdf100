@@ -134,10 +134,16 @@ struct PageCanvas: UIViewRepresentable {
             let first = await worker.tile(page: n, rect: full, scale: max(0.2, fit * max(2, scale)))
             guard !Task.isCancelled, let self, let first else { return }
             self.show(first)
-            guard isCrop, self.model.pageCount > 1 else { return }
-            let all = await worker.ghost(size: size, scale: max(0.2, fit * 2))
-            guard !Task.isCancelled, let all else { return }
-            self.show(all)
+            let count = self.model.pageCount
+            guard isCrop, count > 1 else { return }
+            self.model.layered = 1
+            // A long file shows some of its pages soon, and the others once they are all drawn.
+            for most in count > 40 ? [40, count] : [count] {
+                let pages = await worker.ghost(size: size, scale: max(0.2, fit * 2), most: most)
+                guard !Task.isCancelled, let pages else { return }
+                self.show(pages)
+                self.model.layered = most
+            }
         }
     }
     private func show(_ image: CGImage) {
@@ -219,18 +225,28 @@ struct PageCanvas: UIViewRepresentable {
     }
     private func paintSelection(_ m: PageMark, _ c: CGContext) {
         let crimson = UIColor(Theme.crimsonFill)
-        if MarkGeometry.isLine(m) { let e = MarkGeometry.ends(m); knob(space.toView(e.start), c); knob(space.toView(e.end), c); return }
-        let box = space.toView(m.rect).insetBy(dx: -4, dy: -4), middle = CGPoint(x: box.midX, y: box.midY)
+        if MarkGeometry.isLine(m) { let h = handles(m); knob(h.start, c); knob(h.end, c); return }
+        // While typing, the frame goes around the words on screen, which lie level. The mark itself only grows when typing ends.
+        let typed = editing == m.id ? editor?.frame : nil
+        let box = (typed ?? space.toView(m.rect)).insetBy(dx: -4, dy: -4), middle = CGPoint(x: box.midX, y: box.midY)
         c.saveGState()
-        c.translateBy(x: middle.x, y: middle.y); c.rotate(by: CGFloat(m.rotation) * .pi / 180); c.translateBy(x: -middle.x, y: -middle.y)
+        if typed == nil { c.translateBy(x: middle.x, y: middle.y); c.rotate(by: CGFloat(m.rotation) * .pi / 180); c.translateBy(x: -middle.x, y: -middle.y) }
         let path = UIBezierPath(roundedRect: box, cornerRadius: min(8, box.height / 3))
-        if m.kind != .redact, editing != m.id { UIColor(red: 0xFC / 255, green: 0xED / 255, blue: 0xF0 / 255, alpha: 0.35).setFill(); path.fill() }
+        // Multiplied, so the ink inside stays as dark as it will be in the file.
+        if m.kind != .redact, editing != m.id { UIColor(red: 0xFC / 255, green: 0xED / 255, blue: 0xF0 / 255, alpha: 0.35).setFill(); path.fill(with: .multiply, alpha: 1) }
         crimson.setStroke()
         path.lineWidth = 1.5
         path.setLineDash([4, 3], count: 2, phase: 0)
         path.stroke()
         if editing != m.id, isResizable(m) { knob(CGPoint(x: box.minX, y: box.minY), c); knob(CGPoint(x: box.maxX, y: box.maxY), c) }
         c.restoreGState()
+    }
+    /// Where the two handles of a line are. The one of an arrow's tip sits a little further out, so the tip stays in sight.
+    private func handles(_ m: PageMark) -> (start: CGPoint, end: CGPoint) {
+        let e = MarkGeometry.ends(m), a = space.toView(e.start)
+        var b = space.toView(e.end)
+        if case .shape(.arrow, _, _) = m.kind { let t = CGFloat(m.rotation) * .pi / 180; b.x += 14 * cos(t); b.y += 14 * sin(t) }
+        return (a, b)
     }
     private func knob(_ p: CGPoint, _ c: CGContext) {
         let r = CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)
@@ -339,7 +355,8 @@ struct PageCanvas: UIViewRepresentable {
             if h != nil { Haptics.tap() }
             return
         }
-        if let m = model.selection, let grabbed = grab(m, at: start) { action = grabbed; return }
+        // A pen always writes, also right next to a line that is selected.
+        if model.canvasTool != .pen, let m = model.selection, let grabbed = grab(m, at: start) { action = grabbed; return }
         switch model.canvasTool {
         case .highlight, .underline, .strikethrough: action = .text(from: p)
         case .pen: action = .pen
@@ -357,9 +374,9 @@ struct PageCanvas: UIViewRepresentable {
         guard m.page == shownPage else { return nil }
         func close(_ p: CGPoint) -> Bool { hypot(p.x - v.x, p.y - v.y) <= 26 }
         if MarkGeometry.isLine(m) {
-            let e = MarkGeometry.ends(m)
-            if close(space.toView(e.end)) { return .end(m, isStart: false) }
-            if close(space.toView(e.start)) { return .end(m, isStart: true) }
+            let h = handles(m)
+            if close(h.end) { return .end(m, isStart: false) }
+            if close(h.start) { return .end(m, isStart: true) }
         } else if isResizable(m) {
             let box = PageMark.Rect(center: m.rect.center, width: m.rect.width + space.toPage(length: 8), height: m.rect.height + space.toPage(length: 8))
             // The far corner first: on a tiny mark both are under the finger, and pulling outward is what people expect.
@@ -402,7 +419,10 @@ struct PageCanvas: UIViewRepresentable {
                 draft = MarkGeometry.fitted(m, to: MarkGeometry.resized(m.rect, rotation: m.rotation, corner: corner, to: p, keepsShape: keeps, minimum: 8))
             }
         case let .end(m, isStart):
-            let e = MarkGeometry.ends(m), l = isStart ? straight(from: e.end, to: p, flips: true) : straight(from: e.start, to: p, flips: false)
+            // The end moves as far as the finger does. It doesn't jump to it, because the handle can be picked up beside its middle.
+            let from = space.toPage(stroke.start), e = MarkGeometry.ends(m), old = isStart ? e.start : e.end
+            let to = PageMark.Point(old.x + p.x - from.x, old.y + p.y - from.y)
+            let l = isStart ? straight(from: e.end, to: to, flips: true) : straight(from: e.start, to: to, flips: false)
             var n = m; n.rect = l.rect; n.rotation = l.rotation; draft = n
         case let .text(from): draft = textMark(from: from, to: p)
         case .pen:
@@ -456,20 +476,20 @@ struct PageCanvas: UIViewRepresentable {
         return flips ? MarkGeometry.line(from: end, to: a) : MarkGeometry.line(from: a, to: end)
     }
     private func shapeMark(_ s: PageMark.Shape, from a: PageMark.Point, to b: PageMark.Point) -> PageMark? {
-        let id = draft?.id ?? UUID(), kind = PageMark.Kind.shape(s, lineWidth: model.penWidth, filled: model.fillsShapes && (s == .rectangle || s == .ellipse))
+        let id = draft?.id ?? UUID(), kind = PageMark.Kind.shape(s, lineWidth: model.penWidth * model.unit, filled: model.fillsShapes && (s == .rectangle || s == .ellipse))
         if s == .line || s == .arrow { let l = straight(from: a, to: b, flips: false); return PageMark(page: shownPage, rect: l.rect, kind: kind, color: model.penColor, rotation: l.rotation, id: id) }
         guard let r = PageMark.Rect(a, b).clipped(to: space.page) else { return nil }
         return PageMark(page: shownPage, rect: r, kind: kind, color: model.penColor, id: id)
     }
     private func inkMark(_ points: [PageMark.Point]) -> PageMark? {
         guard let box = PageMark.Rect(around: points) else { return nil }
-        return PageMark(page: shownPage, rect: box, kind: .ink([PageMark.Stroke(points: points, width: model.penWidth)]), color: model.penColor, id: draft?.id ?? UUID())
+        return PageMark(page: shownPage, rect: box, kind: .ink([PageMark.Stroke(points: points, width: model.penWidth * model.unit)]), color: model.penColor, id: draft?.id ?? UUID())
     }
     private func textMark(from a: PageMark.Point, to b: PageMark.Point) -> PageMark? {
         guard model.hasText(shownPage) else {
             // A scan has no text to hold on to, so the marker covers what the finger covers.
             guard let r = PageMark.Rect(a, b).clipped(to: space.page), r.width > 2 else { return nil }
-            return markup([r.height < 10 ? PageMark.Rect(center: r.center, width: r.width, height: 12) : r])
+            return markup([r.height < 10 * model.unit ? PageMark.Rect(center: r.center, width: r.width, height: 12 * model.unit) : r])
         }
         guard let page = model.pdfPage(shownPage) else { return nil }
         let frame = page.editorFrame
@@ -501,6 +521,12 @@ struct PageCanvas: UIViewRepresentable {
             return
         }
         if model.canvasTool == .edit { tapContent(p); return }
+        // A tap with the pen is a dot, as on the letter i. It must not pick up the stem instead.
+        if model.canvasTool == .pen, model.armed == nil {
+            model.selected = nil
+            if onPage, let dot = inkMark([p]) { model.add(dot, selects: false) }
+            return
+        }
         // Check marks are placed one after another, so close ones must not get in the way.
         let places = model.armed.map { $0 == .check || $0 == .cross } ?? false
         if !places, let m = topMark(at: p) { tapMark(m); return }
@@ -528,8 +554,8 @@ struct PageCanvas: UIViewRepresentable {
         if let best { model.edit(best) } else { model.selected = nil; model.itemInHand = nil }
     }
     private func addNote(at p: PageMark.Point) {
-        let m = PageMark(page: shownPage, rect: PageMark.Rect(center: p, width: 24, height: 24), kind: .note(""), color: "#FFD60A")
-        model.add(MarkGeometry.kept(m, on: space.page, inset: 24))
+        let m = PageMark(page: shownPage, rect: PageMark.Rect(center: p, width: 24 * model.unit, height: 24 * model.unit), kind: .note(""), color: "#FFD60A")
+        model.add(MarkGeometry.kept(m, on: space.page, inset: 24 * model.unit))
         model.openNote = m.id
         Haptics.tap()
     }
@@ -743,13 +769,14 @@ struct PageCanvas: UIViewRepresentable {
     }
     private func placeAtRest(_ what: Placeable) { model.place(what, at: space.visible?.center ?? PageMark.Point(Double(space.page.width) / 2, Double(space.page.height) / 2)) }
     private func addBox() {
-        let r = PageMark.Rect(center: PageMark.Point(Double(space.page.width) / 2, Double(space.page.height) / 2), width: Double(space.page.width) * 0.4, height: 24)
+        let r = PageMark.Rect(center: PageMark.Point(Double(space.page.width) / 2, Double(space.page.height) / 2), width: Double(space.page.width) * 0.4, height: 24 * model.unit)
         model.add(PageMark(page: shownPage, rect: r, kind: .redact, color: "#000000"))
     }
     private func zoom(_ f: CGFloat) { space.magnify(by: f, around: CGPoint(x: bounds.midX, y: bounds.midY)); place(); UIAccessibility.post(notification: .layoutChanged, argument: nil) }
 
     private func markSpot(_ m: PageMark) -> PageSpot {
-        let id = m.id, s = spot(MarkGeometry.bounds(m), EditorWords.name(m, stamp: model.state.stamps[id]), id: "mark")
+        // A dot or a straight line has no size of its own, and VoiceOver skips what has none.
+        let id = m.id, s = spot(MarkGeometry.bounds(m).grown(2 * model.unit), EditorWords.name(m, stamp: model.state.stamps[id]), id: "mark")
         if model.selected == id { s.accessibilityTraits = [.button, .selected] }
         s.onActivate = { [weak self] in self?.tapMark(m); return true }
         var actions = [act("Delete") { [weak self] in self?.model.delete(id) }]
@@ -796,15 +823,15 @@ struct PageCanvas: UIViewRepresentable {
         }
     }
     private func cropSpot() -> PageSpot {
-        let r = model.cropRect, size = space.page
+        let r = model.cropRect, size = space.page, step = 10 * model.unit
         let s = spot(r, "Crop frame", id: "crop-frame")
         s.accessibilityValue = "\(Int((r.width / Double(max(1, size.width)) * 100).rounded())) percent of the width, \(Int((r.height / Double(max(1, size.height)) * 100).rounded())) percent of the height"
         s.accessibilityTraits = .adjustable
-        s.onAdjust = { [weak self] up in guard let self else { return }; self.model.setCrop(CropMath.inset(self.model.cropRect, by: up ? -10 : 10, page: self.space.page)) }
+        s.onAdjust = { [weak self] up in guard let self else { return }; self.model.setCrop(CropMath.inset(self.model.cropRect, by: up ? -step : step, page: self.space.page)) }
         func pull(_ name: String, _ h: CropMath.Handle, _ d: PageMark.Point) -> UIAccessibilityCustomAction {
             act(name) { [weak self] in guard let self else { return }; self.model.setCrop(CropMath.dragged(self.model.cropRect, h, by: d, page: self.space.page, ratio: self.model.cropPreset?.ratio)) }
         }
-        s.accessibilityCustomActions = [pull("Cut more from the top", .top, PageMark.Point(0, 10)), pull("Cut more from the bottom", .bottom, PageMark.Point(0, -10)), pull("Cut more from the left", .left, PageMark.Point(10, 0)), pull("Cut more from the right", .right, PageMark.Point(-10, 0))]
+        s.accessibilityCustomActions = [pull("Cut more from the top", .top, PageMark.Point(0, step)), pull("Cut more from the bottom", .bottom, PageMark.Point(0, -step)), pull("Cut more from the left", .left, PageMark.Point(step, 0)), pull("Cut more from the right", .right, PageMark.Point(-step, 0))]
         return s
     }
 }

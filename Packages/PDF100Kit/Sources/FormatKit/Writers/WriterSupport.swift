@@ -34,6 +34,62 @@ extension Array where Element == RichDocument.Run {
     var plainText: String { map(\.text).joined() }
 }
 
+// MARK: Right to left
+
+extension RichDocument {
+    /// Whether text reads from right to left: it opens with such a word, or has more of them than of others.
+    static func isRightToLeft(_ text: String) -> Bool {
+        guard LayoutBidi.isRTL(text) else { return false }
+        var right = 0, left = 0, opens: Bool?
+        for word in text.split(whereSeparator: \.isWhitespace) {
+            let w = String(word), rtl = LayoutBidi.isRTL(w)
+            guard rtl || LayoutBidi.isLTR(w) else { continue }
+            if opens == nil { opens = rtl }
+            if rtl { right += 1 } else { left += 1 }
+        }
+        // "Name: John Smith" in Hebrew has more Latin words than Hebrew ones.
+        return opens == true ? 4 * right >= left : right > left
+    }
+    static func isRightToLeft(_ runs: [Run]) -> Bool { isRightToLeft(runs.plainText) }
+    /// Whether the first column of a table belongs on the right.
+    static func isRightToLeft(_ rows: [[[Run]]]) -> Bool {
+        var right = 0, left = 0
+        for row in rows { for cell in row { let t = cell.plainText; if isRightToLeft(t) { right += 1 } else if LayoutBidi.isLTR(t) { left += 1 } } }
+        return right > left
+    }
+    /// Whether most of the document reads from right to left.
+    var isRightToLeft: Bool {
+        var right = 0, left = 0
+        for b in blocks {
+            switch b {
+            case .heading(_, let r), .paragraph(let r, _), .listItem(let r, _, _): if Self.isRightToLeft(r) { right += 1 } else if LayoutBidi.isLTR(r.plainText) { left += 1 }
+            case .table(let rows, _): if Self.isRightToLeft(rows) { right += 1 } else { left += 1 }
+            case .image, .pageBreak: break
+            }
+        }
+        return right > left
+    }
+    /// Cuts text where its direction changes. `base` is the direction of the paragraph, which marks and numbers follow.
+    static func directions(_ text: String, base: Bool) -> [(text: String, rightToLeft: Bool)] {
+        guard base || LayoutBidi.isRTL(text) else { return [(text, false)] }
+        var out: [(text: String, rightToLeft: Bool)] = [], open = "", last = base
+        func add(_ s: String, _ rtl: Bool) {
+            guard !s.isEmpty else { return }
+            if let l = out.last, l.rightToLeft == rtl { out[out.count - 1].text += s } else { out.append((s, rtl)) }
+        }
+        for c in text {
+            let s = String(c)
+            // A number after a Latin word reads on with it: "Windows 11".
+            let rtl = LayoutBidi.isRTL(s), strong = rtl || LayoutBidi.isLTR(s) || c.isNumber && !last
+            guard strong else { open.append(c); continue }
+            add(open, last == rtl ? rtl : base); open = ""
+            add(s, rtl); last = rtl
+        }
+        add(open, base)
+        return out
+    }
+}
+
 extension RichDocument {
     struct ListEntry { var runs: [Run]; var ordered: Bool; var level: Int }
     enum Part { case block(Block), list([ListEntry]) }
@@ -87,6 +143,8 @@ extension RichDocument {
 /// Shared HTML for the web page and the ebook. Output is also valid XHTML.
 struct FlowHTML {
     let bodySize: Double
+    /// The page reads from right to left, so parts that don't have to say so.
+    let rightToLeft: Bool
     /// Address for a picture, or nil to leave it out.
     let image: (String) -> String?
 
@@ -107,16 +165,25 @@ struct FlowHTML {
         }.joined()
     }
 
+    private func direction(_ rtl: Bool) -> String { rtl ? " dir=\"rtl\"" : rightToLeft ? " dir=\"ltr\"" : "" }
+    private func direction(_ runs: [RichDocument.Run]) -> String {
+        // Figures alone go the way of the page.
+        let text = runs.plainText
+        return LayoutBidi.isRTL(text) || LayoutBidi.isLTR(text) ? direction(RichDocument.isRightToLeft(text)) : ""
+    }
+
     func list(_ items: [RichDocument.ListEntry]) -> String {
+        // The markers stand on the side of the list, so all of it has one direction.
+        let dir = direction(2 * items.filter { RichDocument.isRightToLeft($0.runs) }.count > items.count)
         var out = "", open: [(level: Int, tag: String)] = []
         for item in items {
             let tag = item.ordered ? "ol" : "ul"
             while open.count > 1, let top = open.last, top.level > item.level { out += "</li></\(top.tag)>"; open.removeLast() }
             if let top = open.last, item.level <= top.level {
                 out += "</li>"
-                if top.tag != tag { out += "</\(top.tag)>\n<\(tag)>" }
+                if top.tag != tag { out += "</\(top.tag)>\n<\(tag)\(dir)>" }
                 open[open.count - 1] = (item.level, tag)
-            } else { out += "<\(tag)>"; open.append((item.level, tag)) }
+            } else { out += "<\(tag)\(dir)>"; open.append((item.level, tag)) }
             out += "<li>" + runs(item.runs)
         }
         for o in open.reversed() { out += "</li></\(o.tag)>" }
@@ -129,7 +196,7 @@ struct FlowHTML {
         func line(_ row: [[RichDocument.Run]], _ tag: String) -> String {
             "<tr>" + (0..<n).map { "<\(tag)>" + ($0 < row.count ? runs(row[$0]) : "") + "</\(tag)>" }.joined() + "</tr>\n"
         }
-        var out = "<table>\n"
+        var out = "<table\(direction(RichDocument.isRightToLeft(rows)))>\n"
         if header, let first = rows.first { out += "<thead>" + line(first, "th") + "</thead>\n" }
         let body = header ? rows.dropFirst() : rows[...]
         if !body.isEmpty { out += "<tbody>\n" + body.map { line($0, "td") }.joined() + "</tbody>\n" }
@@ -144,11 +211,14 @@ struct FlowHTML {
             case .list(let items): out.append(list(items))
             case .block(.heading(let level, let r)):
                 let l = min(max(level, 1), 6), id = anchor(l, r).map { " id=\"\($0)\"" } ?? ""
-                out.append("<h\(l)\(id)>\(runs(r, plainSizes: true))</h\(l)>")
+                out.append("<h\(l)\(id)\(direction(r))>\(runs(r, plainSizes: true))</h\(l)>")
             case .block(.paragraph(let r, let alignment)):
                 let text = runs(r)
                 if text.isEmpty { continue }
-                out.append("<p\(alignment == .left ? "" : " style=\"text-align:\(alignment.rawValue)\"")>\(text)</p>")
+                let dir = direction(r)
+                // Text from right to left begins at the right without being told to.
+                let usual = alignment == .left || alignment == .right && RichDocument.isRightToLeft(r)
+                out.append("<p\(dir)\(usual ? "" : " style=\"text-align:\(alignment.rawValue)\"")>\(text)</p>")
             case .block(.table(let rows, let header)): out.append(table(rows, header: header))
             case .block(.image(let id, let width, let height)):
                 guard let src = image(id) else { continue }

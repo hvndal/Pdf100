@@ -23,6 +23,7 @@ struct FilesView: View {
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .contentMargins(.horizontal, Theme.gutter, for: .scrollContent)
+        .contentMargins(.top, 0, for: .scrollContent)
         .contentMargins(.bottom, 110, for: .scrollContent)
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await app.library.refresh() }
@@ -30,7 +31,7 @@ struct FilesView: View {
         .toolbar(.hidden, for: .navigationBar)
         .fileActions(actions)
         .sheet(isPresented: $adding) { AddFileSheet(kinds: FileKind.openable, allowsMany: true) { app.open(.files($0)) } }
-        .onChange(of: focused) { _, on in withAnimation(Motion.quick) { shell.isSearching = on } }
+        .onChange(of: focused) { _, on in withAnimation(Motion.quick) { shell.search(on, on: .files) } }
         .task(id: scanKey) { await findScans() }
     }
 
@@ -53,6 +54,8 @@ struct FilesView: View {
                     }
                 }
             }
+            // The list cuts the corners off its first and last row in each section, also on a clear one. This keeps the title and the chips out of them.
+            .padding(.top, 16).padding(.bottom, 6)
             .plainRow()
         }
         .listSectionSeparator(.hidden)
@@ -78,7 +81,7 @@ struct FilesView: View {
         } else {
             section(order == .name ? "By name" : "By size", found)
         }
-        Section { AdBanner().plainRow() }.listSectionSeparator(.hidden)
+        Section { AdBanner().padding(.vertical, 14).plainRow() }.listSectionSeparator(.hidden)
     }
     private func section(_ title: String, _ items: [LibraryItem]) -> some View {
         Section {
@@ -88,12 +91,13 @@ struct FilesView: View {
                     .listRowBackground(Theme.card)
                     .listRowSeparatorTint(Theme.line)
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button { actions.delete(item, in: app) } label: { Label("Delete", systemImage: "trash") }.tint(Theme.crimsonFill)
+                        Button { app.delete(item) } label: { Label("Delete", systemImage: "trash") }.tint(Theme.crimsonFill)
                         Button { actions.sharing = item } label: { Label("Share", systemImage: "square.and.arrow.up") }.tint(.gray)
                     }
             }
         } header: {
             Text(title).font(.small.weight(.semibold)).foregroundStyle(Theme.inkSoft).textCase(nil)
+                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
         }
     }
     private var empty: some View {
@@ -133,9 +137,8 @@ struct FilesView: View {
     // MARK: What to show
 
     private var shown: [LibraryItem] {
-        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let hits = app.library.items.filter { item in
-            guard words.isEmpty || item.url.lastPathComponent.localizedStandardContains(words) else { return false }
+            guard item.matches(query) else { return false }
             switch filter {
             case .all: return true
             case .pdfs: return item.kind == .pdf

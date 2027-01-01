@@ -19,7 +19,7 @@ enum SheetPlan {
             for (c, r) in shapes {
                 let cw = (w - 2 * margin - Double(c - 1) * gap) / Double(c), ch = (h - 2 * margin - Double(r - 1) * gap) / Double(r)
                 let s = min(cw / page.width, ch / page.height)
-                if s > (best?.scale ?? 0) + 1e-9 { best = (s, w, h, c, r) }
+                if best.map({ s > $0.scale + 1e-9 }) ?? true { best = (s, w, h, c, r) }
             }
         }
         guard let b = best else { return (paper.width, paper.height, []) }
@@ -99,7 +99,7 @@ struct SheetRunner: ToolRunner {
             urls.append(try job.save(builder.finish(), "\(file.name) \(count) per sheet"))
             facts.add(builder.facts)
         }
-        return ToolResult(files: urls, message: "\(PageWords.pages(pages)) on \(sheets == 1 ? "1 sheet" : "\(sheets) sheets").", notes: facts.notes)
+        return ToolResult(files: urls, message: "\(PageWords.pages(pages)) on \(sheets == 1 ? "1 sheet" : "\(sheets) sheets").", notes: facts.notes, tips: facts.tips)
     }
 
     private func booklet(_ job: ToolJob) throws -> ToolResult {
@@ -119,9 +119,9 @@ struct SheetRunner: ToolRunner {
             job.report(ToolProgress(Double(k + 1) / Double(sides.count), "Side \(k + 1) of \(sides.count)"))
         }
         let url = try job.save(builder.finish(), "\(file.name) booklet"), empty = sides.count * 2 - n, sheets = sides.count / 2
-        var notes = ["Print on both sides and choose \u{201C}flip on short edge\u{201D}. Then stack the sheets, fold them in the middle and staple."]
-        if empty > 0 { notes.append("A booklet needs a multiple of 4 pages, so there \(empty == 1 ? "is 1 empty page" : "are \(empty) empty pages") at the end.") }
-        return ToolResult(files: [url], message: "\(PageWords.pages(n)) on \(sheets == 1 ? "1 sheet" : "\(sheets) sheets") of paper.", notes: notes + builder.facts.notes)
+        var tips = ["Print on both sides and choose \u{201C}flip on short edge\u{201D}. Then stack the sheets, fold them in the middle and staple."]
+        if empty > 0 { tips.append("A booklet needs a multiple of 4 pages, so there \(empty == 1 ? "is 1 empty page" : "are \(empty) empty pages") at the end.") }
+        return ToolResult(files: [url], message: "\(PageWords.pages(n)) on \(sheets == 1 ? "1 sheet" : "\(sheets) sheets") of paper.", notes: builder.facts.notes, tips: tips + builder.facts.tips)
     }
 
     private func poster(_ job: ToolJob) throws -> ToolResult {
@@ -147,8 +147,8 @@ struct SheetRunner: ToolRunner {
         }
         let url = try job.save(builder.finish(), "\(file.name) poster")
         let size = display(source, number - 1), cm = { (v: Double) in Int((v * plan.scale / 72 * 2.54).rounded()) }
-        var notes = ["Print at actual size, not \u{201C}fit to page\u{201D}."]
-        if overlap > 0 { notes.append("Cut each sheet at the small dashed lines and glue the next one over it.") }
-        return ToolResult(files: [url], message: "A poster of \(cm(size.width)) by \(cm(size.height)) cm on \(plan.tiles.count) sheets.", notes: notes + builder.facts.notes)
+        var tips = ["Print at actual size, not \u{201C}fit to page\u{201D}."]
+        if overlap > 0 { tips.append("Cut each sheet at the small dashed lines and glue the next one over it.") }
+        return ToolResult(files: [url], message: "A poster of \(cm(size.width)) by \(cm(size.height)) cm on \(plan.tiles.count) sheets.", notes: builder.facts.notes, tips: tips + builder.facts.tips)
     }
 }

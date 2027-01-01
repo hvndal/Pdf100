@@ -12,6 +12,10 @@ struct OutputFile: Identifiable, Equatable {
     var facts = FileFacts()
     /// Its copy in the app's files, once saved.
     var saved: URL?
+    /// Shared, or added to Photos.
+    var isSent = false
+    /// It won't be lost when the job's folder goes away.
+    var isKept: Bool { saved != nil || isSent }
     var kind: FileKind? { FileKind.of(extension: url.pathExtension) }
     var name: String { url.deletingPathExtension().lastPathComponent }
     var isImage: Bool { kind.map { FileKind.images.contains($0) } ?? false }
@@ -25,7 +29,6 @@ struct ResultView: View {
     let onDone: () -> Void
     @Environment(AppModel.self) private var app
     @State private var files: [OutputFile] = []
-    @State private var isShared = false
     @State private var isSaving = false
     @State private var isInPhotos = false
     @State private var sharing: SharedFiles?
@@ -33,21 +36,24 @@ struct ResultView: View {
     @State private var renaming: OutputFile?
     @State private var newName = ""
     @State private var asksToKeep = false
+    /// What was chosen on the sheet that asks. Done once the sheet is gone, because an ad may come up next.
+    @State private var answer: (() -> Void)?
     @State private var shown = false
     @State private var isMoment = false
 
     private var result: ToolResult { outcome.result }
     private var isNaming: Bool { outcome.tool.id == "auto-rename" }
     private var allSaved: Bool { !files.isEmpty && files.allSatisfy { $0.saved != nil } }
-    private var isKept: Bool { files.isEmpty || allSaved || isShared || isInPhotos }
+    /// The files that would be gone after leaving.
+    private var loose: [OutputFile] { files.filter { !$0.isKept } }
     private var hasImages: Bool { !files.isEmpty && files.allSatisfy(\.isImage) }
     private var next: [Tool] { NextTools.after(outcome.tool.id, count: files.count, kinds: Set(files.compactMap(\.kind))) }
     private var title: String {
         if files.count > 1 { return "\(files.count) files ready" }
         switch result.notes.count { case 0: return "Done"; case 1: return "Done, with one thing to check"; default: return "Done, with \(result.notes.count) things to check" }
     }
-    /// Shown only when the file got clearly smaller, because that is when people care.
-    private var showsSizes: Bool { files.count == outcome.inputs.count && files.allSatisfy { $0.kind == .pdf } && !files.isEmpty && outcome.sizeAfter > 0 && Double(outcome.sizeAfter) < Double(outcome.sizeBefore) * 0.9 }
+    /// Only for Compress. Other tools often save a few KB too, but nobody asked them to.
+    private var showsSizes: Bool { outcome.tool.id == "compress" && files.count == outcome.inputs.count && files.allSatisfy { $0.kind == .pdf } && !files.isEmpty && outcome.sizeAfter > 0 && Double(outcome.sizeAfter) < Double(outcome.sizeBefore) * 0.9 }
 
     var body: some View {
         ScrollView {
@@ -55,6 +61,7 @@ struct ResultView: View {
                 CloseBar(label: "Done", action: close) { Button("Change", action: onChange).font(.button100).foregroundStyle(Theme.crimson).frame(minHeight: 44).accessibilityLabel("Change options") }
                 header
                 ForEach(Array(result.notes.enumerated()), id: \.offset) { i, note in NoteBox(text: note).padding(.top, i == 0 ? 18 : 8) }
+                ForEach(Array(result.tips.enumerated()), id: \.offset) { i, tip in TipBox(text: tip).padding(.top, i == 0 && result.notes.isEmpty ? 18 : 8) }
                 if !files.isEmpty { fileCard.padding(.top, 18) }
                 if hasImages {
                     SecondaryButton(isInPhotos ? "Saved to Photos" : "Save to Photos", icon: isInPhotos ? "checkmark" : "photo.on.rectangle") { saveToPhotos() }.disabled(isInPhotos).padding(.top, 12)
@@ -68,22 +75,28 @@ struct ResultView: View {
         .screen()
         .bottomBar { buttons }
         .task { await start() }
-        .sheet(item: $sharing) { ShareSheet(urls: $0.urls) { if $0 { isShared = true } }.presentationDetents([.medium, .large]) }
+        .onChange(of: loose.map(\.url)) { _, now in UnsavedResults.note(now, in: outcome.folder.url) }
+        .sheet(item: $sharing) { shared in
+            ShareSheet(urls: shared.urls) { if $0 { sent(shared.urls) } }.presentationDetents([.medium, .large])
+        }
         .quickLookPreview($preview, in: files.map(\.url))
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { file in
             TextField("Name", text: $newName)
             Button("Rename") { rename(file, to: newName) }
             Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog(files.count == 1 ? "This file isn't saved yet" : "These files aren't saved yet", isPresented: $asksToKeep, titleVisibility: .visible) {
-            Button("Save to Files") { save(then: onDone) }
-            Button("Leave without saving", role: .destructive, action: onDone)
-            Button("Cancel", role: .cancel) {}
-        }
+        .sheet(isPresented: $asksToKeep, onDismiss: { let go = answer; answer = nil; go?() }) { keepSheet }
     }
 
     // MARK: Parts
 
+    private var keepSheet: some View {
+        KeepSheet(title: UnsavedText.title(loose: loose.count, of: files.count), text: loose.count == 1 ? "It will be gone if you leave now." : "They will be gone if you leave now.", decline: "Leave without saving") {
+            answer = { save(then: onDone) }; asksToKeep = false
+        } onDecline: {
+            answer = { UnsavedResults.note([], in: outcome.folder.url); onDone() }; asksToKeep = false
+        }
+    }
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             if isMoment { MascotView(mood: .happy).frame(height: 120).padding(.top, 4).transition(.scale(scale: 0.8).combined(with: .opacity)) } else { DrawnCheck().padding(.top, 10) }
@@ -95,7 +108,7 @@ struct ResultView: View {
     private var fileCard: some View {
         LazyVStack(spacing: 0) {
             ForEach(files) { file in
-                if file.id != files.first?.id { Theme.line.frame(height: 1).padding(.leading, 16) }
+                if file.id != files.first?.id { RowDivider() }
                 OutputRow(file: file, isNaming: isNaming, onOpen: { afterTyping { preview = files.first { $0.id == file.id }?.url } }, onShare: { afterTyping { share(files.filter { $0.id == file.id }) } },
                           onRename: { newName = file.name; renaming = file }, onName: { rename(file, to: $0) })
             }
@@ -106,18 +119,11 @@ struct ResultView: View {
     private var more: some View {
         VStack(alignment: .leading, spacing: 4) {
             SectionLabel(files.count == 1 ? "Do more with this file" : "Do more with these files")
-            FlowLayout(spacing: 8) {
-                ForEach(next) { tool in chip(tool.name, tool.icon) { afterTyping { app.open(.tool(tool.id, inputs)) } } }
-                chip("More tools", "ellipsis") { afterTyping { app.open(.files(inputs)) } }
+            ShellFlow {
+                ForEach(next) { tool in ShellChip(title: tool.name, icon: tool.icon) { afterTyping { ToolChain.open(tool.id, inputs, in: app) } } }
+                ShellChip(title: "More tools", icon: "ellipsis") { afterTyping { app.open(.files(inputs)) } }
             }
         }.padding(.top, 24)
-    }
-    private func chip(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
-            HStack(spacing: 7) { Image(systemName: icon).font(.system(size: 14, weight: .medium)).accessibilityHidden(true); Text(title).lineLimit(1) }
-                .font(.caption100.weight(.medium)).foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(minHeight: 36)
-                .background(Theme.card, in: .capsule).overlay { Capsule().strokeBorder(Theme.line, lineWidth: 1.5) }.frame(minHeight: 44).contentShape(.rect)
-        }.buttonStyle(PressStyle())
     }
     @ViewBuilder private var buttons: some View {
         if files.isEmpty { PrimaryButton("Done", action: close) } else if files.count > 1 || isNaming {
@@ -148,8 +154,10 @@ struct ResultView: View {
             if let i = files.firstIndex(where: { $0.id == f.id }) { files[i].facts = facts }
         }
     }
-    private func close() { afterTyping { if isKept { onDone() } else { asksToKeep = true } } }
+    private func close() { afterTyping { if loose.isEmpty { onDone() } else { asksToKeep = true } } }
     private func share(_ files: [OutputFile]) { sharing = SharedFiles(urls: files.map(\.url)) }
+    /// Only what was really sent is safe. The other files of a split still need saving.
+    private func sent(_ urls: [URL]) { for i in files.indices where urls.contains(files[i].url) { files[i].isSent = true } }
     /// A name that is still being typed counts. Its field hands it over when it loses focus, which takes a moment.
     private func afterTyping(_ go: @escaping () -> Void) {
         guard isNaming else { go(); return }
@@ -171,7 +179,7 @@ struct ResultView: View {
                 app.say("Saved") {
                     // The file may have been renamed since.
                     let names = first.union(files.filter { ids.contains($0.id) }.compactMap { $0.saved?.lastPathComponent })
-                    for item in library.items where names.contains(item.id) { _ = try? library.delete(item) }
+                    for item in library.items where names.contains(item.id) { if let gone = try? library.delete(item) { Library.throwAway([gone]) } }
                     for i in files.indices where ids.contains(files[i].id) { files[i].saved = nil }
                 }
                 then?()
@@ -179,7 +187,7 @@ struct ResultView: View {
         }
     }
     private func rename(_ file: OutputFile, to typed: String) {
-        guard let i = files.firstIndex(where: { $0.id == file.id }), let name = FileNameText.clean(typed), name != files[i].name else { return }
+        guard let i = files.firstIndex(where: { $0.id == file.id }), let name = FileNameText.clean(typed, for: files[i].url), name != files[i].name else { return }
         let old = files[i].url
         let to = Library.free("\(name).\(old.pathExtension)", in: old.deletingLastPathComponent())
         do { try FileManager.default.moveItem(at: old, to: to) } catch { app.say("That name didn't work. Try another"); return }
@@ -193,9 +201,71 @@ struct ResultView: View {
         let urls = files.map(\.url)
         Task {
             switch await PhotoSaver.save(urls) {
-            case .saved: withAnimation(Motion.quick) { isInPhotos = true }; Haptics.success(); app.say("Saved to Photos")
+            case .saved: sent(urls); withAnimation(Motion.quick) { isInPhotos = true }; Haptics.success(); app.say("Saved to Photos")
             case .denied: Haptics.warning(); app.say("Allow PDF 100 to add photos in Settings first")
             case .failed: Haptics.error(); app.say("Photos couldn't take these pictures. Save them to Files instead")
+            }
+        }
+    }
+}
+
+/// Asks before files that aren't saved are lost. Swiping it down changes nothing.
+private struct KeepSheet: View {
+    let title: String
+    let text: String
+    var isBusy = false
+    let decline: String
+    let onSave: () -> Void
+    let onDecline: () -> Void
+    var body: some View {
+        EditorSheet(title: title, text: text) {
+            PrimaryButton("Save to Files", icon: "arrow.down.to.line", isBusy: isBusy, action: onSave).accessibilityIdentifier("keep-save")
+            Button(decline, action: onDecline).font(.button100).foregroundStyle(Theme.crimson).frame(maxWidth: .infinity, minHeight: 54).contentShape(.rect).disabled(isBusy)
+        }
+    }
+}
+
+extension View {
+    /// Offers the files that were lost from sight when the app was closed before they were saved. Goes on the first screen.
+    /// `isCalm` is true while nothing else is open or on its way.
+    func offersUnsavedResults(when isCalm: Bool) -> some View { modifier(UnsavedOffer(isCalm: isCalm)) }
+}
+private struct UnsavedOffer: ViewModifier {
+    let isCalm: Bool
+    @State private var offered: SharedFiles?
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isCalm, initial: true) { _, calm in
+                let results = UnsavedResults.shared
+                if calm, results.isDue { offered = SharedFiles(urls: results.files) }
+            }
+            .sheet(item: $offered, onDismiss: { UnsavedResults.shared.isDue = false }) { UnsavedSheet(files: $0.urls) }
+    }
+}
+private struct UnsavedSheet: View {
+    let files: [URL]
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var isSaving = false
+    private var isOne: Bool { files.count == 1 }
+    var body: some View {
+        KeepSheet(title: isOne ? "Your last file isn't saved yet" : "Your last files aren't saved yet", text: UnsavedText.offer(files), isBusy: isSaving, decline: isOne ? "Delete it" : "Delete them", onSave: save) {
+            UnsavedResults.shared.clear(); dismiss()
+        }
+    }
+    private func save() {
+        guard !isSaving else { return }
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                try await app.library.add(files)
+                UnsavedResults.shared.clear(); dismiss()
+                Haptics.success(); app.say("Saved")
+            } catch {
+                // The message would be hidden behind the sheet. The files stay and are offered again next time.
+                dismiss()
+                Haptics.error(); app.say("There isn't enough free space to save this")
             }
         }
     }
@@ -233,8 +303,10 @@ private struct OutputRow: View {
                 Button(action: onOpen) { words }.buttonStyle(.plain).accessibilityIdentifier("output")
             }
             Spacer(minLength: 0)
-            if !isNaming { icon("pencil", "Rename \(file.name)", onRename) }
-            icon("square.and.arrow.up", "Share \(file.name)", onShare)
+            HStack(spacing: 0) {
+                if !isNaming { icon("pencil", "Rename \(file.name)", onRename) }
+                icon("square.and.arrow.up", "Share \(file.name)", onShare)
+            }
         }
         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 11)
         .contextMenu { Button("Look at it", systemImage: "eye", action: onOpen); Button("Rename", systemImage: "pencil", action: onRename); Button("Share", systemImage: "square.and.arrow.up", action: onShare) }

@@ -29,8 +29,9 @@ public enum RTFWriter {
                         // Programs that don't know RTF lists show the text in \listtext instead.
                         let number = WordNumbering.text(counters[i.level], ["decimal", "lowerLetter", "lowerRoman"][i.level % 3])
                         let label = i.ordered ? "\(number)." : "\\u8226\\'95"
-                        let left = 720 * (i.level + 1)
-                        body += "{\\pard\(pageBreak())\\s7\\sa60\\ls\(i.ordered ? orderedLists + 1 : 1)\\ilvl\(i.level)\\fi-360\\li\(left)\\lin\(left){\\listtext\\tab \(label)\\tab}\(runs(i.runs))\\par}\n"
+                        let indent = 720 * (i.level + 1), rtl = RichDocument.isRightToLeft(i.runs)
+                        let side = rtl ? "\\rtlpar\\qr\\fi-360\\ri\(indent)\\lin\(indent)" : "\\fi-360\\li\(indent)\\lin\(indent)"
+                        body += "{\\pard\(pageBreak())\\s7\\sa60\\ls\(i.ordered ? orderedLists + 1 : 1)\\ilvl\(i.level)\(side){\\listtext\\tab \(label)\\tab}\(runs(i.runs, rightToLeft: rtl))\\par}\n"
                     }
                 case .block(let b): body += block(b, blue)
                 }
@@ -83,11 +84,14 @@ public enum RTFWriter {
             switch b {
             case .heading(let level, let r):
                 let l = min(max(level, 1), 6)
-                return "{\\pard\(pageBreak())\\s\(l)\\outlinelevel\(l - 1)\\keepn\\sb\(l == 1 ? 360 : 240)\\sa100\\b\\fs\([40, 32, 28, 24, 22, 22][l - 1]) \(runs(r))\\par}\n"
+                let size = [40, 32, 28, 24, 22, 22][l - 1], rtl = RichDocument.isRightToLeft(r)
+                let side = rtl ? "\\rtlpar\\qr\\ab\\afs\(size)" : ""
+                return "{\\pard\(pageBreak())\\s\(l)\\outlinelevel\(l - 1)\\keepn\\sb\(l == 1 ? 360 : 240)\\sa100\\b\\fs\(size)\(side) \(runs(r, rightToLeft: rtl))\\par}\n"
             case .paragraph(let r, let alignment):
-                let q = switch alignment { case .left: "\\ql"; case .center: "\\qc"; case .right: "\\qr"; case .justify: "\\qj" }
-                return "{\\pard\(pageBreak())\(q)\\sa140\\sl264\\slmult1 \(runs(r))\\par}\n"
-            case .listItem(let r, _, _): return "{\\pard\\sa140 \(runs(r))\\par}\n"
+                let rtl = RichDocument.isRightToLeft(r)
+                let q = switch alignment { case .left: rtl ? "\\qr" : "\\ql"; case .center: "\\qc"; case .right: "\\qr"; case .justify: "\\qj" }
+                return "{\\pard\(pageBreak())\(rtl ? "\\rtlpar" : "")\(q)\\sa140\\sl264\\slmult1 \(runs(r, rightToLeft: rtl))\\par}\n"
+            case .listItem(let r, _, _): return "{\\pard\\sa140 \(runs(r, rightToLeft: RichDocument.isRightToLeft(r)))\\par}\n"
             case .pageBreak: breakBefore = true; return ""
             case .image(let id, let width, let height):
                 guard let d = doc.images[id], let t = Picture.type(d), t == "png" || t == "jpg" else { return "" }
@@ -105,22 +109,27 @@ public enum RTFWriter {
             guard !shares.isEmpty else { return "" }
             var s = breakBefore ? "{\\pard\(pageBreak())\\par}\n" : ""
             let total = (page.width - 2 * margin) * 20
-            let shade = color("F2F2F2"), edge = color("A6A6A6")
+            let shade = color("F2F2F2"), edge = color("A6A6A6"), mirrored = RichDocument.isRightToLeft(rows)
             for (i, row) in rows.enumerated() {
                 let isHeader = header && i == 0
-                s += "{\\trowd\\trgaph108\\trkeep\(isHeader ? "\\trhdr" : "")"
+                s += "{\\trowd\(mirrored ? "\\rtlrow" : "")\\trgaph108\\trkeep\(isHeader ? "\\trhdr" : "")"
                 var right = 0.0
                 for share in shares {
                     right += share * total
                     s += ["t", "l", "b", "r"].map { "\\clbrdr\($0)\\brdrs\\brdrw10\\brdrcf\(edge)" }.joined() + (isHeader ? "\\clcbpat\(shade)" : "") + "\\cellx\(Int(right.rounded()))"
                 }
-                for c in shares.indices { s += "\\pard\\intbl\\sb40\\sa40 {\(isHeader ? "\\b " : "")\(c < row.count ? runs(row[c]) : "")}\\cell" }
+                for c in shares.indices {
+                    var cell = c < row.count ? row[c] : []
+                    if isHeader { for k in cell.indices { cell[k].bold = true } }
+                    let rtl = RichDocument.isRightToLeft(cell) || mirrored && !LayoutBidi.isLTR(cell.plainText)
+                    s += "\\pard\\intbl\(rtl ? "\\rtlpar\\qr" : "")\\sb40\\sa40 {\(runs(cell, rightToLeft: rtl))}\\cell"
+                }
                 s += "\\row}\n"
             }
             return s + "{\\pard\\sa100\\par}\n"
         }
 
-        mutating func runs(_ list: [RichDocument.Run]) -> String {
+        mutating func runs(_ list: [RichDocument.Run], rightToLeft: Bool) -> String {
             var out = ""
             for r in list.merged {
                 var p = ""
@@ -130,7 +139,16 @@ public enum RTFWriter {
                 if r.italic { p += "\\i" }
                 if r.underline || r.target != nil { p += "\\ul" }
                 if let c = r.target != nil ? "0563C1" : r.hexColor { p += "\\cf\(color(c))" }
-                let text = "{\(p)\(p.isEmpty ? "" : " ")\(escape(r.text))}"
+                // Right-to-left text has its own size and style words in RTF.
+                var other = ""
+                if let s = r.size, s.isFinite { other += "\\afs\(Int((min(max(s, 1), 1638) * 2).rounded()))" }
+                if let f = r.font, !f.isEmpty { other = "\\af\(font(f))" + other }
+                if r.bold { other += "\\ab" }
+                if r.italic { other += "\\ai" }
+                let text = RichDocument.directions(r.text, base: rightToLeft).map { part in
+                    let words = part.rightToLeft ? "\\rtlch" + other + "\\ltrch" + p + "\\rtlch" : p
+                    return "{\(words)\(words.isEmpty ? "" : " ")\(escape(part.text))}"
+                }.joined()
                 if let t = r.target { out += "{\\field{\\*\\fldinst{HYPERLINK \"\(escape(t))\"}}{\\fldrslt\(text)}}" } else { out += text }
             }
             return out

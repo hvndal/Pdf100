@@ -198,7 +198,7 @@ enum OCR {
         var changed = 0
         for (n, index) in pages.enumerated() {
             try Task.checkCancellation()
-            if let page = source.page(at: index), index < document.pageCount {
+            if let page = source.pageIfAny(at: index), index < document.pageCount {
                 let image = try autoreleasepool { try PageImage.render(page, dpi: 300) }
                 var lines = try await recognize(image, language: language)
                 try autoreleasepool {

@@ -14,7 +14,8 @@ struct PageOperators {
     let bytes: [UInt8]
     init(_ data: Data) { bytes = [UInt8](data) }
 
-    func text(_ r: Range<Int>) -> String { String(decoding: bytes[r], as: UTF8.self) }
+    /// A word, number or name. Names come as the resources list them, so "/Im#201" is "/Im 1".
+    func text(_ r: Range<Int>) -> String { PDFName.unescaped(bytes[r]) }
     func number(_ r: Range<Int>) -> Double? { Double(text(r)) ?? (text(r).hasPrefix("+") ? Double(text(r).dropFirst()) : nil) }
     func numbers(_ c: Command) -> [Double]? {
         let n = c.values.compactMap(number)

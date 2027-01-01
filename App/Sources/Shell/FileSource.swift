@@ -46,12 +46,14 @@ extension View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var address = ""
     @State private var problem: IntakeProblem?
-    @State private var isAdding = false
+    /// The files on their way in. Kept so it can be stopped, by the person or because the screen is gone.
+    @State private var adding: Task<Void, Never>?
 
     func body(content: Content) -> some View {
-        pickers(content)
-            .overlay { if isAdding { AddingPill().transition(.opacity) } }
-            .animation(Motion.quick, value: isAdding)
+        pickers(content.allowsHitTesting(adding == nil))
+            .overlay { if adding != nil { AddingPill { stop() }.transition(.opacity) } }
+            .animation(Motion.quick, value: adding == nil)
+            .onDisappear { stop() }
             .onChange(of: photos) { _, items in
                 guard !items.isEmpty else { return }
                 photos = []
@@ -62,7 +64,7 @@ extension View {
                 if now == .web { address = "" }
             }
     }
-    private func pickers(_ content: Content) -> some View {
+    private func pickers(_ content: some View) -> some View {
         alerts(content)
             .fileImporter(isPresented: shows(.files), allowedContentTypes: contentTypes, allowsMultipleSelection: allowsMany) { picked($0) }
             .photosPicker(isPresented: shows(.photos), selection: $photos, maxSelectionCount: allowsMany ? 100 : 1, selectionBehavior: .ordered, matching: .images, preferredItemEncoding: .current)
@@ -75,7 +77,7 @@ extension View {
                 }
             }
     }
-    private func alerts(_ content: Content) -> some View {
+    private func alerts(_ content: some View) -> some View {
         content
             .alert("Add from a web address", isPresented: shows(.web)) {
                 TextField("example.com/file.pdf", text: $address).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -88,7 +90,7 @@ extension View {
     }
     private var showsProblem: Binding<Bool> { Binding(get: { problem != nil }, set: { if !$0 { problem = nil } }) }
 
-    private var contentTypes: [UTType] { let t = kinds.flatMap(\.types); return t.isEmpty ? [.item] : t }
+    private var contentTypes: [UTType] { let t = kinds.flatMap(\.types); return t.isEmpty ? [.item] : kinds.contains(.jpg) ? t + [.rawImage] : t }
     private func shows(_ s: FileSource) -> Binding<Bool> {
         Binding(get: { source == s }, set: { if !$0, source == s { source = nil } })
     }
@@ -101,20 +103,34 @@ extension View {
     /// Gathers files, turns pictures into a kind the tool takes if needed, copies them in and hands them over.
     /// `photos` is how many were picked, to tell the person if some of them couldn't be loaded.
     private func run(expecting photos: Int = 0, _ gather: @escaping () async throws -> [URL]) {
-        isAdding = true
-        Task {
-            defer { isAdding = false }
-            do {
-                let found = try await gather()
-                let fitted = await Intake.fit(found, to: kinds)
-                guard !fitted.isEmpty else { problem = found.isEmpty ? IntakeProblem.nothing : IntakeProblem.wrongKind(kinds); return }
-                let files = try await app.library.add(allowsMany ? fitted : Array(fitted.prefix(1)))
-                Intake.cleanUp(found + fitted)
-                if let note = Wording.leftOut(photos: max(0, photos - found.count), otherKinds: found.count - fitted.count) { app.say(note) }
-                hand(files)
-            } catch let p as IntakeProblem { problem = p } catch { problem = IntakeProblem.unreadable }
+        adding?.cancel()
+        let tab = app.tab
+        adding = Task {
+            let (files, wrong) = await bring(in: gather, expecting: photos)
+            // Whoever stopped this has moved on. Nothing may open or ask anything now.
+            guard !Task.isCancelled else { return }
+            adding = nil
+            problem = wrong
+            // On another tab by now, a screen that opens by itself would only be in the way.
+            if app.tab == tab { hand(files) } else if !files.isEmpty { app.say(Wording.added(files.map(\.name))) }
         }
     }
+    private func bring(in gather: () async throws -> [URL], expecting photos: Int) async -> ([InputFile], IntakeProblem?) {
+        var temporary: [URL] = []
+        defer { Intake.cleanUp(temporary) }
+        do {
+            let found = try await gather()
+            temporary = found
+            let fitted = await Intake.fit(found, to: kinds)
+            temporary += fitted
+            try Task.checkCancellation()
+            guard !fitted.isEmpty else { return ([], found.isEmpty ? IntakeProblem.nothing : IntakeProblem.wrongKind(kinds)) }
+            let files = try await app.library.add(allowsMany ? fitted : Array(fitted.prefix(1)))
+            if !Task.isCancelled, let note = Wording.leftOut(photos: max(0, photos - found.count), otherKinds: found.count - fitted.count) { app.say(note) }
+            return (files, nil)
+        } catch { return ([], error as? IntakeProblem ?? .unreadable) }
+    }
+    private func stop() { adding?.cancel(); adding = nil }
     private func hand(_ files: [InputFile]) {
         guard !files.isEmpty else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
@@ -122,13 +138,23 @@ extension View {
     }
 }
 
-private struct AddingPill: View {
+/// Says that files are on their way in. Most are there at once, so it waits a moment before it shows.
+struct AddingPill: View {
+    var onCancel: (() -> Void)?
+    @State private var shows = false
     var body: some View {
-        HStack(spacing: 10) { ProgressView(); Text("Adding").font(.rowTitle).foregroundStyle(Theme.ink) }
-            .padding(.horizontal, 20).frame(height: 52)
-            .background(Theme.card, in: .capsule).overlay { Capsule().strokeBorder(Theme.line) }
-            .shadow(color: .black.opacity(0.1), radius: 16, y: 6)
-            .accessibilityElement(children: .combine)
+        HStack(spacing: 10) {
+            HStack(spacing: 10) { ProgressView(); Text("Adding").font(.rowTitle).foregroundStyle(Theme.ink) }.accessibilityElement(children: .combine)
+            if let onCancel {
+                Button("Cancel") { Haptics.tap(); onCancel() }.font(.rowTitle).foregroundStyle(Theme.crimson)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(.rect).accessibilityIdentifier("cancel-adding")
+            }
+        }
+        .padding(.leading, 20).padding(.trailing, onCancel == nil ? 20 : 12).frame(minHeight: 52)
+        .background(Theme.card, in: .capsule).overlay { Capsule().strokeBorder(Theme.line) }
+        .shadow(color: .black.opacity(0.1), radius: 16, y: 6)
+        .opacity(shows ? 1 : 0)
+        .task { try? await Task.sleep(for: .milliseconds(300)); withAnimation(Motion.quick) { shows = true } }
     }
 }
 
@@ -166,7 +192,10 @@ enum Intake {
     // MARK: Photos
     static func photos(_ items: [PhotosPickerItem]) async throws -> [URL] {
         var urls: [URL] = []
-        for item in items { if let p = try? await item.loadTransferable(type: PickedPhoto.self) { urls.append(p.url) } }
+        for item in items {
+            if let p = try? await item.loadTransferable(type: PickedPhoto.self) { urls.append(p.url) }
+            if Task.isCancelled { cleanUp(urls); throw CancellationError() }
+        }
         guard !urls.isEmpty else { throw IntakeProblem(title: "The photos couldn't be added", message: "They may still be downloading from iCloud. Check your connection and try again.") }
         return urls
     }
@@ -215,33 +244,64 @@ enum Intake {
     }
 
     // MARK: Fitting pictures
-    /// Keeps files of the right kind. Pictures of another kind are converted if the tool takes pictures at all.
+    /// No converted picture is wider or taller. Enough for the largest paper, and small enough for any iPhone's memory.
+    static let longest = 6000
+
+    /// Keeps files of the right kind. Pictures of another kind are converted if the tool takes pictures at all. Stops early if the task is cancelled.
     static func fit(_ urls: [URL], to kinds: [FileKind]) async -> [URL] {
-        await Task.detached { urls.compactMap { url -> URL? in
-            guard let kind = FileKind.of(extension: url.pathExtension) else { return nil }
-            if kinds.isEmpty || kinds.contains(kind) { return url }
-            guard FileKind.images.contains(kind), let target = [FileKind.jpg, .png, .heic].first(where: kinds.contains) else { return nil }
-            return convert(url, to: target)
-        } }.value
+        let work = Task.detached { () -> [URL] in
+            var out: [URL] = []
+            for url in urls where !Task.isCancelled {
+                // Lets go of one large picture before the next.
+                autoreleasepool { if let fitted = fit(url, to: kinds) { out.append(fitted) } }
+            }
+            return out
+        }
+        return await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
     }
+    private static func fit(_ url: URL, to kinds: [FileKind]) -> URL? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let kind = FileContents.kind(of: url)
+        if let kind, kinds.isEmpty || kinds.contains(kind) { return url }
+        let isPicture = kind.map { FileKind.images.contains($0) } ?? isRaw(url)
+        guard isPicture, let target = [FileKind.jpg, .png, .heic].first(where: { kinds.isEmpty || kinds.contains($0) }) else { return nil }
+        return convert(url, to: target)
+    }
+    /// A photo straight from a camera's sensor, such as Apple ProRAW.
+    static func isRaw(_ url: URL) -> Bool { UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true }
+
     /// A copy of a picture in another format, turned the right way up. See-through areas become white in formats without them.
     static func convert(_ url: URL, to kind: FileKind) -> URL? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let image = UIImage(contentsOfFile: url.path), image.size.width > 0, image.size.height > 0 else { return nil }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = kind != .png
-        let size = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
-        let flat = UIGraphicsImageRenderer(size: size, format: format).image { c in
-            if kind != .png { UIColor.white.setFill(); c.fill(CGRect(origin: .zero, size: size)) }
-            image.draw(in: CGRect(origin: .zero, size: size))
-        }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        // A raw photo that can't be developed still has a picture inside for showing it.
+        guard let image = picture(source, kCGImageSourceCreateThumbnailFromImageAlways) ?? picture(source, kCGImageSourceCreateThumbnailFromImageIfAbsent) else { return nil }
+        let isSolid = [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+        // Print colors look wrong in many apps, so those are drawn again too.
+        let isPrint = image.colorSpace?.model == .cmyk
+        let flat = isPrint || (kind != .png && !isSolid) ? onWhite(image) : UIImage(cgImage: image)
         let data: Data? = kind == .png ? flat.pngData() : kind == .heic ? flat.heicData() : flat.jpegData(compressionQuality: 0.92)
         guard let data, let folder = try? scratch() else { return nil }
         let to = folder.appending(path: "\(url.deletingPathExtension().lastPathComponent).\(kind.rawValue)")
         do { try data.write(to: to) } catch { return nil }
         return to
+    }
+    /// Reads a picture upright and no larger than needed, without loading the full one first.
+    private static func picture(_ source: CGImageSource, _ how: CFString) -> CGImage? {
+        let options: [CFString: Any] = [how: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: longest]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+    private static func onWhite(_ image: CGImage) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let size = CGSize(width: image.width, height: image.height), all = CGRect(origin: .zero, size: size)
+        return UIGraphicsImageRenderer(size: size, format: format).image { c in
+            UIColor.white.setFill(); c.fill(all)
+            UIImage(cgImage: image).draw(in: all)
+        }
     }
 }
 

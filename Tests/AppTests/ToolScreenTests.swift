@@ -281,6 +281,22 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         let head = try tool("header-footer")
         #expect(FormLogic.problem(head, ToolFormState(head), fileCount: 1, pageCount: 1) != nil)
     }
+    /// Running these would only end on a screen that says nothing would change.
+    @Test func waitsUntilSomethingWouldChange() throws {
+        let colors = try tool("adjust-colors")
+        var c = ToolFormState(colors)
+        #expect(FormLogic.problem(colors, c, fileCount: 1, pageCount: 1) == .init(text: "Move a slider first.", isQuiet: true))
+        for id in ["brightness", "contrast", "saturation"] {
+            c.values[id] = .number(-5)
+            #expect(FormLogic.problem(colors, c, fileCount: 1, pageCount: 1) == nil)
+            c.values[id] = .number(0)
+        }
+        let scale = try tool("scale")
+        var s = ToolFormState(scale)
+        #expect(FormLogic.problem(scale, s, fileCount: 1, pageCount: 1) == nil)
+        s.values["percent"] = .number(100)
+        #expect(FormLogic.problem(scale, s, fileCount: 1, pageCount: 1)?.isQuiet == true)
+    }
     /// With its defaults, a tool is ready to run or only waits for something quiet such as a password.
     @Test func defaultsNeverScold() {
         for t in Catalog.all where t.screen == .form {
@@ -304,6 +320,13 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         #expect(NumberText.stepped(250, by: 1, range: 20...5000, unit: "KB") == 300); #expect(NumberText.stepped(250, by: -1, range: 20...5000, unit: "KB") == 200)
         #expect(NumberText.stepped(29.7, by: 1, range: 1...200, unit: "cm") == 30); #expect(NumberText.stepped(1, by: -1, range: 1...50, unit: "") == 1)
         #expect(NumberText.text(29.7) == "29.7"); #expect(NumberText.text(2000) == "2000")
+    }
+    /// Arabic, Persian, Hindi and Bengali keyboards type digits of their own.
+    @Test func numbersInOtherDigits() throws {
+        for typed in ["١٢", "۱۲", "१२", "১২"] { #expect(NumberText.parse(typed, range: 1...50, unit: "") == 12, "\(typed)") }
+        #expect(NumberText.parse("٢٫٥", range: 0.2...500, unit: "MB") == 2.5)
+        #expect(try PageSelection.parse("۱-۳", pageCount: 5) == [0, 1, 2])
+        #expect(try PageSelection.parse("١، ٣-٤", pageCount: 5) == [0, 2, 3])
     }
 }
 
@@ -334,6 +357,13 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         #expect(try plan("insert-pages", 5).pages == [4]); #expect(try plan("insert-pages", 5).show == 1)
         #expect(try plan("insert-pages", 5, ["where": .string("start")]).show == 0)
     }
+    /// One size for all pages can't be judged from the first page alone.
+    @Test func trimLooksAtPagesAcrossTheFile() throws {
+        let long = try plan("trim-margins", 100)
+        #expect(long.pages.count == 12 && long.pages.first == 0 && long.pages.last == 99 && long.show == 0)
+        #expect(try plan("trim-margins", 3).pages == [0, 1, 2]); #expect(try plan("trim-margins", 1).pages == [0])
+        #expect(try plan("trim-margins", 100, ["uniform": .bool(false)]).pages == [0])
+    }
 }
 
 @Test func suggestionsFitTheResult() {
@@ -357,6 +387,55 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
 @Test func cleansFileNames() {
     #expect(FileNameText.clean("  Lease / 2026 ") == "Lease - 2026"); #expect(FileNameText.clean("...") == nil); #expect(FileNameText.clean(".hidden") == "hidden"); #expect(FileNameText.clean("") == nil)
 }
+@Test func aTypedEndingIsNotDoubled() {
+    let pdf = URL(fileURLWithPath: "/Scan 1.pdf")
+    #expect(FileNameText.clean("Invoice.pdf", for: pdf) == "Invoice"); #expect(FileNameText.clean(" Invoice.PDF ", for: pdf) == "Invoice"); #expect(FileNameText.clean("Invoice", for: pdf) == "Invoice")
+    #expect(FileNameText.clean("Invoice.docx", for: pdf) == "Invoice.docx"); #expect(FileNameText.clean("Version 1.2", for: pdf) == "Version 1.2")
+}
+
+@MainActor @Suite struct UnsavedResultsTests {
+    private let home = FileManager.default.temporaryDirectory.appendingPathComponent("Unsaved \(UUID().uuidString)", isDirectory: true)
+    /// A job's folder as it looks after iOS has closed the app.
+    private func job(_ names: [String]) throws -> (folder: URL, files: [URL]) {
+        let folder = home.appendingPathComponent(UUID().uuidString, isDirectory: true), files = names.map { folder.appendingPathComponent($0) }
+        for file in files {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: file)
+        }
+        return (folder, files)
+    }
+    private func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+    @Test func offersOnlyWhatIsNotSaved() throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        #expect(!UnsavedResults(home: home).isDue)
+        let split = try job(["Part 1.pdf", "more/Part 2.pdf"]), saved = try job(["Saved.pdf"]), stopped = try job(["Half.pdf"])
+        UnsavedResults.note(split.files, in: split.folder); UnsavedResults.note([split.files[1]], in: split.folder)
+        UnsavedResults.note(saved.files, in: saved.folder); UnsavedResults.note([], in: saved.folder)
+
+        let found = UnsavedResults(home: home)
+        #expect(found.isDue && found.files.map(\.lastPathComponent) == ["Part 2.pdf"])
+        #expect(!exists(saved.folder) && !exists(stopped.folder))
+        found.clear()
+        #expect(!found.isDue && found.files.isEmpty && !exists(split.folder))
+        #expect(!UnsavedResults(home: home).isDue)
+    }
+    /// An update of the app gives its folder another path.
+    @Test func findsThemAfterTheAppWasUpdated() throws {
+        let made = try job(["Merged.pdf"]), moved = home.deletingLastPathComponent().appendingPathComponent("Moved \(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: moved) }
+        UnsavedResults.note(made.files, in: made.folder)
+        try FileManager.default.moveItem(at: home, to: moved)
+        let file = try #require(UnsavedResults(home: moved).files.first)
+        #expect(exists(file) && file.lastPathComponent == "Merged.pdf")
+    }
+    @Test func words() {
+        #expect(UnsavedText.title(loose: 1, of: 1) == "This file isn't saved yet"); #expect(UnsavedText.title(loose: 3, of: 3) == "These files aren't saved yet")
+        #expect(UnsavedText.title(loose: 9, of: 10) == "9 of 10 files aren't saved yet"); #expect(UnsavedText.title(loose: 1, of: 10) == "1 of 10 files isn't saved yet")
+        let files = ["A.pdf", "B.pdf"].map { URL(fileURLWithPath: "/\($0)") }
+        #expect(UnsavedText.offer([files[0]]) == "PDF 100 was closed before you could save “A.pdf”."); #expect(UnsavedText.offer(files) == "PDF 100 was closed before you could save 2 files.")
+    }
+}
 
 @Suite struct AttachmentNameTests {
     @Test func namesFromInsideAFileStayInTheirFolder() {
@@ -367,6 +446,42 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
 }
 
 #if canImport(UIKit)
+/// A name that doesn't exist draws nothing, and only this test would notice.
+@Test func everyToolHasAnIcon() { for tool in Catalog.all { let icon = UIImage(systemName: tool.icon); #expect(icon != nil, "\(tool.id): \(tool.icon)") } }
+
+@Test func sharingOneFileKeepsOnlyThatOne() {
+    var files = (1...3).map { OutputFile(url: URL(fileURLWithPath: "/Part \($0).pdf")) }
+    files[0].isSent = true
+    files[1].saved = URL(fileURLWithPath: "/Documents/Part 2.pdf")
+    #expect(files.map(\.isKept) == [true, true, false])
+}
+
+@MainActor @Suite struct ToolChainTests {
+    private let merged = InputFile(url: URL(fileURLWithPath: "/Jobs/Merged.pdf")), other = InputFile(url: URL(fileURLWithPath: "/Other.pdf"))
+
+    @Test func toolsOpenedFromAResultCloseTogether() {
+        let app = AppModel()
+        app.tab = .tools; app.toolsPath = [.group(.organize), .tool("merge", [other])]
+        ToolChain.open("compress", [merged], in: app)
+        ToolChain.open("sign", [merged], in: app)
+        #expect(app.toolsPath.count == 4 && ToolChain.closing(app.toolsPath) == [.group(.organize)])
+    }
+    /// The merge below may hold a file that isn't saved.
+    @Test func aToolOpenedByALinkClosesAlone() {
+        let app = AppModel()
+        app.tab = .tools; app.toolsPath = [.group(.organize), .tool("merge", [other])]
+        let before = app.toolsPath
+        app.open(.tool("rotate", [other]))
+        #expect(ToolChain.closing(app.toolsPath) == before)
+        ToolChain.open("encrypt", [merged], in: app)
+        #expect(ToolChain.closing(app.toolsPath) == before)
+        // The same step taken from another result before must not count here.
+        app.toolsPath = [.tool("ocr", [other]), .tool("encrypt", [merged])]
+        #expect(ToolChain.closing(app.toolsPath) == [.tool("ocr", [other])])
+        #expect(ToolChain.closing([.tool("rotate", [other])]).isEmpty && ToolChain.closing([]).isEmpty)
+    }
+}
+
 /// Real files, drawn here so the tests need nothing from outside.
 @MainActor private enum Made {
     static func pdf(_ titles: [String], password: String? = nil, name: String = "Test", in folder: JobFolder) throws -> InputFile {
@@ -472,6 +587,19 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         let x = try PageImage.render(p, dpi: 72), y = try PageImage.render(q, dpi: 72)
         #expect(PictureDiff.differs(x, y)); #expect(!PictureDiff.differs(x, x))
     }
+    /// Compress must not show one file's sizes beside another.
+    @Test func sizesBelongToOneFile() async throws {
+        let a = try Made.pdf(["One", "Two"], name: "a", in: folder), b = try Made.pdf(["Three"], name: "b", in: folder), t = try tool("compress")
+        let facts = await FileFacts.read(a), estimate = SizeEstimate()
+        let first = Task { await estimate.start(t, file: a, facts: facts) }
+        for _ in 0..<1000 where estimate.texts.isEmpty { await Task.yield() }
+        #expect(Set(estimate.texts.keys) == ["light", "balanced", "strong"])
+        // Nothing is known about the second file, so there is nothing to show, not even when the first estimate ends late.
+        await estimate.start(t, file: b, facts: FileFacts())
+        #expect(estimate.texts.isEmpty)
+        await first.value
+        #expect(estimate.texts.isEmpty)
+    }
     @Test func colorsRoundTrip() { for c in ColorSwatches.presets { #expect(ColorSwatches.hex(of: Color(cgColor: CGColor.hex(c.hex))) == c.hex) } }
 }
 
@@ -494,6 +622,8 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         let made = try #require(PDFDocument(url: url))
         #expect(made.pageCount == 3 && made.page(at: 0)?.rotation == 90 && made.page(at: 1)?.rotation == 0)
         #expect(outcome.sizeAfter > 0 && !UIApplication.shared.isIdleTimerDisabled)
+        // If iOS closed the app now, the next start would offer this file.
+        #expect(FileManager.default.fileExists(atPath: outcome.folder.url.appendingPathComponent(UnsavedResults.noteName).path))
         #expect(try Data(contentsOf: file.url) == before)
         run = nil
     }

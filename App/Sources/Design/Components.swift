@@ -75,20 +75,24 @@ struct Row<Trailing: View>: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.rowTitle).foregroundStyle(Theme.ink)
-                if let detail { Text(detail).font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(2) }
+                if let detail { Text(detail).font(.caption100).foregroundStyle(Theme.inkSoft).roomy(2) }
             }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 8)
+            // Takes all the room there is, so words don't wrap while there is still space beside them.
+            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             trailing
         }
         .padding(.horizontal, 14).padding(.vertical, 11).frame(minHeight: 62).contentShape(.rect)
     }
 }
-extension Row where Trailing == Image {
+extension Row where Trailing == RowChevron {
     /// A row that opens something.
     init(icon: String, title: String, detail: String? = nil, highlighted: Bool = false) {
-        self.init(icon: icon, title: title, detail: detail, highlighted: highlighted) { Image(systemName: "chevron.right") }
+        self.init(icon: icon, title: title, detail: detail, highlighted: highlighted) { RowChevron() }
     }
+}
+/// The small arrow at the end of a row that opens something.
+struct RowChevron: View {
+    var body: some View { Image(systemName: "chevron.right").font(.small).foregroundStyle(Theme.inkSoft).accessibilityHidden(true) }
 }
 struct RowDivider: View { var body: some View { Theme.line.frame(height: 1).padding(.leading, 68) } }
 
@@ -120,6 +124,20 @@ struct NoteBox: View {
         }
         .font(.caption100).foregroundStyle(Theme.amber).padding(14)
         .background(Theme.amberSoft, in: .rect(cornerRadius: 14, style: .continuous))
+    }
+}
+
+/// Something good to know, with nothing to worry about.
+struct TipBox: View {
+    let text: String
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "lightbulb").accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(.caption100).foregroundStyle(Theme.inkSoft).padding(14)
+        .background(Theme.soft, in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -188,7 +206,19 @@ private struct BottomBar<Bar: View>: ViewModifier {
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) { if numberEntry == true, !holdsNumbers { NumberDone() } else { bar } }
-                .padding(.horizontal, Theme.gutter).padding(.top, 12).padding(.bottom, 8).background(Theme.paper.opacity(0.96))
+                .padding(.horizontal, Theme.gutter).padding(.top, 12).padding(.bottom, 8)
+                // Solid, because words scrolling by behind the buttons would show through and mix with the note above them.
+                .background(Theme.paper)
         }
     }
+}
+
+/// A limit on lines that lets go when someone uses very large text, so nothing they need to read is cut off.
+private struct Roomy: ViewModifier {
+    let lines: Int
+    @Environment(\.dynamicTypeSize) private var type
+    func body(content: Content) -> some View { content.lineLimit(type.isAccessibilitySize ? nil : lines) }
+}
+extension View {
+    func roomy(_ lines: Int) -> some View { modifier(Roomy(lines: lines)) }
 }

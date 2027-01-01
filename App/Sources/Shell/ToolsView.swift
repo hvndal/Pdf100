@@ -5,7 +5,6 @@ import ToolModel
 struct ToolsView: View {
     @Environment(AppModel.self) private var app
     @Environment(ShellModel.self) private var shell
-    @State private var isSearching = false
     var body: some View {
         ZStack {
             ScrollView {
@@ -28,7 +27,8 @@ struct ToolsView: View {
         .screen()
         .toolbar(.hidden, for: .navigationBar)
     }
-    private func search(_ on: Bool) { withAnimation(Motion.quick) { isSearching = on; shell.isSearching = on } }
+    private var isSearching: Bool { shell.searching.contains(.tools) }
+    private func search(_ on: Bool) { withAnimation(Motion.quick) { shell.search(on, on: .tools) } }
 }
 
 private struct GroupRow: View {

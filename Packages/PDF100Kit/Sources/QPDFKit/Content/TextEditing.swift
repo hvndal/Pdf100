@@ -101,49 +101,58 @@ public final class TextEditor {
     private var removed: Set<Int> = []
     /// Extra distance along the line for glyphs that follow a change, in points.
     private var shifted: [Int: Double] = [:]
-    private struct Insertion { let runs: [FontRun]; let ownFont: Bool }
+    /// `shift` is where the new text starts, seen from the place of the old one, in points.
+    private struct Insertion { let runs: [FontRun]; let ownFont: Bool; var shift = 0.0 }
     private var before: [Int: Insertion] = [:], after: [Int: Insertion] = [:]
     /// True if some text had to use another font.
     public private(set) var usedSubstitute = false
-    /// How far the longest edited line now reaches past its old end, in points, with that line's box.
+    /// How far each edited line now reaches past its old end, in points. Lines read from the right reach past their left end.
     public private(set) var growth: [(line: ContentLine, by: Double)] = []
 
     public init(_ content: PageContent, donor: @escaping Donor) { self.content = content; self.donor = donor }
 
     public func replace(_ line: ContentLine, with new: String) throws {
-        let old = Array(line.text.unicodeScalars)
-        var text = Array(new.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: "").unicodeScalars)
-        if old == text { return }
+        // Everything here works from the left end of the line to its right end, whatever way it is read.
+        let old = line.printed.text, map = line.printed.map, fromRight = line.startsRight
+        let clean = new.replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: "")
+        if clean == line.text { return }
+        var text = Array(ReadingOrder.turned(clean, fromRight: fromRight).unicodeScalars)
         var p = 0, s = 0
         while p < min(old.count, text.count), old[p] == text[p] { p += 1 }
         while s < min(old.count, text.count) - p, old[old.count - 1 - s] == text[text.count - 1 - s] { s += 1 }
         func tidy() {
             // Don't cut through a ligature or an accented letter.
-            func joined(_ i: Int) -> Bool { i > 0 && i < old.count && (line.map[i] == line.map[i - 1] && line.map[i] >= 0 || old[i].properties.isGraphemeExtend) }
+            func joined(_ i: Int) -> Bool { i > 0 && i < old.count && (map[i] == map[i - 1] && map[i] >= 0 || old[i].properties.isGraphemeExtend) }
             func marks(_ i: Int) -> Bool { i > 0 && i < text.count && text[i].properties.isGraphemeExtend }
             while p > 0, joined(p) || marks(p) { p -= 1 }
             while s > 0, joined(old.count - s) || marks(text.count - s) { s -= 1 }
         }
         tidy()
-        func middle() -> String { var v = String.UnicodeScalarView(); v.append(contentsOf: text[p..<(text.count - s)]); return String(v) }
+        func middle() -> String { String(String.UnicodeScalarView(text[p..<(text.count - s)])) }
+        func widen() {
+            while p > 0, !old[p - 1].properties.isWhitespace { p -= 1 }
+            while s > 0, !old[old.count - s].properties.isWhitespace { s -= 1 }
+            tidy()
+        }
+        // In Arabic or Hindi a letter also changes the look of the ones next to it.
+        let isShaped = ReadingOrder.needsShaping(middle() + String(String.UnicodeScalarView(old[p..<(old.count - s)])))
+        if isShaped { widen() }
 
         func style() -> Int {
             let range = p..<(old.count - s)
-            if let g = range.lazy.map({ line.map[$0] }).first(where: { $0 >= 0 }) { return g }
-            if let g = line.map[..<p].last(where: { $0 >= 0 }) { return g }
-            return line.map.first { $0 >= 0 } ?? line.glyphs[0]
+            if let g = range.lazy.map({ map[$0] }).first(where: { $0 >= 0 }) { return g }
+            if let g = map[..<p].last(where: { $0 >= 0 }) { return g }
+            return map.first { $0 >= 0 } ?? line.glyphs[0]
         }
         var model = content.glyphs[style()]
         var insertion: Insertion?
         if p < text.count - s {
-            if let run = FontRun(middle(), font: model.font) { insertion = Insertion(runs: [run], ownFont: true) } else {
+            if !isShaped, let run = FontRun(middle(), font: model.font) { insertion = Insertion(runs: [run], ownFont: true) } else {
                 // Change whole words, so one word never mixes two fonts.
-                while p > 0, !old[p - 1].properties.isWhitespace { p -= 1 }
-                while s > 0, !old[old.count - s].properties.isWhitespace { s -= 1 }
-                tidy()
+                widen()
                 model = content.glyphs[style()]
-                text = Array(String(String.UnicodeScalarView(text)).unicodeScalars)
-                guard let runs = try donor(middle(), ContentStyle(model.font)), !runs.isEmpty else { throw Failure.unsupportedCharacters(middle()) }
+                let words = ReadingOrder.turned(middle(), fromRight: fromRight)
+                guard let runs = try donor(words, ContentStyle(model.font)), !runs.isEmpty else { throw Failure.unsupportedCharacters(words) }
                 insertion = Insertion(runs: runs, ownFont: false)
                 usedSubstitute = true
             }
@@ -151,8 +160,8 @@ public final class TextEditor {
 
         let d = line.direction
         func along(_ q: ContentPoint) -> Double { q.x * d.x + q.y * d.y }
-        let gone = (p..<(old.count - s)).map { line.map[$0] }.filter { $0 >= 0 }
-        let previous = line.map[..<p].last { $0 >= 0 }, next = line.map[(old.count - s)...].first { $0 >= 0 }
+        let gone = (p..<(old.count - s)).map { map[$0] }.filter { $0 >= 0 }
+        let previous = map[..<p].last { $0 >= 0 }, next = map[(old.count - s)...].first { $0 >= 0 }
         let state = content.shows[model.show]
         /// Points on the page per thousandth of the font size.
         let unit = model.font.isVertical ? abs(model.matrix.scaleY) / 1000 : model.matrix.scaleX / 1000
@@ -170,7 +179,11 @@ public final class TextEditor {
         // A gap that stood for a space goes when the words around it go.
         let delta = from + width - to
         removed.formUnion(gone)
-        for i in (old.count - s)..<old.count where line.map[i] >= 0 { shifted[line.map[i]] = delta }
+        // The end where reading starts stays in place.
+        if fromRight {
+            insertion?.shift = -delta
+            for i in 0..<p where map[i] >= 0 { shifted[map[i]] = -delta }
+        } else { for i in (old.count - s)..<old.count where map[i] >= 0 { shifted[map[i]] = delta } }
         if let insertion {
             if let first = gone.first { before[first] = insertion } else if let previous { after[previous] = insertion } else if let next { before[next] = insertion }
         }
@@ -192,8 +205,9 @@ public final class TextEditor {
             var parts: [(font: String?, pieces: [PageContent.ShowPiece])] = [(nil, [])]
             var offset = 0.0
             func put(_ p: PageContent.ShowPiece) { parts[parts.count - 1].pieces.append(p) }
-            func insert(_ insertion: Insertion) {
+            func insert(_ insertion: Insertion, unit: Double) {
                 let spacing = show.size == 0 ? 0 : show.characterSpacing / show.size * 1000
+                if insertion.shift != 0, unit != 0 { put(.move(insertion.shift / unit - offset)); offset = insertion.shift / unit }
                 for run in insertion.runs {
                     if !insertion.ownFont { parts.append((scope.add(run.font, category: "/Font", prefix: "P100F"), [])) }
                     run.pieces.forEach(put)
@@ -208,14 +222,14 @@ public final class TextEditor {
             for (glyph, piece) in content.pieces(show: index) {
                 guard let glyph else { put(piece); continue }
                 let g = content.glyphs[glyph]
-                if let i = before[glyph] { insert(i) }
+                let unit = (g.font.isVertical ? -g.matrix.scaleY : g.matrix.scaleX) / 1000
+                if let i = before[glyph] { insert(i, unit: unit) }
                 if removed.contains(glyph) { put(.move(content.advance(g))) } else {
-                    let unit = (g.font.isVertical ? -g.matrix.scaleY : g.matrix.scaleX) / 1000
                     let want = unit == 0 ? 0 : (shifted[glyph] ?? 0) / unit
                     if abs(want - offset) > 0.01 { put(.move(want - offset)); offset = want }
                     put(piece)
                 }
-                if let i = after[glyph] { insert(i) }
+                if let i = after[glyph] { insert(i, unit: unit) }
             }
             if abs(offset) > 0.01 { put(.move(-offset)) }
 

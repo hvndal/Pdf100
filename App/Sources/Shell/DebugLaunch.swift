@@ -4,8 +4,18 @@ import ToolModel
 
 /// Lets the interface tests start with realistic files in place and a tool already open. Not part of the released app.
 ///
+/// SHARES names files already in the app that come in again through the share menu, one each time the app goes to the background.
 /// SAMPLES is a folder, FILES the names to take from it, newest first, separated by "|". OPEN is a tool's ID, or "files" for the file screen.
 @MainActor enum DebugLaunch {
+    private static var shares = (ProcessInfo.processInfo.environment["SHARES"] ?? "").split(separator: "|").map(String.init)
+    static func share() {
+        guard LaunchFlags.isTest, !shares.isEmpty, let inbox = Library.sharedInbox else { return }
+        let name = shares.removeFirst()
+        do {
+            try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: Library.folder.appending(path: name), to: Library.free(name, in: inbox))
+        } catch { print("DEBUGLAUNCH \(name): \(error)") }
+    }
     static func open(_ app: AppModel) async {
         let all = ProcessInfo.processInfo.environment
         guard LaunchFlags.isTest, let samples = all["SAMPLES"] else { return }

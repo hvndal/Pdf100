@@ -68,7 +68,7 @@ struct ExtractImagesRunner: ToolRunner {
             if zipped > 0 { batch.add(zipURL) } else { try? FileManager.default.removeItem(at: zipURL) }
         }
         let extra = skipped > 0 ? " Skipped \(skipped == 1 ? "1 tiny one" : "\(skipped) tiny ones")." : ""
-        return try batch.result("Saved \(count == 1 ? "1 picture" : "\(count) pictures").\(extra)")
+        return try batch.result("Found \(count == 1 ? "1 picture" : "\(count) pictures").\(extra)")
     }
 
     private func pictureFile(_ picture: ExportPicture, _ page: ExportPage, _ document: QPDFDocument) throws -> (data: Data, ext: String)? {

@@ -39,7 +39,7 @@ enum Chart {
                 one.name = title(s.first("tx"))
                 (one.values, _) = numbers(d, s.first("val") ?? s.first("yVal")); (one.x, _) = numbers(d, s.first("xVal")); (one.sizes, _) = numbers(d, s.first("bubbleSize"))
                 one.labels = strings(d, s.first("cat") ?? s.first("xVal"))
-                one.format = (s.first("val") ?? s.first("yVal"))?.findAll("formatCode").first?.string ?? "General"
+                one.format = NumberFormat.stored((s.first("val") ?? s.first("yVal"))?.findAll("formatCode").first?.string ?? "General")
                 one.smooth = s.first("smooth")?.isOn ?? false
                 let labels = s.first("dLbls") ?? g.first("dLbls")
                 one.showsValues = labels.map { ($0.first("showVal")?.isOn ?? false) || ($0.first("showPercent")?.isOn ?? false) } ?? false
@@ -175,7 +175,7 @@ enum Chart {
         let scale = range(main, firstAxis), secondAxis = second.lazy.compactMap { axis($0.group) }.first, scale2 = second.isEmpty ? nil : range(second, secondAxis)
         let percent = main.contains { grouping($0.group) == "percentStacked" }
         func format(_ a: XNode?, _ list: [(group: XNode, series: [Series])]) -> String {
-            let f = a?.first("numFmt"); let code = f?["formatCode"] ?? "General"
+            let f = a?.first("numFmt"); let code = NumberFormat.stored(f?["formatCode"] ?? "General")
             return code == "General" || f?["sourceLinked"] == "1" ? list.first?.series.first?.format ?? "General" : code
         }
         let code = percent ? "0%" : format(firstAxis, main)
@@ -320,7 +320,7 @@ enum Chart {
     private static func strings(_ d: Drawing, _ n: XNode?) -> [String] {
         let p = points(d, n)
         var out = [String](repeating: "", count: p.count)
-        let code = n?.findAll("formatCode").first?.string
+        let code = (n?.findAll("formatCode").first?.string).map(NumberFormat.stored)
         for (i, v) in p.points { out[i] = code.flatMap { c in Double(v).map { NumberFormat.text($0, c) } } ?? v }
         return out
     }

@@ -5,6 +5,11 @@ public struct ContentLine {
     public let text: String
     /// For each Unicode scalar of `text`, the glyph it came from, or -1 for a space that is only a gap on the page.
     public let map: [Int]
+    /// The same from the left end of the line to its right end. Differs for Hebrew and Arabic.
+    let printed: (text: [Unicode.Scalar], map: [Int])
+    /// True if the line is read from its right end.
+    public let startsRight: Bool
+    /// As printed, from left to right.
     public let glyphs: [Int]
     public let box: ContentRect
     /// Most common glyph size, in points.
@@ -98,6 +103,12 @@ extension PageContent {
             sizes[(g.size * 10).rounded() / 10, default: 0] += 1
         }
         let size = sizes.max { $0.value == $1.value ? $0.key < $1.key : $0.value < $1.value }?.key ?? 0
-        return ContentLine(text: String(text), map: map, glyphs: list, box: box, size: size, direction: d, start: ends(glyphs[list[0]]).start, end: pen ?? .init(0, 0))
+        let printed = (text: Array(text), map: map), startsRight = ReadingOrder.startsRight(printed.text)
+        if printed.text.contains(where: ReadingOrder.isRightToLeft) {
+            let order = ReadingOrder.turned(printed.text, owners: map, fromRight: startsRight)
+            text = String.UnicodeScalarView(order.map { printed.text[$0] })
+            map = order.map { map[$0] }
+        }
+        return ContentLine(text: String(text), map: map, printed: printed, startsRight: startsRight, glyphs: list, box: box, size: size, direction: d, start: ends(glyphs[list[0]]).start, end: pen ?? .init(0, 0))
     }
 }

@@ -109,6 +109,11 @@ enum EditorWords {
         if new == 0 { return "All matches are already marked." }
         return new == 1 ? "1 match marked." : "\(new) matches marked."
     }
+    /// Under the crop preview. Drawing all pages of a long file takes a while, and until then it doesn't claim to show them all.
+    static func layers(_ shown: Int, of count: Int) -> String {
+        guard count > 40, shown < count else { return "All pages are shown on top of each other, so you can see what gets cut off." }
+        return shown <= 1 ? "Putting all pages on top of each other, so you can see what gets cut off." : "\(shown) of \(count) pages are shown on top of each other so far. The others are being added."
+    }
     /// What VoiceOver says for a mark.
     static func name(_ m: PageMark, stamp: StampDesign? = nil) -> String {
         if let stamp { return "Stamp, \(stamp.text.lowercased())" }

@@ -127,8 +127,8 @@ public final class ContentFont {
         isBold = lower.contains("bold") || lower.contains("black") || lower.contains("heavy") || lower.contains("semibold") || (descriptor?["/FontWeight"]?.double ?? 400) >= 600 || flags & (1 << 18) != 0 || (descriptor?["/StemV"]?.double ?? 0) >= 140
         isItalic = lower.contains("italic") || lower.contains("oblique") || flags & 64 != 0
         isFixedPitch = flags & 1 != 0 || lower.contains("courier") || lower.contains("mono")
-        isSerif = flags & 2 != 0 && flags & 1 == 0 || lower.contains("times") || lower.contains("georgia") || lower.contains("garamond") || (lower.contains("serif") && !lower.contains("sans"))
         let program = FontProgram(descriptor: descriptor)
+        isSerif = flags & 2 != 0 && flags & 1 == 0 || program?.isSerif ?? FontFamily.isSerif(base)
         self.program = program
         let hasFile = descriptor.map { $0.has("/FontFile") || $0.has("/FontFile2") || $0.has("/FontFile3") } ?? false
         isEmbedded = hasFile || subtype == "/Type3"
@@ -269,8 +269,8 @@ public final class ContentFont {
         return (verticalWidth, width(c) / 2, verticalOrigin)
     }
 
-    /// What a glyph means. Radicals count as the ordinary characters they share a shape with, because systems and fonts often name the radical where the ordinary character was written.
-    public func unicode(_ c: Code) -> String? { stored(c).map(CJKRadicals.fold) }
+    /// What a glyph means, in plain letters. Radicals count as the ordinary characters they share a shape with, because systems and fonts often name the radical where the ordinary character was written.
+    public func unicode(_ c: Code) -> String? { stored(c).map { ReadingOrder.letters(CJKRadicals.fold($0)) } }
     private func stored(_ c: Code) -> String? {
         if let s = toUnicode?.text[c.value], !s.isEmpty, s != "\u{0}", s != "\u{FFFD}" { return s }
         if composite {

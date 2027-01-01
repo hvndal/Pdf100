@@ -35,7 +35,7 @@ struct FileFacts: Equatable, Sendable {
     }
 }
 
-/// A private temporary folder that disappears when nothing uses it any more.
+/// A private folder that disappears when nothing uses it any more.
 final class JobFolder: Sendable {
     let url: URL
     /// Clears what an earlier, interrupted run of the app left behind. Runs once, before the first folder is made.
@@ -44,11 +44,68 @@ final class JobFolder: Sendable {
         try? FileManager.default.removeItem(at: u)
         return u
     }()
-    init() {
-        url = Self.root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    /// Temporary, unless it gets another home.
+    init(in home: URL? = nil) {
+        url = (home ?? Self.root).appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     }
     deinit { try? FileManager.default.removeItem(at: url) }
+}
+
+/// The files jobs make, until they are saved. iOS can close the app while the person is somewhere else, so they don't wait
+/// with the temporary files. Each job's folder has a note of what isn't saved yet, and the next start of the app offers that.
+@MainActor @Observable final class UnsavedResults {
+    static let shared: UnsavedResults = {
+        let home = URL.applicationSupportDirectory.appendingPathComponent("Unsaved", isDirectory: true)
+        // Tests start the app again and again, and none should find what another one left.
+        if LaunchFlags.isTest { try? FileManager.default.removeItem(at: home) }
+        return UnsavedResults(home: home)
+    }()
+    private let home: URL
+    /// What an earlier run of the app left behind.
+    private(set) var files: [URL]
+    @ObservationIgnored private var folders: [URL]
+    /// True until the person has been asked about `files`.
+    var isDue: Bool
+
+    init(home: URL) {
+        let found = Self.found(in: home)
+        self.home = home
+        files = found.flatMap(\.files); folders = found.map(\.folder); isDue = !found.isEmpty
+        try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        var folder = home, values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+    }
+    func newFolder() -> JobFolder { JobFolder(in: home) }
+    /// Call once they are saved or not wanted.
+    func clear() {
+        for folder in folders { try? FileManager.default.removeItem(at: folder) }
+        files = []; folders = []; isDue = false
+    }
+
+    static let noteName = ".unsaved.json"
+    /// Writes down which of a job's files would be lost now. The note goes away when there are none.
+    static func note(_ files: [URL], in folder: URL) {
+        let note = folder.appendingPathComponent(noteName)
+        // Paths inside the folder, because the app's own folder can move when the app is updated.
+        let names = files.compactMap { file in file.pathComponents.lastIndex(of: folder.lastPathComponent).map { file.pathComponents.dropFirst($0 + 1).joined(separator: "/") } }
+        if names.isEmpty { try? FileManager.default.removeItem(at: note) } else { try? JSONEncoder().encode(names).write(to: note, options: .atomic) }
+    }
+    /// Oldest first. Folders without a note hold jobs that never finished or files that were saved, so they go.
+    private static func found(in home: URL) -> [(date: Date, folder: URL, files: [URL])] {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: home, includingPropertiesForKeys: nil)) ?? []
+        var out: [(date: Date, folder: URL, files: [URL])] = []
+        for folder in folders {
+            let note = folder.appendingPathComponent(noteName)
+            let names = (try? Data(contentsOf: note)).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
+            let files = names.map { folder.appendingPathComponent($0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+            if files.isEmpty { try? FileManager.default.removeItem(at: folder); continue }
+            let date = (try? FileManager.default.attributesOfItem(atPath: note.path))?[.modificationDate] as? Date
+            out.append((date ?? .distantPast, folder, files))
+        }
+        return out.sorted { $0.date < $1.date }
+    }
 }
 
 /// Everything one visit to a tool needs: the files, what is known about them, and the chosen options.

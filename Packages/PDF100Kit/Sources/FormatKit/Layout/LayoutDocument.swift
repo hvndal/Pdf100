@@ -45,14 +45,14 @@ extension LayoutResult {
                         }
                     }
                     open = blocks.count
-                    blocks.append(.paragraph(composer.runs(b.lines), alignment))
+                    blocks.append(.paragraph(composer.runs(b.lines, keepsLines: b.keepsLines), alignment))
                 case let .listItem(ordered, level):
                     open = blocks.count
                     blocks.append(.listItem(composer.runs(b.lines), ordered: ordered, level: level))
                 case let .table(t):
                     var rows = t.rows.map { $0.map { $0.covered ? [] : composer.runs($0.lines) } }
                     if b.continues, let o = open, case let .table(old, header) = blocks[o] {
-                        if rows.first == old.first { rows.removeFirst() }
+                        if t.repeatsHeading(header, rows.first == old.first) { rows.removeFirst() }
                         blocks[o] = .table(old + rows, header: header)
                         continue
                     }
@@ -66,6 +66,8 @@ extension LayoutResult {
             }
             previous = page
         }
+        // Columns came in from left to right.
+        for n in blocks.indices { if case let .table(rows, header) = blocks[n], RichDocument.isRightToLeft(rows) { blocks[n] = .table(rows.map { $0.reversed() }, header: header) } }
         return RichDocument(title: title, author: author, language: language, blocks: blocks, images: used)
     }
 
@@ -73,16 +75,18 @@ extension LayoutResult {
     public func tableCells() -> [(page: Int, rows: [[String]])] {
         let composer = LayoutComposer(words: vocabulary, detail: Detail())
         var out: [(page: Int, rows: [[String]])] = []
+        var header = false
         for p in pages {
             for b in p.blocks {
                 guard case let .table(t) = b.kind else { continue }
                 var rows = t.rows.map { $0.map { composer.runs($0.lines).map(\.text).joined() } }
                 if b.continues, let last = out.last {
-                    if rows.first == last.rows.first { rows.removeFirst() }
+                    if t.repeatsHeading(header, rows.first == last.rows.first) { rows.removeFirst() }
                     out[out.count - 1].rows += rows
-                } else { out.append((p.index, rows)) }
+                } else { out.append((p.index, rows)); header = t.header }
             }
         }
+        for n in out.indices where RichDocument.isRightToLeft(out[n].rows.map { $0.map { [RichDocument.Run($0)] } }) { out[n].rows = out[n].rows.map { $0.reversed() } }
         return out
     }
 
@@ -106,7 +110,7 @@ public struct LayoutComposer: Sendable {
     let detail: LayoutResult.Detail
     public init(words: Set<String> = [], detail: LayoutResult.Detail = .init()) { self.words = words; self.detail = detail }
 
-    public func runs(_ lines: [LayoutLine], heading: Bool = false) -> [RichDocument.Run] {
+    public func runs(_ lines: [LayoutLine], heading: Bool = false, keepsLines: Bool = false) -> [RichDocument.Run] {
         var out: [RichDocument.Run] = []
         for l in lines {
             var line: [RichDocument.Run] = []
@@ -121,7 +125,10 @@ public struct LayoutComposer: Sendable {
                 }
                 add(run, to: &line)
             }
-            out = join(out, line)
+            if keepsLines, !out.isEmpty, !line.isEmpty {
+                out[out.count - 1].text += "\n"
+                for r in line { add(r, to: &out) }
+            } else { out = join(out, line) }
         }
         return out.filter { !$0.text.isEmpty }
     }
@@ -194,14 +201,15 @@ public struct LayoutComposer: Sendable {
 public enum LayoutText {
     /// Plain text that keeps columns and gaps with spaces.
     public static func grid(_ page: LayoutPageResult) -> String {
-        struct Row { var baseline: Double; var size: Double; var words: [LayoutWord]; var rect: LayoutRect; var rtl: Bool }
+        struct Row { var baseline: Double; var size: Double; var words: [LayoutWord]; var rect: LayoutRect; var lines: [LayoutLine] }
         var rows: [Row] = []
         for l in page.allLines.filter({ $0.words.first?.angle == 0 }).sorted(by: { $0.baseline < $1.baseline }) {
             if let r = rows.last, l.baseline - r.baseline < 0.45 * min(l.size, r.size),
                !r.words.contains(where: { w in l.words.contains { $0.rect.x < w.rect.maxX && w.rect.x < $0.rect.maxX } }) {
-                rows[rows.count - 1].words += l.words
+                rows[rows.count - 1].words += placed(l)
+                rows[rows.count - 1].lines.append(l)
                 rows[rows.count - 1].rect = r.rect.union(l.rect)
-            } else { rows.append(Row(baseline: l.baseline, size: l.size, words: l.words, rect: l.rect, rtl: l.rightToLeft)) }
+            } else { rows.append(Row(baseline: l.baseline, size: l.size, words: placed(l), rect: l.rect, lines: [l])) }
         }
         var out: [String] = []
         if !rows.isEmpty {
@@ -214,7 +222,10 @@ public enum LayoutText {
             let usual = max(6, steps.isEmpty ? 14 : steps.sorted()[steps.count / 4])
             for (n, r) in rows.enumerated() {
                 if n > 0 { for _ in 0..<min(3, max(0, Int((steps[n - 1] / usual).rounded()) - 1)) { out.append("") } }
-                if r.rtl { out.append(LayoutLine(words: r.words).text); continue }
+                if r.lines.contains(where: \.rightToLeft), !r.lines.contains(where: { !$0.rightToLeft && LayoutBidi.isLTR($0.text) }) {
+                    out.append(r.lines.sorted { $0.rect.x > $1.rect.x }.map(\.text).joined(separator: " "))
+                    continue
+                }
                 var line = "", count = 0
                 for w in r.words.sorted(by: { $0.rect.x < $1.rect.x }) {
                     let column = Int(((w.rect.x - left) / char).rounded())
@@ -230,6 +241,25 @@ public enum LayoutText {
         }
         for l in page.allLines where l.words.first?.angle != 0 { out += ["", l.text] }
         return out.joined(separator: "\n")
+    }
+
+    /// Right-to-left words inside a left-to-right line stand the other way round than they are read. They change places, so
+    /// that going from left to right gives the reading order.
+    private static func placed(_ l: LayoutLine) -> [LayoutWord] {
+        var out = l.words
+        guard !l.rightToLeft, out.contains(where: { LayoutBidi.isRTL($0.text) }) else { return out }
+        let order = out.indices.sorted { out[$0].rect.x < out[$1].rect.x }
+        var start = 0, last = 0
+        for n in order.indices {
+            last = max(last, order[n])
+            guard last == n else { continue }
+            let all = LayoutRect.union(out[start...n].map(\.rect))
+            let gap = max(0, all.width - out[start...n].reduce(0) { $0 + $1.rect.width }) / Double(max(1, n - start))
+            var x = all.x
+            for k in start...n { out[k].rect.x = x; x += out[k].rect.width + gap }
+            start = n + 1
+        }
+        return out
     }
 }
 

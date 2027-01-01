@@ -38,7 +38,7 @@ enum ContentParser {
                     let from = i
                     i += 1
                     while i < n, !isSpace(b[i]), !isDelimiter(b[i]) { i += 1 }
-                    label = name(b, from, i)
+                    label = PDFName.unescaped(b[from..<i])
                 case 0x29, 0x3E, 0x5D, 0x7B, 0x7D: i += 1
                 default:
                     let from = i
@@ -124,16 +124,6 @@ enum ContentParser {
             i += 1
         }
         return digits > 0 || scale != 0 ? (negative ? -value : value) : nil
-    }
-    private static func name(_ b: Bytes, _ from: Int, _ to: Int) -> String {
-        var out: [UInt8] = [], i = from
-        while i < to {
-            if b[i] == 0x23, i + 2 < to, let h = hex(b[i + 1]), let l = hex(b[i + 2]) { out.append(h << 4 | l); i += 3 } else { out.append(b[i]); i += 1 }
-        }
-        return String(decoding: out, as: UTF8.self)
-    }
-    private static func hex(_ c: UInt8) -> UInt8? {
-        switch c { case 48...57: return c - 48; case 65...70: return c - 55; case 97...102: return c - 87; default: return nil }
     }
 }
 

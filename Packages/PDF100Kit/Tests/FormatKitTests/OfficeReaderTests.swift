@@ -9,8 +9,9 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
 @Suite struct OfficeReaderTests {
     // MARK: Word
 
-    private func word(_ body: String) throws -> HTMLBundle { try WordReader.read(wordFile(body), name: "Test.docx") }
-    private func wordFile(_ body: String) throws -> Data {
+    private func word(_ body: String, settings: String = "<w:sectPr/>", margins: [String: String] = [:]) throws -> HTMLBundle { try WordReader.read(wordFile(body, settings: settings, margins: margins), name: "Test.docx") }
+    /// `margins` are headers and footers by the name they have in `settings`.
+    private func wordFile(_ body: String, settings: String = "<w:sectPr/>", margins: [String: String] = [:]) throws -> Data {
         let styles = """
         <w:styles \(w)><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>
         <w:style w:type="paragraph" w:styleId="Base"><w:name w:val="Base"/><w:rPr><w:color w:val="00AA00"/><w:i/></w:rPr></w:style>
@@ -19,11 +20,11 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
         let numbering = "<w:numbering \(w)><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"3\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1)\"/></w:lvl><w:lvl w:ilvl=\"1\"><w:start w:val=\"1\"/><w:numFmt w:val=\"lowerRoman\"/><w:lvlText w:val=\"%1.%2\"/></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>"
         return try Sample.zip([
             ("_rels/.rels", links([("a", "officeDocument", "word/document.xml")])),
-            ("word/_rels/document.xml.rels", links([("s", "styles", "styles.xml"), ("n", "numbering", "numbering.xml"), ("f", "footnotes", "footnotes.xml"), ("i", "image", "media/x.png"), ("l", "hyperlink", "https://example.com/?a=1&amp;b=2"), ("bad", "hyperlink", "http:javascript")])),
+            ("word/_rels/document.xml.rels", links([("s", "styles", "styles.xml"), ("n", "numbering", "numbering.xml"), ("f", "footnotes", "footnotes.xml"), ("i", "image", "media/x.png"), ("l", "hyperlink", "https://example.com/?a=1&amp;b=2"), ("bad", "hyperlink", "http:javascript")] + margins.keys.map { ($0, "header", "\($0).xml") })),
             ("word/styles.xml", styles), ("word/numbering.xml", numbering),
             ("word/footnotes.xml", "<w:footnotes \(w)><w:footnote w:id=\"2\"><w:p><w:r><w:t>The note</w:t></w:r></w:p></w:footnote></w:footnotes>"),
-            ("word/document.xml", "<w:document \(w)><w:body>\(body)<w:sectPr/></w:body></w:document>"),
-        ], ["word/media/x.png": Sample.png(20, 10)])
+            ("word/document.xml", "<w:document \(w)><w:body>\(body)\(settings)</w:body></w:document>"),
+        ] + margins.map { ("word/\($0.key).xml", "<w:hdr \(w)>\($0.value)</w:hdr>") }, ["word/media/x.png": Sample.png(20, 10)])
     }
 
     @Test func damagedPartsAreMentioned() throws {
@@ -62,12 +63,58 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
         #expect(text.contains("new") && !text.contains("gone") && !text.contains("secret"))
     }
 
+    @Test func headerAndFooterAreShownOnce() throws {
+        func field(_ code: String) -> String { "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> \(code) </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>" }
+        let header = "<w:p><w:r><w:t>Law Office Weber</w:t></w:r></w:p>", footer = "<w:p><w:r><w:t>IBAN DE12</w:t><w:tab/><w:t xml:space=\"preserve\">Page </w:t></w:r>\(field("PAGE"))<w:r><w:t xml:space=\"preserve\"> of </w:t></w:r>\(field("NUMPAGES"))</w:p>"
+        let settings = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"top\"/><w:footerReference w:type=\"default\" r:id=\"end\"/></w:sectPr>"
+        let page = try word("<w:p><w:r><w:t>Invoice 77</w:t></w:r></w:p>", settings: settings, margins: ["top": header, "end": footer])
+        let text = Sample.text(page)
+        let start = try #require(text.range(of: "Law Office Weber")), middle = try #require(text.range(of: "Invoice 77")), end = try #require(text.range(of: "IBAN DE12"))
+        #expect(start.lowerBound < middle.lowerBound && middle.lowerBound < end.lowerBound && !text.contains("Page") && !text.contains("7 of"))
+        #expect(page.notes == ["The header and footer are shown once, at the start and at the end. Page numbers were left out."])
+        #expect(try word("<w:p><w:r><w:t>a</w:t></w:r></w:p>").notes.isEmpty)
+        let mark = "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;width:400pt;height:100pt;z-index:-5\"><v:textpath string=\"DRAFT\"/></v:shape></w:pict></w:r></w:p>"
+        #expect(try word("<w:p><w:r><w:t>a</w:t></w:r></w:p>", settings: settings, margins: ["top": mark, "end": "<w:p/>"]).notes == ["The watermark was left out."])
+
+        let master = "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"L\"><style:header><text:p>Law Office Weber</text:p></style:header><style:footer><text:p>Page <text:page-number>1</text:page-number></text:p></style:footer></style:master-page></office:master-styles>"
+        let odt = try open("text", styles: "", body: "<office:text><text:p>Invoice 77</text:p></office:text>", extra: master)
+        #expect(Sample.text(odt).contains("Law Office Weber") && !odt.html.contains("Page") && odt.notes == ["The header is shown once, at the start. Page numbers were left out."])
+
+        let rtf = try RTFReader.read(Data("{\\rtf1\\sectd{\\header\\pard Law Office Weber\\par}{\\footer\\pard IBAN DE12 - Page \\chpgn  of {\\field{\\*\\fldinst NUMPAGES}{\\fldrslt 7}}\\par}\\pard Invoice 77\\par\\sect\\sectd{\\header\\pard Law Office Weber\\par}\\pard Next\\par}".utf8), name: "a.rtf")
+        let words = Sample.text(rtf).trimmingCharacters(in: .whitespacesAndNewlines)
+        #expect(words.hasPrefix("Law Office Weber") && words.contains("IBAN DE12") && !words.contains("Page") && !words.contains("- "), "\(words)")
+        #expect(rtf.html.components(separatedBy: "break-before:page").count == 2 && rtf.notes == page.notes)
+    }
+    @Test func pageNumbersLeaveOtherWordsAlone() {
+        var m = PageMargins()
+        let n = String(PageMargins.number)
+        #expect(m.clean("<b>Page</b> \(n) of \(n)").isEmpty && m.clean("第\(n)页，共\(n)页").isEmpty && m.clean("- \(n) -").isEmpty)
+        #expect(m.clean("ACME Corp. | Page \(n)") == "ACME Corp." && m.clean("Bank of Norway \(n)") == "Bank of Norway" && m.clean("\(n) – Invoice 77") == "Invoice 77")
+        #expect(m.clean("Page") == "Page" && m.notes == ["Page numbers were left out."])
+    }
+
+    @Test func linesDrawnWithTabsStay() throws {
+        // A signature line: a left tab stop with a line as its leader
+        let line = try word("<w:p><w:pPr><w:tabs><w:tab w:val=\"left\" w:leader=\"underscore\" w:pos=\"4320\"/></w:tabs></w:pPr><w:r><w:t>Signed:</w:t><w:tab/><w:t>Date</w:t></w:r></w:p>").html
+        #expect(line.contains("min-width:216pt\"><span style=\"flex:0 1 auto\">Signed:</span><span style=\"flex:1 1 auto;border-bottom:.75pt solid currentColor;\"></span></span>Date"))
+        // Underlined tabs, with and without a stop
+        for stop in ["", "<w:tabs><w:tab w:val=\"left\" w:pos=\"4320\"/></w:tabs>"] {
+            let html = try word("<w:p><w:pPr>\(stop)</w:pPr><w:r><w:t>Name:</w:t></w:r><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:tab/></w:r></w:p>").html
+            #expect(html.contains("border-bottom:.75pt solid #000000"), "\(stop)")
+        }
+        #expect(try !word("<w:p><w:pPr><w:tabs><w:tab w:val=\"left\" w:pos=\"4320\"/></w:tabs></w:pPr><w:r><w:t>a</w:t><w:tab/><w:t>b</w:t></w:r></w:p>").html.contains("border-bottom"))
+        let odt = try open("text", styles: "<style:style style:name=\"P1\" style:family=\"paragraph\"><style:paragraph-properties><style:tab-stops><style:tab-stop style:position=\"3in\" style:leader-style=\"solid\" style:leader-text=\"_\"/></style:tab-stops></style:paragraph-properties></style:style><style:style style:name=\"T1\" style:family=\"text\"><style:text-properties style:text-underline-style=\"solid\"/></style:style>", body: "<office:text><text:p text:style-name=\"P1\">Signed:<text:tab/></text:p><text:p>Name:<text:span text:style-name=\"T1\"><text:tab/></text:span></text:p></office:text>").html
+        #expect(odt.components(separatedBy: "border-bottom:.75pt solid").count == 3)
+        let rtf = try RTFReader.read(Data("{\\rtf1 \\pard\\tlul\\tx4320 Signed:\\tab\\par\\pard Name:{\\ul\\tab}\\par}".utf8), name: "a.rtf").html
+        #expect(rtf.components(separatedBy: "border-bottom:.75pt solid").count == 3)
+    }
+
     // MARK: Excel
 
-    private func workbook(_ sheets: [(name: String, state: String, xml: String)], strings: [String] = [], styles: String = "") throws -> Data {
+    private func workbook(_ sheets: [(name: String, state: String, xml: String)], strings: [String] = [], styles: String = "", names: String = "") throws -> Data {
         let s = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
         var parts = [("_rels/.rels", links([("a", "officeDocument", "xl/workbook.xml")])),
-                     ("xl/workbook.xml", "<workbook \(s)><sheets>" + sheets.enumerated().map { "<sheet name=\"\($0.element.name)\" sheetId=\"\($0.offset + 1)\" r:id=\"s\($0.offset)\"\($0.element.state.isEmpty ? "" : " state=\"\($0.element.state)\"")/>" }.joined() + "</sheets></workbook>"),
+                     ("xl/workbook.xml", "<workbook \(s)><sheets>" + sheets.enumerated().map { "<sheet name=\"\($0.element.name)\" sheetId=\"\($0.offset + 1)\" r:id=\"s\($0.offset)\"\($0.element.state.isEmpty ? "" : " state=\"\($0.element.state)\"")/>" }.joined() + "</sheets><definedNames>\(names)</definedNames></workbook>"),
                      ("xl/_rels/workbook.xml.rels", links(sheets.indices.map { ("s\($0)", "worksheet", "worksheets/\($0).xml") } + [("t", "sharedStrings", "sharedStrings.xml"), ("y", "styles", "styles.xml")])),
                      ("xl/sharedStrings.xml", "<sst \(s)>" + strings.map { "<si>\($0)</si>" }.joined() + "</sst>"), ("xl/styles.xml", "<styleSheet \(s)>\(styles)</styleSheet>")]
         for (n, x) in sheets.enumerated() { parts.append(("xl/worksheets/\(n).xml", "<worksheet \(s)>\(x.xml)</worksheet>")) }
@@ -79,7 +126,9 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
         let cells = "<cols><col min=\"1\" max=\"1\" width=\"30\" customWidth=\"1\"/></cols><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\" s=\"4\"><v>0</v></c><c r=\"B1\" t=\"s\"><v>1</v></c></row><row r=\"2\"><c r=\"A2\" s=\"1\"><v>-1234.5</v></c><c r=\"B2\" s=\"2\"><v>45292</v></c><c r=\"C2\" s=\"3\"><v>0.256</v></c><c r=\"D2\" t=\"b\"><v>1</v></c><c r=\"E2\" t=\"e\"><v>#DIV/0!</v></c><c r=\"F2\" t=\"str\"><f>A1</f><v>calc</v></c><c r=\"G2\" t=\"inlineStr\"><is><t>inline</t></is></c></row><row r=\"3\" hidden=\"1\"><c r=\"A3\"><v>999</v></c></row></sheetData><mergeCells><mergeCell ref=\"B1:C1\"/></mergeCells>"
         let page = try SheetReader.read(workbook([("First &amp; best", "", cells), ("Hidden", "hidden", "<sheetData><row r=\"1\"><c r=\"A1\"><v>7777</v></c></row></sheetData>"), ("Two", "", "<sheetData><row r=\"1\"><c r=\"A1\"><v>42</v></c></row></sheetData>")], strings: ["<t>Head</t>", "<r><t>Rich </t></r><r><rPr><b/></rPr><t>text</t></r>"], styles: styles), name: "a.xlsx")
         let html = Sample.body(page), text = Sample.text(page)
-        for t in ["Head", "Rich text", "-1,234.50", "2024-01-01", "25.60%", "TRUE", "#DIV/0!", "calc", "inline", "42"] { #expect(text.contains(t), "\(t)") }
+        // The computer that runs the tests decides on the separators.
+        let here = NumberFormat.Region.current
+        for t in ["Head", "Rich text", "-1\(here.group)234\(here.decimal)50", "2024-01-01", "25\(here.decimal)60%", "TRUE", "#DIV/0!", "calc", "inline", "42"] { #expect(text.contains(t), "\(t)") }
         #expect(!text.contains("999") && !text.contains("7777") && !text.contains("Hidden"))
         #expect(html.contains("colspan=\"2\"") && html.components(separatedBy: "<h2").count == 3 && html.contains("First &amp; best"))
         #expect(page.html.lowercased().contains("#ffff00") && page.html.contains("break-before:page"))
@@ -109,7 +158,80 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
 
     @Test func numberFormats() {
         for (value, format, want) in [(1234.5, "#,##0.00", "1,234.50"), (0.5, "# ?/?", "1/2"), (-3, "0;(0)", "(3)"), (45292.75, "d/m/yyyy h:mm AM/PM", "1/1/2024 6:00 PM"), (1.5, "[h]:mm", "36:00"), (12345, "0.00E+00", "1.23E+04"), (0.1, "0%", "10%"), (5, "\"No. \"0", "No. 5"), (1e6, "0.0,,\"M\"", "1.0M")] {
-            #expect(NumberFormat.text(value, format).trimmingCharacters(in: .whitespaces) == want, "\(value) as \(format)")
+            #expect(NumberFormat.text(value, format, region: .init(Locale(identifier: "en_US"))).trimmingCharacters(in: .whitespaces) == want, "\(value) as \(format)")
+        }
+    }
+
+    @Test func datesFollowTheRegion() {
+        typealias Region = NumberFormat.Region
+        let us = Region(Locale(identifier: "en_US")), germany = Region(Locale(identifier: "de_DE")), britain = Region(Locale(identifier: "en_GB"))
+        // 3 April 2026
+        for (region, date, time, long) in [(us, "4/3/2026", "4/3/2026 6:00", "Friday, April 3, 2026"), (germany, "03.04.2026", "03.04.2026 6:00", "Freitag, 3. April 2026"), (britain, "03/04/2026", "03/04/2026 6:00", "Friday, 3 April 2026")] {
+            let codes = NumberFormat.builtIn(region)
+            #expect(NumberFormat.text(46115, codes[14] ?? "", region: region) == date)
+            #expect(NumberFormat.text(46115.25, codes[22] ?? "", region: region) == time)
+            // Systems differ in whether a comma follows the weekday.
+            #expect(NumberFormat.text(46115, "[$-F800]dddd\\,\\ mmmm\\ dd\\,\\ yyyy", region: region).filter { $0 != "," } == long.filter { $0 != "," })
+        }
+        // The format's own language wins over the one of the device.
+        #expect(NumberFormat.text(46084, "[$-407]d. mmmm yyyy;@", region: us) == "3. März 2026")
+        #expect(NumberFormat.text(46084, "[$-de-DE]dddd", region: us) == "Dienstag" && NumberFormat.text(46084, "[$-409]mmmm", region: germany) == "March")
+        #expect(NumberFormat.text(46084, "mmmm", region: germany) == "März")
+    }
+
+    @Test func separatorsFollowTheRegion() {
+        let germany = NumberFormat.Region(Locale(identifier: "de_DE"))
+        for (value, format, want) in [(1234567.5, "#,##0.00\\ [$€-407]", "1.234.567,50 €"), (0.5, "General", "0,5"), (-0.256, "0.0%", "-25,6%"), (12345, "0.00E+00", "1,23E+04"), (0.0001, "mm:ss.0", "00:08,6")] {
+            #expect(NumberFormat.text(value, format, region: germany) == want, "\(format)")
+        }
+    }
+
+    @Test func formulasWithoutResultsAreShown() throws {
+        let cells = "<sheetData><row r=\"1\"><c r=\"A1\"><v>5</v></c><c r=\"B1\"><f>SUM(A1:A1)</f><v></v></c><c r=\"C1\"><f>A1*2</f></c><c r=\"D1\" t=\"str\"><f>IF(A1=5,\"\",1)</f><v></v></c></row></sheetData>"
+        let page = try SheetReader.read(workbook([("A", "", cells)]), name: "a.xlsx"), text = Sample.text(page)
+        #expect(text.contains("5|=SUM(A1:A1)|=A1*2|") && page.notes.count == 1 && page.notes.first?.contains("formulas") == true)
+        // A formula can also have an empty text as its result.
+        #expect(!text.contains("IF("))
+        #expect(try SheetReader.read(workbook([("A", "", "<sheetData><row r=\"1\"><c r=\"B1\"><f>1+1</f><v>2</v></c></row></sheetData>")]), name: "a.xlsx").notes.isEmpty)
+    }
+
+    @Test func onlyThePrintAreaIsShown() throws {
+        func cell(_ r: String, _ t: String) -> String { "<c r=\"\(r)\" t=\"inlineStr\"><is><t>\(t)</t></is></c>" }
+        let cells = "<sheetData><row r=\"1\">\(cell("A1", "Head"))\(cell("F1", "secret"))</row><row r=\"2\">\(cell("A2", "above"))</row><row r=\"4\">\(cell("B4", "in"))\(cell("C4", "side"))</row><row r=\"6\">\(cell("B6", "second"))</row><row r=\"9\">\(cell("B9", "below"))</row></sheetData><mergeCells><mergeCell ref=\"C4:F4\"/></mergeCells>"
+        func page(_ area: String, titles: String = "") throws -> (text: String, notes: [String], html: String) {
+            let names = "<definedName name=\"_xlnm.Print_Area\" localSheetId=\"0\">\(area)</definedName>" + (titles.isEmpty ? "" : "<definedName name=\"_xlnm.Print_Titles\" localSheetId=\"0\">\(titles)</definedName>")
+            let p = try SheetReader.read(workbook([("A, b", "", cells)], names: names), name: "a.xlsx")
+            return (Sample.text(p), p.notes, Sample.body(p))
+        }
+        let one = try page("'A, b'!$B$4:$C$5")
+        #expect(one.text.contains("in|side|") && !["Head", "secret", "above", "second", "below"].contains { one.text.contains($0) } && one.notes == ["Cells outside the print area were left out."])
+        #expect(!one.html.contains("colspan"))
+        // Two areas are two pages, and rows that repeat come along.
+        let two = try page("'A, b'!$B$4:$C$5,'A, b'!$A$6:$C$6", titles: "'A, b'!$1:$1")
+        #expect(two.text.contains("in|") && two.text.contains("second") && !two.text.contains("above") && !two.text.contains("secret") && two.html.components(separatedBy: "<table").count == 3)
+        #expect(try page("'A, b'!$A:$C").text.contains("below") && page("'A, b'!$1:$9").notes.isEmpty)
+        // What can't be read is not ignored silently.
+        let broken = try page("OFFSET(A1,0,0,2,2)")
+        #expect(broken.text.contains("secret") && broken.notes.first?.contains("whole sheet") == true)
+    }
+
+    @Test func simpleRulesColorCells() throws {
+        func cell(_ r: String, _ t: String) -> String { "<c r=\"\(r)\" t=\"inlineStr\"><is><t>\(t)</t></is></c>" }
+        func page(_ rule: String) throws -> HTMLBundle {
+            let cells = "<sheetData><row r=\"1\">\(cell("A1", "one"))\(cell("B1", "late"))<c r=\"C1\"><v>5</v></c></row><row r=\"2\">\(cell("A2", "two"))\(cell("B2", "ok"))<c r=\"C2\"><v>9</v></c></row></sheetData><conditionalFormatting sqref=\"A1:A2\">\(rule)</conditionalFormatting>"
+            return try SheetReader.read(workbook([("A", "", cells)], styles: "<cellXfs><xf/></cellXfs><dxfs><dxf><fill><patternFill><bgColor rgb=\"FFFF0000\"/></patternFill></fill></dxf></dxfs>"), name: "a.xlsx")
+        }
+        func colored(_ p: HTMLBundle) -> [String] {
+            guard let k = p.html.range(of: "td\\.s\\d+\\{[^}]*#ff0000", options: .regularExpression).map({ p.html[$0].dropFirst(3).prefix { $0 != "{" } }) else { return [] }
+            return ["one", "two"].filter { p.html.contains("class=\"\(k)\">\($0)<") }
+        }
+        for (formula, want) in [("$B1=\"Late\"", ["one"]), ("B1&lt;&gt;\"late\"", ["two"]), ("$C1&gt;5", ["two"]), ("$C$1&gt;=5", ["one", "two"]), ("C1&lt;C2", ["one"]), ("D1=\"\"", ["one", "two"]), ("D1=0", ["one", "two"])] {
+            let p = try page("<cfRule type=\"expression\" dxfId=\"0\" priority=\"1\"><formula>\(formula)</formula></cfRule>")
+            #expect(colored(p) == want && p.notes.isEmpty, "\(formula)")
+        }
+        #expect(try colored(page("<cfRule type=\"cellIs\" operator=\"equal\" dxfId=\"0\" priority=\"1\"><formula>\"TWO\"</formula></cfRule>")) == ["two"])
+        for rule in ["<cfRule type=\"expression\" dxfId=\"0\" priority=\"1\"><formula>AND(B1=\"late\",C1&gt;1)</formula></cfRule>", "<cfRule type=\"iconSet\" priority=\"1\"><iconSet/></cfRule>"] {
+            #expect(try page(rule).notes.first?.contains("left out") == true)
         }
     }
 
@@ -187,6 +309,21 @@ private func links(_ list: [(String, String, String)]) -> String { "<Relationshi
         let page = try open("spreadsheet", styles: "", body: "<office:spreadsheet><table:table table:name=\"My sheet\"><table:table-row><table:table-cell table:number-columns-repeated=\"3\"><text:p>x</text:p></table:table-cell><table:table-cell table:number-columns-repeated=\"16000\"/></table:table-row>\(number(5))\(number(60))<table:table-row table:number-rows-repeated=\"1000000\"><table:table-cell/></table:table-row><calcext:conditional-formats><calcext:conditional-format calcext:target-range-address=\"'My sheet'.A2:'My sheet'.A3\"><calcext:condition calcext:apply-style-name=\"Hot\" calcext:value=\"&gt;50\"/></calcext:conditional-format></calcext:conditional-formats></table:table></office:spreadsheet>", extra: "<office:styles><style:style style:name=\"Hot\" style:family=\"table-cell\"><style:table-cell-properties fo:background-color=\"#ffc7ce\"/></style:style></office:styles>")
         #expect(Sample.text(page).contains("x|x|x|") && page.html.contains("My sheet") && page.html.count < 20_000)
         #expect(page.html.components(separatedBy: "#ffc7ce").count == 2)
+    }
+
+    @Test func openSheetsKeepDirectionAndPrintRange() throws {
+        func row(_ cells: [String], _ copies: Int = 1) -> String { "<table:table-row table:number-rows-repeated=\"\(copies)\">" + cells.map { $0.isEmpty ? "<table:table-cell/>" : "<table:table-cell office:value-type=\"string\"><text:p>\($0)</text:p></table:table-cell>" }.joined() + "</table:table-row>" }
+        let style = "<style:style style:name=\"ta1\" style:family=\"table\"><style:table-properties table:display=\"true\" style:writing-mode=\"rl-tb\"/></style:style>"
+        func page(_ range: String) throws -> HTMLBundle {
+            try open("spreadsheet", styles: style, body: "<office:spreadsheet><table:table table:name=\"My. sheet\" table:style-name=\"ta1\" table:print-ranges=\"\(range)\">\(row(["first", "secret"]))\(row(["same", "other"], 4))\(row(["last", "end"]))</table:table></office:spreadsheet>")
+        }
+        let all = try page("")
+        #expect(all.html.contains("direction:rtl") && Sample.text(all).contains("first|secret|") && all.notes.isEmpty)
+        let part = try page("$'My. sheet'.$A$3:$'My. sheet'.$A$4"), text = Sample.text(part)
+        #expect(text.components(separatedBy: "same|").count == 3 && !["first", "secret", "other", "last"].contains { text.contains($0) } && part.notes == ["Cells outside the print range were left out."])
+        let two = try page("'My. sheet'.A1:'My. sheet'.A1 'My. sheet'.B6:'My. sheet'.B6")
+        #expect(Sample.text(two).contains("first|") && Sample.text(two).contains("end|") && !Sample.text(two).contains("secret") && two.html.components(separatedBy: "<table").count == 3)
+        #expect(try page("'My. sheet'.A1:'My. sheet'.B6").notes.isEmpty)
     }
 
     @Test func openSlidesHaveTheirPageSize() throws {

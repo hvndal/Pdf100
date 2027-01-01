@@ -15,8 +15,8 @@ public enum MarkdownReader {
         }
         let body = page.page(lines)
         if title.isEmpty { title = page.firstHeading.isEmpty ? (name as NSString).deletingPathExtension : page.firstHeading }
-        let css = "li.t{list-style:none;margin-left:-1.4em}.t>span:first-child,.t>p>span.k{display:inline-block;width:1.4em}\ntd,th{overflow-wrap:break-word}\n.f{font-size:.85em;border-top:1px solid #d5d5da;margin-top:2em;padding-top:.6em}\n"
-        return HTMLBundle(html: HTML.document(title: title, css: HTML.reading + css, body: body), resources: page.files.files, title: title)
+        let css = "li.t{list-style:none;margin-inline-start:-1.4em}.t>span:first-child,.t>p>span.k{display:inline-block;width:1.4em}\ntd,th{overflow-wrap:break-word}\n.f{font-size:.85em;border-top:1px solid #d5d5da;margin-top:2em;padding-top:.6em}\n"
+        return HTMLBundle(html: HTML.document(title: title, direction: HTML.direction(lines.joined(separator: " ")), css: HTML.reading + css, body: body), resources: page.files.files, title: title, notes: [TextDecoding.note(data)].compactMap { $0 })
     }
 }
 

@@ -89,9 +89,10 @@ struct PreviewPanel: View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).fill(Theme.soft)
             if let image = preview.image {
-                Image(uiImage: image).resizable().interpolation(.high).scaledToFit().frame(maxWidth: 250, maxHeight: 162)
+                Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
                     .overlay { Rectangle().strokeBorder(Theme.line, lineWidth: 1) }
-                    .shadow(color: .black.opacity(0.08), radius: 8, y: 3).id(ObjectIdentifier(image)).transition(.opacity)
+                    .shadow(color: .black.opacity(0.08), radius: 8, y: 3)
+                    .frame(maxWidth: 250, maxHeight: 162).id(ObjectIdentifier(image)).transition(.opacity)
             } else if preview.isSlow { Skeleton(radius: 4).frame(width: 120, height: 160) }
         }
         .frame(height: 190).accessibilityElement(children: .ignore).accessibilityLabel("Preview of the page").accessibilityAddTraits(.isImage)
@@ -103,21 +104,28 @@ struct PreviewPanel: View {
 @MainActor @Observable final class SizeEstimate {
     /// By level. Nil inside means it is still being worked out.
     private(set) var texts: [String: String?] = [:]
-    @ObservationIgnored private var started = false
+    /// The file the texts are about, once all of them are there.
+    @ObservationIgnored private var done: InputFile?
+    /// Counts the estimates, so one that was replaced can't write into the next.
+    @ObservationIgnored private var turn = 0
 
     func start(_ tool: Tool, file: InputFile, facts: FileFacts) async {
-        guard !started, let pages = facts.pages, pages > 0, facts.size > 0 else { return }
-        started = true
-        let levels = ["light", "balanced", "strong"]
+        guard done != file else { return }
+        turn += 1; done = nil; texts = [:]
+        guard let pages = facts.pages, pages > 0, facts.size > 0 else { return }
+        let mine = turn, levels = ["light", "balanced", "strong"]
         for l in levels { texts[l] = .some(nil) }
         let folder = JobFolder(), home = folder.url, picks = Array(Set([0, pages / 2, pages - 1])).sorted()
-        guard let sample = try? await Task.detached(priority: .utility, operation: { try SampleCopy.make(file, pages: picks, in: home) }).value else { texts = [:]; return }
+        let copy = try? await Task.detached(priority: .utility, operation: { try SampleCopy.make(file, pages: picks, in: home) }).value
+        guard mine == turn else { return }
+        guard let sample = copy else { texts = [:]; return }
         let before = ToolRun.size([sample.url])
         for level in levels {
-            guard !Task.isCancelled else { texts = [:]; started = false; return }
             var options = OptionValues(defaultsFor: tool); options["level"] = .string(level)
             let work = home.appendingPathComponent(level, isDirectory: true)
             let result = try? await ToolEngine.run(ToolJob(tool: tool.id, files: [sample], options: options, directory: work))
+            guard mine == turn else { return }
+            guard !Task.isCancelled else { texts = [:]; return }
             var text: String?
             if let result, before > 0 {
                 let ratio = Double(ToolRun.size(result.files)) / Double(before)
@@ -125,6 +133,7 @@ struct PreviewPanel: View {
             }
             withAnimation(Motion.settle) { if let text { texts[level] = .some(text) } else { texts.removeValue(forKey: level) } }
         }
+        done = file
         withExtendedLifetime(folder) {}
     }
 }

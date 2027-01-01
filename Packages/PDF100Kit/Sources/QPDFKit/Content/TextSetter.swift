@@ -23,7 +23,7 @@ public final class TextSetter {
     public func line(_ text: String, font: ContentFont? = nil, style: ContentStyle) throws -> Line {
         if text.isEmpty { return Line(runs: [], width: 0) }
         var runs: [FontRun]
-        if let font, !font.isVertical, let r = FontRun(text, font: font) { runs = [r] } else if let r = try standardFont(style).run(text) { runs = [r] } else if let r = try donor(text, style) { runs = r } else {
+        if let font = usable(font, for: text), let r = FontRun(text, font: font) { runs = [r] } else if let r = try standardFont(style).run(text) { runs = [r] } else if let r = try donor(text, style) { runs = r } else {
             // Show what can be shown and tell the caller about the rest.
             let base = try standardFont(style)
             let kept = text.filter { base.font.code(for: String($0)) != nil }
@@ -32,6 +32,11 @@ public final class TextSetter {
         }
         runs = runs.filter { $0.glyphCount > 0 || $0.width != 0 }
         return Line(runs: runs, width: runs.reduce(0) { $0 + $1.width } / 1000)
+    }
+    /// Writing letter by letter works from left to right only. Hebrew, Arabic and Hindi need the system to lay them out.
+    private func usable(_ font: ContentFont?, for text: String) -> ContentFont? {
+        guard let font, !font.isVertical, !ReadingOrder.isRightToLeft(text), !ReadingOrder.needsShaping(text) else { return nil }
+        return font
     }
     /// Breaks text into lines no wider than `width` points.
     public func wrap(_ text: String, font: ContentFont? = nil, style: ContentStyle, size: Double, width: Double) throws -> [Line] {
@@ -54,7 +59,7 @@ public final class TextSetter {
     }
     /// Which font a text needs: 0 for the wanted one, 1 for a standard one, 2 for one from the system.
     private func level(_ text: String, font: ContentFont?, style: ContentStyle) throws -> Int {
-        if let font, !font.isVertical, FontRun(text, font: font) != nil { return 0 }
+        if let font = usable(font, for: text), FontRun(text, font: font) != nil { return 0 }
         return try standardFont(style).run(text) != nil ? 1 : 2
     }
     private struct Letter: Hashable { let character: Character; let style: ContentStyle }

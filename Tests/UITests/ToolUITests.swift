@@ -113,6 +113,7 @@ import XCTest
         tap(app.buttons["close"])
         let leave = app.buttons["Leave without saving"]
         XCTAssertTrue(leave.waitForExistence(timeout: 5), "After undo the file is unsaved again, so leaving must ask first")
+        XCTAssertTrue(app.staticTexts["This file isn't saved yet"].exists)
         shot("result-not-saved")
         leave.tap()
         XCTAssertTrue(app.buttons["tool-rotate"].waitForExistence(timeout: 10), "Done goes back to the list of tools")

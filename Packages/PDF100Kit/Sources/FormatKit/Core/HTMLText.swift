@@ -36,9 +36,20 @@ enum HTML {
         guard ["http://", "https://", "mailto:", "tel:", "ftp://", "#"].contains(where: lower.hasPrefix) else { return nil }
         return t
     }
-    static func document(title: String, language: String = "", css: String = "", body: String) -> String {
-        let lang = language.isEmpty ? "" : " lang=\"\(escape(language))\""
+    static func document(title: String, language: String = "", direction: String = "", css: String = "", body: String) -> String {
+        let lang = (language.isEmpty ? "" : " lang=\"\(escape(language))\"") + direction
         return "<!DOCTYPE html>\n<html\(lang)><head><meta charset=\"utf-8\"><title>\(escape(title))</title>\n<style>\n\(base)\(css)\n</style></head>\n<body>\n\(body)\n</body></html>\n"
+    }
+    /// The attribute for text that is mostly Hebrew or Arabic, where lists, quotes and tables start on the right. Empty for other text.
+    static func direction(_ text: String) -> String {
+        var right = 0, left = 0
+        for u in text.unicodeScalars.prefix(50_000) where u.value > 64 {
+            switch u.value {
+            case 0x590...0x8FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFC: right += 1
+            default: if u.properties.isAlphabetic { left += 1 }
+            }
+        }
+        return right > left ? " dir=\"rtl\"" : ""
     }
     private static let base = """
     html{-webkit-text-size-adjust:100%}
@@ -53,15 +64,16 @@ enum HTML {
     h1{font-size:22pt}h2{font-size:17pt}h3{font-size:14pt}h4{font-size:12pt}h5,h6{font-size:11pt}
     body>:first-child{margin-top:0}
     p{margin:0 0 .8em;orphans:2;widows:2}
-    ul,ol{margin:0 0 .8em;padding-left:2em}li{margin:.2em 0}li>p{margin:0 0 .4em}
+    p,h1,h2,h3,h4,h5,h6,li,th,td{unicode-bidi:plaintext;text-align:start}
+    ul,ol{margin:0 0 .8em;padding:0;padding-inline-start:2em}li{margin:.2em 0}li>p{margin:0 0 .4em}
     a{color:#0a58ca}
     code,pre{font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;font-size:.9em}
     code{background:#f3f3f5;border-radius:3pt;padding:.1em .3em}
     pre{background:#f6f6f8;border-radius:5pt;padding:9pt 11pt;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1em}
     pre code{background:none;padding:0;font-size:1em}
-    blockquote{margin:0 0 .8em;padding:0 0 0 12pt;border-left:3pt solid #d5d5da;color:#55555b}
+    blockquote{margin:0 0 .8em;padding:0;padding-inline-start:12pt;border-inline-start:3pt solid #d5d5da;color:#55555b}
     hr{border:0;border-top:1px solid #d5d5da;margin:1.4em 0}
-    table{border-collapse:collapse;margin:0 0 1em}th,td{border:1px solid #cfcfd4;padding:4pt 7pt;text-align:left;vertical-align:top}th{background:#f3f3f5}
+    table{border-collapse:collapse;margin:0 0 1em}th,td{border:1px solid #cfcfd4;padding:4pt 7pt;vertical-align:top}th{background:#f3f3f5}
     tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}
 
     """

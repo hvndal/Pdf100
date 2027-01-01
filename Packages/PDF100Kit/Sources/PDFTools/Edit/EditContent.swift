@@ -143,7 +143,9 @@ struct EditContentRunner: ToolRunner {
         private func check(_ growth: [(line: ContentLine, by: Double)], _ content: PageContent, _ g: PageGeometry) {
             for (line, by) in growth {
                 let d = line.direction, b = line.box
-                var reach = ContentRect(around: [line.end, ContentPoint(line.end.x + d.x * by, line.end.y + d.y * by)])
+                // Hebrew and Arabic grow to the left.
+                let edge = line.startsRight ? line.start : line.end, by = line.startsRight ? -by : by
+                var reach = ContentRect(around: [edge, ContentPoint(edge.x + d.x * by, edge.y + d.y * by)])
                 if abs(d.x) > abs(d.y) { reach.bottom = min(reach.bottom, b.bottom); reach.top = max(reach.top, b.top) } else { reach.left = min(reach.left, b.left); reach.right = max(reach.right, b.right) }
                 if !g.visible.inset(-1).contains(reach) {
                     notes.append("“\(short(line.text))” on page \(page + 1) is now longer than the page is wide, so its end is cut off. Use fewer words there.")

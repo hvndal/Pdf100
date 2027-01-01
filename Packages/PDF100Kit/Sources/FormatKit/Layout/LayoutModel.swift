@@ -157,6 +157,11 @@ public struct LayoutTable: Sendable, Equatable {
     /// Left edges of the columns and the right edge of the last one.
     public var edges: [Double]
     public var columnCount: Int { max(0, edges.count - 1) }
+    /// Whether the first row only says again what the table on the page before began with. `header` is whether that one had a
+    /// heading, and `same` whether both rows read alike. Two rows of figures can be alike by chance and have to stay.
+    func repeatsHeading(_ header: Bool, _ same: Bool) -> Bool {
+        same && (header || self.header || !(rows.first ?? []).contains { $0.text.contains(where: \.isNumber) })
+    }
 }
 
 public struct LayoutBlock: Sendable, Equatable {
@@ -175,7 +180,9 @@ public struct LayoutBlock: Sendable, Equatable {
     public var marker: [LayoutWord] = []
     /// True if this carries on the paragraph before it, across a column or page.
     public var continues = false
-    public var text: String { lines.map(\.text).joined(separator: " ") }
+    /// True if every line was ended on purpose, as in an address or a poem.
+    public var keepsLines = false
+    public var text: String { lines.map(\.text).joined(separator: keepsLines ? "\n" : " ") }
 }
 
 public struct LayoutPageResult: Sendable {

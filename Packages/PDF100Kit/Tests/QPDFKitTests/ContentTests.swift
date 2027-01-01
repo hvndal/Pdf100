@@ -76,6 +76,24 @@ func lineTexts(_ doc: QPDFDocument, page: Int = 0) throws -> [String] { try Page
     }
 }
 
+@Suite struct FontFamilyTests {
+    @Test func namesWithSerifs() {
+        for n in ["TimesNewRomanPSMT", "Times-Roman", "Georgia-Bold", "AGaramondPro", "Fraunces-Bold", "BookmanOldStyle", "CenturySchoolbook", "LiberationSerif", "NotoSerifCJKjp-Regular", "MS-Mincho", "SimSun", "STSongti-SC", "Batang", "Rockwell", "CMR10", "Lora-Regular", "Palatino Linotype", "PT Serif"] { #expect(FontFamily.isSerif(n), "\(n)") }
+        for n in ["Helvetica-Roman", "ArialMT", "MicrosoftSansSerif", "CenturyGothic", "MS-Gothic", "Futura-Book", "NotoSans", "MerriweatherSans-Bold", "Verdana", "Floralies", "Flamingo", "Calibri", ""] { #expect(!FontFamily.isSerif(n), "\(n)") }
+    }
+    /// The font's own word counts more than its name.
+    @Test func theFontFileKnowsBest() throws {
+        func file(_ family: Int, _ shape: [Int]) -> [UInt8] {
+            var table = [UInt8](repeating: 0, count: 96)
+            table[30] = UInt8(family); table[32] = UInt8(shape[0]); table[33] = UInt8(shape[1])
+            return [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0] + Array("OS/2".utf8) + [0, 0, 0, 0, 0, 0, 0, 28, 0, 0, 0, 96] + table
+        }
+        for (family, shape, want) in [(1, [0, 0], true), (8, [2, 2], false), (0, [2, 3], true), (0, [2, 11], false), (0, [0, 0], nil), (0, [3, 5], nil)] as [(Int, [Int], Bool?)] {
+            #expect(FontProgram(sfnt: file(family, shape))?.isSerif == want, "\(family) \(shape)")
+        }
+    }
+}
+
 @Suite struct TextEditorTests {
     func donor(_ doc: QPDFDocument) -> TextEditor.Donor { { text, style in try StandardFont(doc, style).run(text).map { [$0] } } }
     @Test func replacesAndMovesTheRestOfTheLine() throws {

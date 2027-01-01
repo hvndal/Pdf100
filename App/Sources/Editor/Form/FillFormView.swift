@@ -15,7 +15,8 @@ struct FillFormView: View {
     @State private var zoom: CGFloat = 1
     @State private var pinching: CGFloat = 1
     @State private var asksToLeave = false
-    @State private var sent: [String: String] = [:]
+    /// The pages on screen. Only a page that has been there has its boxes, so only then can they be scrolled to.
+    @State private var made: Set<Int> = []
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var app
@@ -26,7 +27,8 @@ struct FillFormView: View {
     private var hasUnsaved: Bool {
         // Words still being typed count too, or going back would lose them without a question.
         if let current, isWords(current), let flow, text != flow.value(current) { return true }
-        return !changes.isEmpty && changes != sent
+        // A job can be stopped or fail, so the answers count as unsaved until the person leaves.
+        return !changes.isEmpty
     }
 
     var body: some View {
@@ -76,11 +78,21 @@ struct FillFormView: View {
                 }
                 .background(Theme.soft)
                 .simultaneousGesture(magnify)
-                .onChange(of: current) { _, now in if let now { withAnimation(Motion.settle) { reader.scrollTo(FormFlow.key(now), anchor: .center) } } }
+                .onChange(of: current) { _, now in if let now { show(now, reader) } }
             }
         }
         .safeAreaInset(edge: .bottom) { VStack(spacing: 0) { if let current { entry(current, flow) } else { bottom(flow) } }.animation(Motion.settle, value: current == nil) }
         .onChange(of: isTyping) { if !isTyping { store() } }
+    }
+    private func show(_ f: FormField, _ reader: ScrollViewProxy) {
+        func center() { withAnimation(Motion.settle) { reader.scrollTo(FormFlow.key(f), anchor: .center) } }
+        guard !made.contains(f.page) else { center(); return }
+        // The page comes first. Its boxes can be found a moment later.
+        withAnimation(Motion.settle) { reader.scrollTo(f.page, anchor: .center) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            if current == f { center() }
+        }
     }
     private var shownZoom: CGFloat { min(3, max(1, zoom * pinching)) }
     private var magnify: some Gesture {
@@ -99,6 +111,7 @@ struct FillFormView: View {
         }
         .frame(width: width, height: size.height * scale, alignment: .topLeading)
         .accessibilityElement(children: .contain).accessibilityLabel("Page \(n + 1)")
+        .onAppear { made.insert(n) }.onDisappear { made.remove(n) }
     }
     private func box(_ f: FormField, _ flow: FormFlow, scale: CGFloat) -> some View {
         let isCurrent = current.map { FormFlow.key($0) == FormFlow.key(f) } ?? false, canFill = FormFlow.canFill(f)
@@ -242,14 +255,13 @@ struct FillFormView: View {
         store()
         let new = changes
         guard !new.isEmpty else { return }
-        sent = new
         onRun(new)
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         if hasUnsaved {
             ToolbarItem(placement: .topBarLeading) {
-                Button { store(); asksToLeave = true } label: { Image(systemName: "chevron.left").fontWeight(.semibold) }.accessibilityLabel("Back").accessibilityIdentifier("leave")
+                Button { store(); asksToLeave = true } label: { Image(systemName: "chevron.left").fontWeight(.semibold).foregroundStyle(Theme.ink) }.accessibilityLabel("Back").accessibilityIdentifier("leave")
             }
         }
         if let flow, !flow.fields.isEmpty {

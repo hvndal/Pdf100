@@ -3,9 +3,10 @@ import Foundation
 /// Shows a number the way a spreadsheet format such as `#,##0.00;[Red]-#,##0.00` or `d. mmm yyyy` asks for.
 enum NumberFormat {
     /// The text and, when the format sets one, a color name.
-    static func show(_ value: Double, _ code: String, uses1904: Bool = false) -> (text: String, color: String?) {
+    static func show(_ value: Double, _ code: String, uses1904: Bool = false, region: Region = .current) -> (text: String, color: String?) {
         guard value.isFinite else { return ("", nil) }
-        let sections = split(code)
+        // This code stands for the long date of the device, whatever follows it.
+        let sections = split(["[$-F800]", "[$-X-SYSDATE]"].contains { code.uppercased().hasPrefix($0) } ? region.longDate : code)
         var pick = 0, v = value
         let conditions = sections.map(\.condition)
         if conditions.contains(where: { $0 != nil }) {
@@ -16,9 +17,9 @@ enum NumberFormat {
         let s = sections[min(pick, sections.count - 1)]
         // A section made for negative numbers brings its own sign.
         if let c = s.condition, value < 0, c.isNegativeOnly { v = -value }
-        return (render(v, s.tokens, uses1904: uses1904), s.color)
+        return (render(v, s.tokens, uses1904: uses1904, region, s.language ?? region.language), s.color)
     }
-    static func text(_ value: Double, _ code: String, uses1904: Bool = false) -> String { show(value, code, uses1904: uses1904).text }
+    static func text(_ value: Double, _ code: String, uses1904: Bool = false, region: Region = .current) -> String { show(value, code, uses1904: uses1904, region: region).text }
     /// Text goes through the fourth section, if there is one.
     static func text(_ value: String, _ code: String) -> String {
         guard code.contains("@") || code.contains(";") else { return value }
@@ -29,9 +30,48 @@ enum NumberFormat {
     }
     static func isDate(_ code: String) -> Bool { split(code).first?.tokens.contains { if case .date = $0 { return true }; return false } ?? false }
 
-    /// The formats Excel only stores a number for.
-    static let builtIn: [Int: String] = [0: "General", 1: "0", 2: "0.00", 3: "#,##0", 4: "#,##0.00", 5: "$#,##0;($#,##0)", 6: "$#,##0;[Red]($#,##0)", 7: "$#,##0.00;($#,##0.00)", 8: "$#,##0.00;[Red]($#,##0.00)", 9: "0%", 10: "0.00%", 11: "0.00E+00", 12: "# ?/?", 13: "# ??/??",
-        14: "m/d/yyyy", 15: "d-mmm-yy", 16: "d-mmm", 17: "mmm-yy", 18: "h:mm AM/PM", 19: "h:mm:ss AM/PM", 20: "h:mm", 21: "h:mm:ss", 22: "m/d/yyyy h:mm", 37: "#,##0 ;(#,##0)", 38: "#,##0 ;[Red](#,##0)", 39: "#,##0.00;(#,##0.00)", 40: "#,##0.00;[Red](#,##0.00)",
+    /// What a spreadsheet leaves to the device: separators, the order of a short date and the names of months.
+    struct Region {
+        var decimal = ".", group = ",", language = "en", shortDate = "m/d/yyyy", longDate = "dddd, mmmm d, yyyy"
+        static let current = Region(.current, language: Locale.preferredLanguages.first)
+
+        init(_ locale: Locale, language: String? = nil) {
+            self.language = language ?? locale.identifier
+            // Digits are written as 0 to 9, so the Arabic separators would look out of place.
+            if let d = locale.decimalSeparator, let g = locale.groupingSeparator, d != "٫" { decimal = d; group = g }
+            let f = DateFormatter()
+            f.locale = locale; f.calendar = Calendar(identifier: .gregorian); f.timeStyle = .none
+            f.dateStyle = .short
+            if let code = Region.code(f.dateFormat) { shortDate = code }
+            f.dateStyle = .full
+            if let code = Region.code(f.dateFormat) { longDate = code }
+        }
+        /// A date pattern of the system as a spreadsheet format. The year is always written in full.
+        private static func code(_ pattern: String?) -> String? {
+            var out = "", quoted = false, last: Character = " "
+            for c in pattern ?? "" {
+                defer { last = c }
+                if c == "'" { quoted.toggle(); out += "\""; continue }
+                if quoted { out.append(c); continue }
+                switch c {
+                case "y": if last != "y" { out += "yyyy" }
+                case "M", "L": out += "m"
+                case "d": out += "d"
+                case "E", "c": if last != c { out += "dddd" }
+                case "G": break
+                default: out.append(c)
+                }
+            }
+            return !quoted && out.contains("d") && out.contains("m") && out.contains("y") ? out : nil
+        }
+    }
+
+    /// Charts write format 14 out in US order.
+    static func stored(_ code: String) -> String { code == "m/d/yyyy" ? Region.current.shortDate : code }
+    /// The formats Excel only stores a number for. Number 14 and 22 follow the region of the device.
+    static func builtIn(_ region: Region = .current) -> [Int: String] { standard.merging([14: region.shortDate, 22: region.shortDate + " h:mm"]) { $1 } }
+    private static let standard: [Int: String] = [0: "General", 1: "0", 2: "0.00", 3: "#,##0", 4: "#,##0.00", 5: "$#,##0;($#,##0)", 6: "$#,##0;[Red]($#,##0)", 7: "$#,##0.00;($#,##0.00)", 8: "$#,##0.00;[Red]($#,##0.00)", 9: "0%", 10: "0.00%", 11: "0.00E+00", 12: "# ?/?", 13: "# ??/??",
+        15: "d-mmm-yy", 16: "d-mmm", 17: "mmm-yy", 18: "h:mm AM/PM", 19: "h:mm:ss AM/PM", 20: "h:mm", 21: "h:mm:ss", 37: "#,##0 ;(#,##0)", 38: "#,##0 ;[Red](#,##0)", 39: "#,##0.00;(#,##0.00)", 40: "#,##0.00;[Red](#,##0.00)",
         41: "_(* #,##0_);_(* (#,##0);_(* \"-\"_);_(@_)", 42: "_($* #,##0_);_($* (#,##0);_($* \"-\"_);_(@_)", 43: "_(* #,##0.00_);_(* (#,##0.00);_(* \"-\"??_);_(@_)", 44: "_($* #,##0.00_);_($* (#,##0.00);_($* \"-\"??_);_(@_)", 45: "mm:ss", 46: "[h]:mm:ss", 47: "mm:ss.0", 48: "##0.0E+0", 49: "@"]
 
     // MARK: Reading the format
@@ -42,7 +82,7 @@ enum NumberFormat {
         func test(_ v: Double) -> Bool { switch op { case "<": v < value; case "<=": v <= value; case ">": v > value; case ">=": v >= value; case "<>": v != value; default: v == value } }
         var isNegativeOnly: Bool { op.hasPrefix("<") && op != "<>" && value <= 0 }
     }
-    private struct Section { var tokens: [Token] = []; var color: String?; var condition: Condition? }
+    private struct Section { var tokens: [Token] = []; var color: String?; var condition: Condition?; var language: String? }
     /// Formats repeat on every cell of a column, so they are read once.
     private final class Memory: @unchecked Sendable { let lock = NSLock(); var known: [String: [Section]] = [:] }
     private static let memory = Memory()
@@ -78,7 +118,11 @@ enum NumberFormat {
                 guard let end = c[i...].firstIndex(of: "]") else { break }
                 let inner = String(c[(i + 1)..<end]), l = inner.lowercased()
                 if ["h", "hh", "m", "mm", "s", "ss"].contains(l) { add(.elapsed(l)) }
-                else if inner.hasPrefix("$") { add(.literal(String(inner.dropFirst().prefix { $0 != "-" }))) }
+                else if inner.hasPrefix("$") {
+                    let sign = inner.dropFirst().prefix { $0 != "-" }, tag = inner.dropFirst(sign.count + 2).prefix { $0 != "," }
+                    add(.literal(String(sign)))
+                    if let l = language(String(tag)) { out[out.count - 1].language = l }
+                }
                 else if let f = inner.first, "<>=".contains(f) {
                     let op = String(inner.prefix { "<>=".contains($0) })
                     if let v = Double(inner.dropFirst(op.count)) { out[out.count - 1].condition = Condition(op: op, value: v) }
@@ -103,6 +147,15 @@ enum NumberFormat {
         }
         for k in out.indices { settle(&out[k].tokens) }
         return out
+    }
+    /// The language in `[$-407]` or `[$-de-DE]`.
+    private static func language(_ tag: String) -> String? {
+        guard !tag.isEmpty, !tag.lowercased().hasPrefix("x-") else { return nil }
+        if tag.contains("-") || tag.count < 3 { return tag }
+        // The upper digits choose a calendar and the shape of the digits. Codes from F000 on are no languages.
+        guard let code = Int(tag, radix: 16).map({ $0 & 0xFFFF }), code > 0, code < 0xF000 else { return nil }
+        let name = Locale.identifier(fromWindowsLocaleCode: code)
+        return name == nil || name == "root" ? nil : name
     }
     /// Decides what is a minute, a fraction or a plain slash.
     private static func settle(_ t: inout [Token]) {
@@ -132,12 +185,13 @@ enum NumberFormat {
 
     // MARK: Writing
 
-    private static func render(_ value: Double, _ t: [Token], uses1904: Bool) -> String {
-        if t.contains(where: { switch $0 { case .date, .elapsed, .ampm: true; default: false } }) { return date(value, t, uses1904: uses1904) }
+    private static func render(_ value: Double, _ t: [Token], uses1904: Bool, _ region: Region, _ language: String) -> String {
+        func general(_ v: Double) -> String { NumberFormat.general(v).replacingOccurrences(of: ".", with: region.decimal) }
+        if t.contains(where: { switch $0 { case .date, .elapsed, .ampm: true; default: false } }) { return date(value, t, uses1904: uses1904, region, language) }
         if t.contains(.general) { return t.map { switch $0 { case .general: general(value); case .literal(let l): l; case .percent: "%"; case .space: " "; default: "" } }.joined() }
         if let i = t.firstIndex(where: { if case .fraction = $0 { return true }; return false }), case .fraction(let bottom) = t[i] { return fraction(value, t, at: i, bottom) }
         guard t.contains(where: { if case .digit = $0 { return true }; return false }) else {
-            let s = t.map { switch $0 { case .literal(let l): l; case .percent: "%"; case .space: " "; case .text: general(value); case .point: "."; case .comma: ","; default: "" } }.joined()
+            let s = t.map { switch $0 { case .literal(let l): l; case .percent: "%"; case .space: " "; case .text: general(value); case .point: region.decimal; case .comma: region.group; default: "" } }.joined()
             return s
         }
         var v = abs(value)
@@ -178,7 +232,7 @@ enum NumberFormat {
         func put(_ c: Character) {
             text.append(c); used += 1
             let left = digits.count - used
-            if grouped, left > 0, left % 3 == 0 { text.append(",") }
+            if grouped, left > 0, left % 3 == 0 { text += region.group }
         }
         for i in t.indices {
             switch t[i] {
@@ -190,7 +244,7 @@ enum NumberFormat {
                 } else if exponent == nil || i < exponent! { if nextAfter < after.count { text.append(after[nextAfter]); nextAfter += 1 } }
             case .point:
                 if wholeSeen == 0 { for c in digits { put(c) } }
-                text += "."
+                text += region.decimal
             case .comma: break
             case .percent: text += "%"
             case .exponent(let plus):
@@ -269,8 +323,23 @@ enum NumberFormat {
 
     // MARK: Dates
 
-    static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-    static let days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    private struct Names { var months: [String], shortMonths: [String], days: [String], shortDays: [String] }
+    private final class NameMemory: @unchecked Sendable { let lock = NSLock(); var known: [String: Names] = [:] }
+    private static let nameMemory = NameMemory()
+    private static func names(_ language: String) -> Names {
+        nameMemory.lock.lock()
+        defer { nameMemory.lock.unlock() }
+        if let n = nameMemory.known[language] { return n }
+        let f = DateFormatter()
+        // Spreadsheets write "Sep" in every kind of English.
+        f.locale = Locale(identifier: language.hasPrefix("en") ? "en_US" : language); f.calendar = Calendar(identifier: .gregorian)
+        var n = Names(months: f.monthSymbols ?? [], shortMonths: f.shortMonthSymbols ?? [], days: f.weekdaySymbols ?? [], shortDays: f.shortWeekdaySymbols ?? [])
+        if n.months.count < 12 || n.shortMonths.count < 12 || n.days.count < 7 || n.shortDays.count < 7 {
+            n = Names(months: (1...12).map(String.init), shortMonths: (1...12).map(String.init), days: Array(repeating: "", count: 7), shortDays: Array(repeating: "", count: 7))
+        }
+        nameMemory.known[language] = n
+        return n
+    }
 
     /// Days since 1970 to a calendar date.
     static func civil(_ days: Int) -> (year: Int, month: Int, day: Int) {
@@ -280,8 +349,9 @@ enum NumberFormat {
         return (yoe + era * 400 + (m <= 2 ? 1 : 0), m, doy - (153 * mp + 2) / 5 + 1)
     }
 
-    private static func date(_ value: Double, _ t: [Token], uses1904: Bool) -> String {
-        guard value >= 0, value < 2_958_466 else { return general(value) }
+    private static func date(_ value: Double, _ t: [Token], uses1904: Bool, _ region: Region, _ language: String) -> String {
+        guard value >= 0, value < 2_958_466 else { return general(value).replacingOccurrences(of: ".", with: region.decimal) }
+        let names = names(language)
         let decimals = { () -> Int in
             guard let p = t.firstIndex(of: .point) else { return 0 }
             return t[(p + 1)...].prefix { if case .digit = $0 { return true }; return false }.count
@@ -309,7 +379,7 @@ enum NumberFormat {
             case .point:
                 if decimals > 0 {
                     let f = Int(((second - second.rounded(.down)) * unit).rounded())
-                    out += "." + String(repeating: "0", count: max(0, decimals - String(f).count)) + String(f)
+                    out += region.decimal + String(repeating: "0", count: max(0, decimals - String(f).count)) + String(f)
                     skipping = true
                 } else { out += "." }
             case .ampm(let s): out += s.count < 4 ? (hour < 12 ? "A" : "P") : hour < 12 ? "AM" : "PM"
@@ -320,9 +390,9 @@ enum NumberFormat {
                 switch d.first {
                 case "y": out += d.count > 2 ? String(format: "%04d", date.0) : two(date.0 % 100)
                 case "m":
-                    let name = months[min(max(date.1, 1), 12) - 1]
-                    out += d.count == 1 ? "\(date.1)" : d.count == 2 ? two(date.1) : d.count == 3 ? String(name.prefix(3)) : d.count == 5 ? String(name.prefix(1)) : name
-                case "d": out += d.count == 1 ? "\(date.2)" : d.count == 2 ? two(date.2) : d.count == 3 ? String(days[weekday].prefix(3)) : days[weekday]
+                    let m = min(max(date.1, 1), 12) - 1
+                    out += d.count == 1 ? "\(date.1)" : d.count == 2 ? two(date.1) : d.count == 3 ? names.shortMonths[m] : d.count == 5 ? String(names.months[m].prefix(1)) : names.months[m]
+                case "d": out += d.count == 1 ? "\(date.2)" : d.count == 2 ? two(date.2) : d.count == 3 ? names.shortDays[weekday] : names.days[weekday]
                 case "h": let h = half ? (hour % 12 == 0 ? 12 : hour % 12) : hour; out += d.count > 1 ? two(h) : "\(h)"
                 case "n": out += d.count > 1 ? two(minute) : "\(minute)"
                 default: let s = Int(second); out += d.count > 1 ? two(s) : "\(s)"

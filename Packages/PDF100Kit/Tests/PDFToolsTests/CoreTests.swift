@@ -73,6 +73,10 @@ enum Fixture {
             #expect(p[0] > 200 && p[1] < 60, "page \(i): \(p[0]),\(p[1]),\(p[2])")
         }
     }
+    @Test func sizesAreShort() {
+        for (n, text) in [(0, "0 KB"), (1, "1 KB"), (500, "1 KB"), (38_400, "38 KB"), (999_960, "1 MB"), (38_000_000, "38 MB"), (2_000_000_000, "2 GB")] { #expect(Bytes.text(n) == text) }
+        #expect(Bytes.text(9_600) == "\(9.6.formatted()) KB")
+    }
     @Test func imageFormatsRoundTrip() throws {
         for f in [ImageCodec.Format.jpg, .png, .heic, .webp, .tiff, .bmp, .gif] {
             let url = try Fixture.folder().appendingPathComponent("a.\(f.rawValue)")

@@ -98,18 +98,19 @@ struct DocumentsToPDF: ToolRunner {
     }
 
     private func text(_ file: InputFile, _ job: ToolJob, _ paper: CGSize, _ printer: WebPrinter) async throws -> Output {
-        let parts = PageSource.text(TextDecoding.string(try Data(contentsOf: file.url)), title: file.name, font: job.options.string("font"))
+        let data = try Data(contentsOf: file.url), notes = [TextDecoding.note(data)].compactMap { $0 }
+        let parts = PageSource.text(TextDecoding.string(data), title: file.name, font: job.options.string("font"))
         guard !parts.isEmpty, parts.contains(where: { PageSource.first(#"class="t" dir="auto">\s*([^\s<])"#, in: $0.html) != nil }) else {
             throw ToolError("\(file.url.lastPathComponent) is empty", "Pick a file with text in it.")
         }
-        if parts.count == 1 { return Output(data: try await printer.pdf(parts[0], paper: paper)) }
+        if parts.count == 1 { return Output(data: try await printer.pdf(parts[0], paper: paper), notes: notes) }
         // Very long texts are laid out in pieces, so that the phone doesn't run out of memory.
         let builder = try PageBuilder()
         for (n, part) in parts.enumerated() {
             job.report(ToolProgress(Double(n) / Double(parts.count), "Part \(n + 1) of \(parts.count)"))
             try builder.add(pdf: try await WebPrinter().pdf(part, paper: paper))
         }
-        return Output(data: try builder.finish(title: file.name).write())
+        return Output(data: try builder.finish(title: file.name).write(), notes: notes)
     }
 
     // MARK: Office

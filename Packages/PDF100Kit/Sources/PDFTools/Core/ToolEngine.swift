@@ -32,7 +32,12 @@ extension Task where Failure == any Error {
 }
 
 public enum Bytes {
-    public static func text(_ n: Int) -> String {
-        let f = ByteCountFormatter(); f.countStyle = .file; f.allowedUnits = [.useKB, .useMB, .useGB]; return f.string(fromByteCount: Int64(n))
+    /// "38 MB" or "9.6 KB". Whole numbers from 10 up, because nobody needs the decimals.
+    public static func text(_ bytes: Int) -> String {
+        let units: [(Double, String)] = [(1e9, "GB"), (1e6, "MB"), (1e3, "KB")], n = Double(max(0, bytes))
+        // 999,960 bytes would round to "1,000 KB", so pick the unit after rounding.
+        guard let unit = units.first(where: { n / $0.0 >= 0.9995 }) else { return bytes > 0 ? "1 KB" : "0 KB" }
+        let v = n / unit.0
+        return "\(v.formatted(.number.precision(.fractionLength(0...(v < 9.95 ? 1 : 0))))) \(unit.1)"
     }
 }

@@ -25,12 +25,13 @@ struct RemoveBlankRunner: ToolRunner {
         let sensitivity = job.options.string("sensitivity")
         var urls: [URL] = [], notes: [String] = [], removed = 0, untouched: [String] = [], empty: [String] = []
         try job.eachFile { file, progress in
-            let view = try PDFSource.document(file), count = view.pageCount
+            // A damaged file can list more pages than it admits to. Those have to stay, so the count comes from the source that is copied.
+            let view = try PDFSource.document(file), source = try AssemblySource(file), count = source.pageCount
             var keep: [Int] = [], gone: [Int] = []
             for i in 0..<count {
                 try Task.checkCancellation()
                 let blank: Bool = try autoreleasepool {
-                    guard let page = view.page(at: i) else { return false }
+                    guard let page = view.pageIfAny(at: i) else { return false }
                     return try Self.isBlank(page, sensitivity)
                 }
                 if blank { gone.append(i) } else { keep.append(i) }
@@ -38,7 +39,7 @@ struct RemoveBlankRunner: ToolRunner {
             }
             if gone.isEmpty { untouched.append(file.name); return }
             if keep.isEmpty { empty.append(file.name); return }
-            let made = try PageOrderRunner.build(try AssemblySource(file), keep.map { PageSlot(source: $0) }, whole: true) { progress(0.8 + 0.2 * ($0.fraction ?? 0), $0.step) }
+            let made = try PageOrderRunner.build(source, keep.map { PageSlot(source: $0) }, whole: true) { progress(0.8 + 0.2 * ($0.fraction ?? 0), $0.step) }
             urls.append(try job.save(made.data, "\(file.name) without blanks"))
             removed += gone.count
             let which = "\(gone.count == 1 ? "page" : "pages") \(PageSelection.format(gone))"
@@ -61,7 +62,8 @@ struct RemoveBlankRunner: ToolRunner {
         // Nearly empty lets a lone page number go.
         guard characters <= (sensitivity == "loose" ? 8 : 0) else { return false }
         guard !page.annotations.contains(where: { a in a.type != "Link" && a.type != "Popup" && a.shouldDisplay }) else { return false }
-        let ink = try InkMap.of(page, dpi: 72)
+        // Only empty has to notice pale things too, such as pencil or light gray.
+        let ink = try InkMap.of(page, dpi: 72, contrast: sensitivity == "strict" ? 14 : 40)
         return ink.map.isBlank(sensitivity, scale: ink.scale)
     }
 }

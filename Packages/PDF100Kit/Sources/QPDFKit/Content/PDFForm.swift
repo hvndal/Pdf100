@@ -81,7 +81,8 @@ public final class PDFForm {
             let now = text(v), current = states.contains(now) ? now : widgets.lazy.compactMap { w in w.object["/AS"]?.name }.map { String($0.dropFirst()) }.first { states.contains($0) } ?? ""
             // Boxes that share a name but not a state work like radio buttons.
             guard flags & (1 << 15) != 0 || states.count > 1 else { return make(.checkbox, current.isEmpty ? "Off" : "On", exports: states) }
-            var labels = states
+            var labels = states.map(PDFName.readable)
+            if Set(labels).count < labels.count { labels = states }
             if let opt = o.inherited("/Opt")?.array {
                 let named = states.enumerated().map { i, s in Int(s).flatMap { $0 < opt.count ? opt[$0].string : nil } ?? s }
                 if Set(named).count == named.count { labels = named }

@@ -77,6 +77,34 @@ private enum Bare {
         #expect(layout.width == 800 && layout.height == 600 && layout.glyphs.first?.angle == 90)
     }
 
+    @Test func drawingsComeAlongOrAreReported() throws {
+        // Hills and a sun, with the name of the place in them.
+        let hills = "0.9 g 72 400 460 200 re f 0.5 g 72 400 m 200 560 l 330 400 l h f 0.3 g 250 400 m 400 540 l 532 400 l h f 1 0.8 0 rg 440 520 40 40 re f\n"
+        let d = Bare.document([Bare.article + "0 g\n" + hills + "0 g " + Bare.text("Hilltop", x: 90, y: 410)])
+        let kept = try ExportReader(d, options: .init(figures: true)).read(0)
+        #expect(kept.regions.count == 1 && kept.drawings == 1 && kept.missingDrawings == 0)
+        let place = try #require(kept.regions.first?.rect)
+        #expect(abs(place.x - 72) < 4 && abs(place.y - 200) < 4 && abs(place.width - 460) < 8 && abs(place.height - 200) < 8)
+        // Without pictures the words in it stay, and the drawing is counted as missing.
+        let plain = try ExportReader(d).read(0)
+        #expect(plain.regions.isEmpty && plain.missingDrawings == 1)
+        #expect(try Bare.words(d).contains("Hilltop"))
+        // A colored background and a line under a heading are no drawing.
+        let box = Bare.document(["0.9 g 60 600 480 150 re f 0.2 g 60 596 480 2 re f 0 g\n" + Bare.article])
+        #expect(try ExportReader(box).read(0).drawings == 0)
+    }
+
+    @Test func barChartsBecomeOnePicture() throws {
+        var chart = "0.2 0.4 0.8 rg\n"
+        for (n, h) in [60, 110, 85, 140].enumerated() { chart += "\(120 + 70 * n) 300 40 \(h) re f\n" }
+        chart += "0 g\n"
+        for (n, l) in ["North", "East", "South", "West"].enumerated() { chart += Bare.text(l, x: 124 + 70 * Double(n), y: 286, size: 9) }
+        let page = try ExportReader(Bare.document([Bare.article + chart]), options: .init(figures: true)).read(0)
+        #expect(page.regions.count == 1 && page.drawings == 1)
+        let place = try #require(page.regions.first?.rect)
+        #expect(place.x <= 121 && place.maxX >= 369 && place.y <= 361 && place.maxY >= 499)
+    }
+
     @Test func hidesOnlyTheChosenText() throws {
         // Two instructions without a space between them are allowed, so new ones must not melt into them.
         let d = Bare.document(["BT /F1 12 Tf 72 700 Td(Gone)Tj ET " + Bare.text("Stays", x: 72, y: 600)])
@@ -281,6 +309,7 @@ private enum Rich {
         #expect(flow.files[0].pathExtension == "txt" && text.contains("twice a day in summer.") && text.contains("Garden plan 3"))
         #expect(!text.contains("Weekly notes") && flow.notes.contains { $0.contains("Headers") })
         #expect(flow.text?.contains("Basil") == true)
+        #expect(flow.notes.contains { $0.contains("Pictures were left out") })
         let keep = try await Fixture.run("to-text", [file], ["layout": .string("keep"), "pages": .string("2")])
         let lines = try String(contentsOf: keep.files[0], encoding: .utf8)
         #expect(lines.contains("Weekly notes") && lines.contains("Garden plan 2") && !lines.contains("Garden plan 1"))
@@ -343,6 +372,7 @@ private enum Rich {
         let plain = try await Fixture.run("to-word", [Rich.pdf()], ["images": .bool(false)])
         let without = try ZipReader(url: plain.files[0]).paths
         #expect(!without.contains { $0.hasPrefix("word/media/") })
+        #expect(plain.notes.contains { $0.contains("Pictures were left out") } && !r.notes.contains { $0.contains("were left out") })
     }
 
     @Test func ebookUsesTitleAndAuthor() async throws {
@@ -378,6 +408,7 @@ private enum Rich {
         let file = try Rich.pdf(pages: 2)
         let r = try await Fixture.run("to-csv", [file])
         #expect(r.files.count == 2 && r.report.first?.rows.count == 2)
+        #expect(r.notes.contains { $0.contains("Headers") })
         let first = try String(contentsOf: r.files[0], encoding: .utf8)
         #expect(first.contains("Tomato,12"))
         let one = try await Fixture.run("to-csv", [file], ["separate": .bool(false)])
@@ -399,6 +430,8 @@ private enum Rich {
             #expect(r.files.map(\.lastPathComponent) == ["Sample page 1.\(ext)", "Sample page 3.\(ext)"])
             let size = try Rich.size(r.files[0])
             #expect(size.width == 816 && size.height == 1056, "\(id)")
+            // Nothing is saved before the person picks a place for it.
+            #expect(r.message.hasPrefix("Made 2 ") && r.message.hasSuffix(" pictures."), "\(id)")
         }
     }
 
@@ -415,7 +448,7 @@ private enum Rich {
         let file = try Fixture.pdf(pages: 3)
         let tiff = try await Fixture.run("to-tiff", [file], ["dpi": .string("96")])
         let sheets = try Rich.size(tiff.files[0]).count
-        #expect(tiff.files.count == 1 && sheets == 3)
+        #expect(tiff.files.count == 1 && sheets == 3 && tiff.message == "Put 3 pages into one TIFF file.")
         let single = try await Fixture.run("to-tiff", [file], ["dpi": .string("96"), "multipage": .bool(false)])
         #expect(single.files.count == 3)
         let moving = try await Fixture.run("to-bmp-gif", [file], ["format": .string("animated"), "seconds": .number(2)])
@@ -460,7 +493,7 @@ private enum Rich {
         }
         let file = try Rich.save(d, "Album")
         let r = try await Fixture.run("extract-images", [file])
-        #expect(r.files.map(\.pathExtension) == ["jpg", "png"] && r.message.contains("Skipped 1"))
+        #expect(r.files.map(\.pathExtension) == ["jpg", "png"] && r.message.hasPrefix("Found 2 pictures.") && r.message.contains("Skipped 1"))
         #expect(try Data(contentsOf: r.files[0]) == jpeg)
         let picture = try Rich.image(r.files[1])
         #expect(picture.width == 60 && picture.height == 60)

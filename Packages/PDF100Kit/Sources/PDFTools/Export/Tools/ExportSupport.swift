@@ -80,6 +80,17 @@ struct ExportContent {
     var unreadable: [Int] = []
     var hasText: Bool { result.pages.contains { $0.hasText } }
 
+    /// What to say about pictures that are not in the new file, or nil if none is missing.
+    func pictureNote(kept: Bool) -> String? {
+        let drawings = pages.contains { $0.missingDrawings > 0 }, photos = !kept && pages.contains { !$0.pictures.isEmpty }
+        return switch (photos, drawings) {
+        case (true, true): "Pictures and drawings were left out."
+        case (true, false): "Pictures were left out."
+        case (false, true): "Drawings were left out."
+        case (false, false): nil
+        }
+    }
+
     var notes: [String] {
         var out: [String] = []
         if !scans.isEmpty { out.append("\(ExportWords.list(scans)) \(scans.count == 1 ? "has" : "have") no text, only pictures. If you need the words, make the PDF searchable first.") }

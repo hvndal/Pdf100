@@ -189,7 +189,7 @@ struct ScanReader {
         }
     }
     func finder(page index: Int, width: Double, height: Double) async throws -> FieldFinder? {
-        guard let page = document.page(at: index) else { return nil }
+        guard let page = document.pageIfAny(at: index) else { return nil }
         let image = try autoreleasepool { try PageImage.render(page, dpi: 150, gray: true) }
         let columns = image.width, rows = image.height
         guard let pixels = try Self.pixels(image) else { return nil }

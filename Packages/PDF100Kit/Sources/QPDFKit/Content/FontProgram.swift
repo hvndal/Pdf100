@@ -27,6 +27,8 @@ final class FontProgram {
     /// Code to glyph, from a symbol or Mac table.
     private(set) var symbolMap: [Int: Int] = [:]
     private(set) var macMap: [Int: Int] = [:]
+    /// What the font says about itself. Nil if it says nothing.
+    private(set) var isSerif: Bool?
     private var offsets: [Int] = []
     private var cffNames: [String] = []
 
@@ -64,6 +66,11 @@ final class FontProgram {
                 let entries = min(glyphCount + 1, loca.length / (long ? 4 : 2))
                 offsets = (0..<max(0, entries)).map { long ? f.u32(loca.offset + $0 * 4) : f.u16(loca.offset + $0 * 2) * 2 }
             }
+        }
+        if let os2 = tables["OS/2"], os2.length >= 42 {
+            // Family classes 1 to 5 and 7 have serifs, 8 has none. Otherwise the second number of the shape description tells.
+            let family = f.u8(os2.offset + 30), shape = f.u8(os2.offset + 32) == 2 ? f.u8(os2.offset + 33) : 0
+            if (1...5).contains(family) || family == 7 { isSerif = true } else if family == 8 { isSerif = false } else if shape > 1 { isSerif = shape < 11 }
         }
         if let cmap = tables["cmap"] {
             for i in 0..<min(64, f.u16(cmap.offset + 2)) {
@@ -324,7 +331,7 @@ enum GlyphNames {
         if n.contains("courier") { return Metrics(widths: [:], fixed: 600, ascent: 0.629, descent: -0.157, encoding: nil, isStandard: true) }
         if n.contains("dingbat") { return Metrics(widths: dingbatsWidths, fixed: nil, ascent: 0.82, descent: -0.143, encoding: dingbats, isStandard: true) }
         if n == "symbol" || n.hasPrefix("symbol,") || n.hasPrefix("symbolmt") { return Metrics(widths: symbolWidths, fixed: nil, ascent: 0.9, descent: -0.25, encoding: symbol, isStandard: true) }
-        if n.contains("times") || n.contains("serif") && !n.contains("sans") || n.contains("roman") || n.contains("georgia") || n.contains("garamond") {
+        if FontFamily.isSerif(base) {
             return Metrics(widths: bold ? (italic ? timesBoldItalic : timesBold) : (italic ? timesItalic : times), fixed: nil, ascent: 0.683, descent: -0.217, encoding: nil, isStandard: n.contains("times"))
         }
         return Metrics(widths: bold ? helveticaBold : helvetica, fixed: nil, ascent: 0.718, descent: -0.207, encoding: nil, isStandard: n.contains("helvetica") || n.contains("arial"))

@@ -3,7 +3,7 @@ import Foundation
 public enum HTMLWriter {
     /// One file. Pictures are inside it, and it reads well on a phone, on a screen and in dark mode.
     public static func write(_ doc: RichDocument) throws -> Data {
-        let flow = FlowHTML(bodySize: doc.bodySize) { id in
+        let flow = FlowHTML(bodySize: doc.bodySize, rightToLeft: doc.isRightToLeft) { id in
             guard let d = doc.images[id], let t = Picture.type(d) else { return nil }
             return "data:\(Picture.mime(t));base64,\(d.base64EncodedString())"
         }
@@ -12,7 +12,7 @@ public enum HTMLWriter {
         let author = doc.author.isEmpty ? "" : "<meta name=\"author\" content=\"\(xml(doc.author))\">\n"
         let html = """
         <!DOCTYPE html>
-        <html lang="\(xml(doc.language.isEmpty ? "en" : doc.language))">
+        <html lang="\(xml(doc.language.isEmpty ? "en" : doc.language))"\(doc.isRightToLeft ? " dir=\"rtl\"" : "")>
         <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,7 +40,7 @@ public enum HTMLWriter {
     figure { margin: 1.5em 0; }
     img { max-width: 100%; height: auto; }
     table { border-collapse: collapse; margin: 1.5em 0; display: block; overflow-x: auto; }
-    th, td { border: 1px solid #8886; padding: 0.4em 0.7em; text-align: left; vertical-align: top; }
+    th, td { border: 1px solid #8886; padding: 0.4em 0.7em; text-align: start; vertical-align: top; }
     th { background: #8882; }
     li { margin: 0.25em 0; }
     code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }

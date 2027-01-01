@@ -63,7 +63,7 @@ import UIKit
         let background = BackgroundTime()
         beginWork(); background.begin()
         defer { endWork(); background.end() }
-        let folder = JobFolder(), started = Date()
+        let folder = UnsavedResults.shared.newFolder(), started = Date()
         // Only the newest report matters, so a tool that reports thousands of steps can't slow the screen down.
         let (reports, sender) = AsyncStream.makeStream(of: ToolProgress.self, bufferingPolicy: .bufferingNewest(1))
         let listener = Task { @MainActor [weak self] in
@@ -83,6 +83,8 @@ import UIKit
             // A job this quick would flash the progress screen, so it stays for a moment.
             if took < 0.7 { try await Task.sleep(for: .seconds(0.7 - took)) }
             let before = Self.size(files.map(\.url)), after = Self.size(result.files)
+            // The app may be in the background now, where iOS can close it before anyone has seen the result.
+            UnsavedResults.note(result.files, in: folder.url)
             phase = .done(Outcome(tool: tool, inputs: files, result: result, sizeBefore: before, sizeAfter: after, folder: folder))
         } catch is CancellationError {
             // `cancel` has already put the screen back, and a new job may be running by now.

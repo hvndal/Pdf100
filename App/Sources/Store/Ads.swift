@@ -21,19 +21,36 @@ import UserMessagingPlatform
     @ObservationIgnored private var isLoading = false
 
     /// Asks for consent where the law requires it, then loads. Call when the person is past onboarding and `isCalm` is true.
-    /// The answers from the network can take a while, so `isCalm` is checked again before each question.
+    /// The answers from the network can take a while, so each question waits until nothing covers the first screen.
     /// If the person has begun something by then, this stops, and the next call starts over.
     func start(isCalm: @MainActor () -> Bool) async {
         guard isCalm(), !started, !ProcessInfo.processInfo.arguments.contains("-noads") else { return }
         started = true
+        defer { started = isReady }
         try? await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
-        guard isCalm() else { started = false; return }
-        if let root = Self.root { try? await ConsentForm.loadAndPresentIfRequired(from: root) }
-        guard ConsentInformation.shared.canRequestAds, isCalm() else { started = false; return }
+        if ConsentInformation.shared.consentStatus == .required, let form = await Self.consentForm() {
+            // Loaded first and shown later, because someone can open the camera while it loads.
+            guard let screen = await Self.openScreen(isCalm) else { return }
+            try? await form.present(from: screen)
+        }
+        guard ConsentInformation.shared.canRequestAds, await Self.openScreen(isCalm) != nil else { return }
         if ATTrackingManager.trackingAuthorizationStatus == .notDetermined { _ = await ATTrackingManager.requestTrackingAuthorization() }
         await MobileAds.shared.start()
         isReady = true
         await loadFullScreen()
+    }
+    private static func consentForm() async -> ConsentForm? {
+        await withCheckedContinuation { (done: CheckedContinuation<ConsentForm?, Never>) in
+            ConsentForm.load { form, _ in done.resume(returning: form) }
+        }
+    }
+    /// The app's first screen, once nothing is on top of it: no camera, no picker, no share sheet, no question. Nil if the person moved on.
+    private static func openScreen(_ isCalm: @MainActor () -> Bool) async -> UIViewController? {
+        while isCalm() {
+            if UIApplication.shared.applicationState == .active, let screen = first, screen.presentedViewController == nil { return screen }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        return nil
     }
     private func loadFullScreen() async {
         guard ad == nil, !isLoading else { return }
@@ -55,8 +72,10 @@ import UserMessagingPlatform
     nonisolated func adDidDismissFullScreenContent(_ ad: any FullScreenPresentingAd) { Task { @MainActor in finish() } }
     nonisolated func ad(_ ad: any FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: any Error) { Task { @MainActor in finish() } }
     private func finish() { ad = nil; onClose?(); onClose = nil; Task { await loadFullScreen() } }
+    private static var first: UIViewController? { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first }
+    /// Whatever is on top now.
     static var root: UIViewController? {
-        var c = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
+        var c = first
         while let next = c?.presentedViewController { c = next }
         return c
     }

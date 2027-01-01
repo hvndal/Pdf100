@@ -119,7 +119,9 @@ private final class RTFPage {
     private var pending: [UInt8] = [], pendingPage: Int?, surrogate: UInt16?, toSkip = 0
     private var shot = Shot(), files = Resources(), pictures = 0
     private var title = "", instruction = "", shapeWidth = 0.0, shapeHeight = 0.0
-    private var notes: [String] = [], outer: [(tables: [Table], segments: [[(text: Text, html: String, count: Int)]], label: String, hasContent: Bool, depth: Int)] = []
+    private var notes: [String] = [], outer: [(tables: [Table], segments: [[(text: Text, html: String, count: Int)]], label: String, hasContent: Bool, depth: Int, kind: String, breakNext: Bool)] = []
+    private var margins = PageMargins(), marginTexts: [String: String] = [:], hasTitlePage = false, isFirstSection = true, isPageField = false
+    private var inMargin: Bool { outer.contains { $0.kind != "footnote" } }
     private var width = 468.0, paper = (w: 612.0, left: 90.0, right: 90.0), columns = 1, gap = 36.0, sectionStart = 0, breakNext = false, any = false
 
     init(name: String) { self.name = name }
@@ -167,10 +169,16 @@ private final class RTFPage {
             html += "<div style=\"margin-top:18pt;border-top:.75pt solid #808080;width:144pt\"></div>\n"
             html += notes.enumerated().map { "<div style=\"display:flex\"><div style=\"flex:none;min-width:14pt;padding-right:4pt\"><sup>\($0.offset + 1)</sup></div><div style=\"flex:1\">\($0.element)</div></div>\n" }.joined()
         }
+        func version(_ kind: String) -> String { PageMargins.first((hasTitlePage ? ["f"] : []) + ["", "r"]) { marginTexts[kind + $0] ?? "" } }
+        margins.header = version("header"); margins.footer = version("footer")
+        html = margins.around(html)
+        func letters(_ html: String) -> String { Entities.plain(html).filter(\.isLetter) }
+        let used = [letters(margins.header), letters(margins.footer)]
+        if marginTexts.values.contains(where: { let t = letters($0); return t.count > 12 && !used.contains(t) }) { margins.hasOthers = true }
         let shown = title.trimmingCharacters(in: .whitespacesAndNewlines), title = shown.isEmpty ? (name as NSString).deletingPathExtension : shown
         let font = fonts[defaultFont].map { HTML.font($0.name) } ?? HTML.font("Times New Roman")
         let css = "body{font-family:\(font);font-size:12pt;line-height:1.2}\nh1,h2,h3,h4,h5,h6{font:inherit;margin:0;break-after:avoid;page-break-after:avoid}\np,.p{margin:0;white-space:pre-wrap;tab-size:36pt;orphans:2;widows:2}\ntable{border-collapse:collapse;border-spacing:0}\ntd{padding:0 5.4pt;vertical-align:top;overflow-wrap:break-word}\na{color:inherit;text-decoration:inherit}\nsup,sub{line-height:0;font-size:65%}\nimg{vertical-align:bottom}\n"
-        return HTMLBundle(html: HTML.document(title: title, css: css, body: html), resources: files.files, title: title)
+        return HTMLBundle(html: HTML.document(title: title, css: css, body: html), resources: files.files, title: title, notes: margins.notes)
     }
 
     // MARK: Groups
@@ -187,6 +195,7 @@ private final class RTFPage {
         case .instruction:
             // The link is set for the result, which comes in the next group of the field.
             let parts = instruction.trimmingCharacters(in: .whitespaces)
+            if inMargin, ["PAGE", "NUMPAGES", "SECTIONPAGES"].contains(parts.split(separator: " ").first?.uppercased() ?? "") { isPageField = true; add(String(PageMargins.number), 1) }
             if parts.uppercased().hasPrefix("HYPERLINK"), !parts.contains("\\l ") || parts.contains("http"), let q = parts.firstIndex(of: "\"") ?? parts.firstIndex(of: " ") {
                 state.text.link = HTML.link(String(parts[parts.index(after: q)...].prefix { $0 != "\"" }).trimmingCharacters(in: .whitespaces))
             }
@@ -215,7 +224,12 @@ private final class RTFPage {
         if hasContent || !segments[0].isEmpty { endParagraph() }
         settle(0); closeFrame(&tables[0])
         let html = tables[0].html
-        (tables, segments, label, hasContent) = (o.tables, o.segments, o.label, o.hasContent)
+        (tables, segments, label, hasContent, breakNext) = (o.tables, o.segments, o.label, o.hasContent, o.breakNext)
+        if o.kind != "footnote" {
+            // Later sections can have others.
+            if let first = marginTexts[o.kind] { if first != html, Entities.plain(html).filter(\.isLetter).count > 12 { margins.hasOthers = true } } else { marginTexts[o.kind] = html }
+            return
+        }
         if notes.count < 50_000 { notes.append(html) }
         // Lies between two pieces of text, so its number goes where the note is anchored.
         add("<sup>\(notes.count)</sup>", 2)
@@ -335,7 +349,7 @@ private final class RTFPage {
         if p.line != 0 { if p.isMultiple { css["line-height"] = HTML.n(max(p.line / 12 * 1.2, 0.5)) } else if p.line < 0 || p.line > size * 1.2 { css["line-height"] = HTML.pt(abs(p.line)) } }
         if p.keep { css["break-after"] = "avoid" }
         if breakNext || p.breakBefore, tables.count == 1, outer.isEmpty, !(tables[0].html.isEmpty) { css["break-before"] = "page"; css["page-break-before"] = "always" }
-        let parts = segments.map { s -> TabLayout.Segment in
+        var parts = segments.map { s -> TabLayout.Segment in
             let html = s.map { r -> String in
                 guard !r.html.isEmpty else { return "" }
                 var look = self.css(r.text), html = r.html
@@ -344,7 +358,14 @@ private final class RTFPage {
                 if let l = r.text.link { return "<a href=\"\(HTML.escape(l))\"\(look.attribute)>\(html)</a>" }
                 return look.isEmpty ? html : "<span\(look.attribute)>\(html)</span>"
             }.joined()
-            return .init(html: html, width: Double(s.reduce(0) { $0 + $1.count }) * size * 0.45)
+            // An empty piece at the end holds the look of an underlined tab.
+            return .init(html: html, width: Double(s.reduce(0) { $0 + $1.count }) * size * 0.45, tab: s.last.map { $0.html.isEmpty ? self.css($0.text) : CSS() } ?? CSS())
+        }
+        if inMargin {
+            let hadText = parts.contains { !$0.html.isEmpty }
+            for i in parts.indices { parts[i].html = margins.clean(parts[i].html) }
+            // A line that only had the page number
+            if hadText, parts.allSatisfy(\.html.isEmpty) { return }
         }
         var html = TabLayout.arrange(parts, p.stops, first: min(p.first, 0), width: width - p.left)
         let mark = label.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -467,7 +488,7 @@ private final class RTFPage {
 
     // MARK: Control words
 
-    private static let ignored: Set<String> = ["header", "headerl", "headerr", "headerf", "footer", "footerl", "footerr", "footerf", "ftnsep", "ftnsepc", "aftnsep", "aftnsepc", "nonshppict", "shprslt", "themedata", "colorschememapping", "datastore", "latentstyles", "listtable", "listoverridetable", "rsidtbl", "generator", "xmlnstbl", "wgrffmtfilter", "pgdsctbl", "comment", "atnid", "atnauthor", "annotation", "atnref", "atndate", "atnicn", "bkmkstart", "bkmkend", "objdata", "objclass", "objname", "template", "filetbl", "revtbl", "mmathPr", "xe", "tc", "tcn", "rxe", "pnseclvl", "private", "do", "falt", "panose", "blipuid", "picprop", "background", "ud1", "userprops", "docvar", "protusertbl", "formfield", "datafield", "ffdeftext", "wptab"]
+    private static let ignored: Set<String> = ["ftnsep", "ftnsepc", "aftnsep", "aftnsepc", "nonshppict", "shprslt", "themedata", "colorschememapping", "datastore", "latentstyles", "listtable", "listoverridetable", "rsidtbl", "generator", "xmlnstbl", "wgrffmtfilter", "pgdsctbl", "comment", "atnid", "atnauthor", "annotation", "atnref", "atndate", "atnicn", "bkmkstart", "bkmkend", "objdata", "objclass", "objname", "template", "filetbl", "revtbl", "mmathPr", "xe", "tc", "tcn", "rxe", "pnseclvl", "private", "do", "falt", "panose", "blipuid", "picprop", "background", "ud1", "userprops", "docvar", "protusertbl", "formfield", "datafield", "ffdeftext", "wptab"]
     private static let known: Set<String> = ["shppict", "shpinst", "shptxt", "fldinst", "listtext", "pntext", "ud", "footnote", "pn", "nesttableprops", "sv", "sp", "sn", "cs", "ds", "ts", "shpgrp", "hl", "hlsrc", "hlloc", "hlfr", "expandedcolortbl"]
 
     private func word(_ w: String, _ n: Int?) {
@@ -490,9 +511,10 @@ private final class RTFPage {
             case "pict": flush(); state.place = .picture; shot = Shot(); return
             case "fldinst": flush(); state.place = .instruction; instruction = ""; return
             case "listtext", "pntext": flush(); state.place = .label; label = ""; return
-            case "footnote":
+            case "fldrslt" where isPageField: isPageField = false; state.place = .skip; return
+            case "footnote", "header", "headerl", "headerr", "headerf", "footer", "footerl", "footerr", "footerf":
                 flush()
-                outer.append((tables, segments, label, hasContent, stack.count))
+                outer.append((tables, segments, label, hasContent, stack.count, w, breakNext))
                 (tables, segments, label, hasContent) = ([Table()], [[]], "", false)
                 state.paragraph = Paragraph(); state.place = .body; return
             case "upr": return
@@ -544,9 +566,11 @@ private final class RTFPage {
         case "emdash": special("—"); case "endash": special("–"); case "bullet": special("•")
         case "lquote": special("‘"); case "rquote": special("’"); case "ldblquote": special("“"); case "rdblquote": special("”")
         case "emspace": special("\u{2003}"); case "enspace": special("\u{2002}"); case "qmspace": special("\u{2005}"); case "zwj": special("\u{200D}"); case "zwnj": special("\u{200C}")
-        case "tab": flush(); if state.place == .label { label += "\t" } else if state.place == .body, !state.text.hidden { if segments.count < 500 { segments.append([]) } else { add("\t", 1) }; hasContent = true }
+        case "tab": flush(); if state.place == .label { label += "\t" } else if state.place == .body, !state.text.hidden { if segments.count < 500 { if !state.text.underline.isEmpty { segments[segments.count - 1].append((state.text, "", 0)) }; segments.append([]) } else { add("\t", 1) }; hasContent = true }
         case "line", "lbr": flush(); if state.place == .body { add("<br>", 0) }
-        case "chdate", "chtime", "chpgn", "sectnum", "chftn", "chatn": break
+        case "chdate", "chtime", "sectnum", "chftn", "chatn": break
+        case "chpgn": flush(); if inMargin, state.place == .body { add(String(PageMargins.number), 1) }
+        case "titlepg": if isFirstSection { hasTitlePage = true }
         case "ftnalt": break
 
         // Paragraphs and sections
@@ -555,6 +579,7 @@ private final class RTFPage {
         case "sect":
             if hasContent { endParagraph() } else { flush() }
             settle(0); endSection(); if sectionBreaks { breakNext = true }
+            isFirstSection = false
         case "page": flush(); if state.place == .body { if hasContent { endParagraph() }; settle(0); breakNext = true }
         case "column": flush(); if hasContent { endParagraph() }
         case "sectd": columns = 1; gap = 36; sectionBreaks = true; settle(0); sectionStart = tables[0].html.utf8.count

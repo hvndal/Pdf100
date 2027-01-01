@@ -10,11 +10,12 @@ struct ShellChip: View {
     var icon: String?
     var isOn = false
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         Button { Haptics.tick(); action() } label: {
             HStack(spacing: 6) {
                 if let icon { Image(systemName: icon).font(.system(size: 14, weight: .medium)).accessibilityHidden(true) }
-                Text(title)
+                Text(title).roomy(1).fixedSize(horizontal: !type.isAccessibilitySize, vertical: false)
             }
             .font(.caption100.weight(.medium)).foregroundStyle(isOn ? Theme.paper : Theme.ink)
             .padding(.horizontal, 14).frame(minHeight: 36)
@@ -97,7 +98,7 @@ struct ShellSearchField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.inkSoft).accessibilityHidden(true)
-            TextField(prompt, text: $text)
+            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Theme.inkSoft))
                 .focused(isFocused).submitLabel(.search).autocorrectionDisabled().textInputAutocapitalization(.never)
                 .foregroundStyle(Theme.ink).onSubmit(onSubmit).accessibilityIdentifier("search-field")
             if !text.isEmpty {

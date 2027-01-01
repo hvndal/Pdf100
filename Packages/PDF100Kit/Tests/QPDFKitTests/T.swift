@@ -57,6 +57,33 @@ func labels(_ data: Data, password: String? = nil) throws -> [String] {
         let plain = try QPDFDocument(data: doc.write())
         #expect(!plain.isEncrypted)
     }
+    /// Before 2008 a lock took the bytes of the password as the system stored them, not as UTF-8.
+    @Test func oldLocksOpenWithAccents() throws {
+        #expect(QPDFDocument.spellings("plain").count == 1 && QPDFDocument.spellings(nil).count == 1)
+        let typed = "Müller€"
+        for bytes: [UInt8] in [[77, 0xFC, 108, 108, 101, 114, 0xA0], [77, 0xFC, 108, 108, 101, 114, 0x80], Array(typed.utf8)] {
+            let doc = try sample(pages: 1)
+            qpdf_init_write_memory(doc.q)
+            (bytes + [0]).withUnsafeBufferPointer { b in b.withMemoryRebound(to: CChar.self) { p in
+                qpdf_set_r4_encryption_parameters_insecure(doc.q, p.baseAddress, "owner", 1, 1, 1, 1, 1, 1, qpdf_r3p_full, 1, 1)
+            } }
+            qpdf_write(doc.q)
+            let data = Data(bytes: qpdf_get_buffer(doc.q), count: Int(qpdf_get_buffer_length(doc.q)))
+            #expect(try labels(data, password: typed) == ["Page 1"], "\(bytes)")
+            do { _ = try QPDFDocument(data: data, password: "Muller€"); Issue.record("opened") } catch let e as QPDFError { #expect(e.code == .wrongPassword) }
+        }
+    }
+    /// Damaged files hold numbers of any size. Adding one to them must not end the app.
+    @Test func hugeNumbers() throws {
+        let most = "9223372036854775807", doc = try onePage("BT /F3 12 Tf 72 700 Td <00010002> Tj /F4 12 Tf (ab) Tj ET") { d, page in
+            let fonts = page["/Resources"]?["/Font"]
+            fonts?["/F3"] = try d.parse("<< /Type /Font /Subtype /Type0 /BaseFont /A /Encoding /Identity-V /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /A /W [\(most) [500 600] 5 \(most) 300 -\(most) \(most) 200] /W2 [\(most) [1 2 3 4 5 6]] >>] >>")
+            fonts?["/F4"] = try d.parse("<< /Type /Font /Subtype /TrueType /BaseFont /B /FirstChar \(most) /Widths [500 600] /Encoding << /Differences [\(most) /a /b] >> >>")
+        }
+        #expect(try PageContent(document: doc, page: 0).glyphs.count == 4)
+        for n in [most, "-\(most)", "2147483648", "99999999999999999999999.5"] { #expect(try doc.parse(n).int == nil, "\(n)") }
+        #expect(try doc.parse("2147483647").int == 2_147_483_647 && doc.parse("-2147483648").int == -2_147_483_648)
+    }
     /// A file whose ending is lost gets a new one from the engine, without the size that readers need.
     @Test func rebuiltFilesHaveASize() throws {
         var options = QPDFWriteOptions(); options.objectStreams = .disable

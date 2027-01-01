@@ -99,11 +99,10 @@ private struct SearchResultRow: View {
                 .frame(width: 40, height: 40).background(Theme.tint, in: .rect(cornerRadius: 12, style: .continuous)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(tool.name).font(.rowTitle).foregroundStyle(Theme.ink)
-                line.font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(2)
+                line.font(.caption100).foregroundStyle(Theme.inkSoft).roomy(2)
             }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right").font(.small).foregroundStyle(Theme.inkSoft).accessibilityHidden(true)
+            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+            RowChevron()
         }
         .padding(.horizontal, 14).padding(.vertical, 11).frame(minHeight: 62).contentShape(.rect)
     }

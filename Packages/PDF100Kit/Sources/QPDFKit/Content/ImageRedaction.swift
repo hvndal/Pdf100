@@ -53,7 +53,7 @@ public enum ImageRedaction {
 
     /// Returns a changed copy, or nil if the picture can't be read safely.
     static func clear(_ image: PDFObject, boxes: [ContentRect], matrix: PDFMatrix, resources: PDFObject?, document: QPDFDocument, decoder: Decoder) throws -> PDFObject? {
-        guard let width = image["/Width"]?.int, let height = image["/Height"]?.int else { return nil }
+        guard let width = image["/Width"]?.int, let height = image["/Height"]?.int, (1...1_000_000).contains(width), (1...1_000_000).contains(height) else { return nil }
         let regions = boxes.compactMap { PixelRegion(box: $0, matrix: matrix, width: width, height: height) }.filter { !$0.rows.isEmpty }
         guard !regions.isEmpty else { return image }
         let result: PDFObject
@@ -72,7 +72,7 @@ public enum ImageRedaction {
         guard image.filters.allSatisfy(lossless.contains), let width = image["/Width"]?.int, let height = image["/Height"]?.int else { return nil }
         let isMask = image["/ImageMask"]?.bool == true
         let bits = isMask ? 1 : image["/BitsPerComponent"]?.int ?? 8
-        guard let parts = isMask ? 1 : components(image["/ColorSpace"], resources), [1, 2, 4, 8, 16].contains(bits), let data = image.streamData() else { return nil }
+        guard let parts = isMask ? 1 : components(image["/ColorSpace"], resources), (1...64).contains(parts), [1, 2, 4, 8, 16].contains(bits), let data = image.streamData() else { return nil }
         var bytes = [UInt8](data)
         let row = (width * parts * bits + 7) / 8
         // A short or oddly laid out image could keep pixels where they aren't expected.

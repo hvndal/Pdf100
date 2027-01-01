@@ -8,7 +8,7 @@ import ToolModel
 struct CompressRunner: ToolRunner {
     static let tools: [ToolID] = ["compress"]
     init() {}
-    private struct Made { var url: URL; var before, after: Int; var notes: [String] }
+    private struct Made { var url: URL; var before, after: Int; var notes: [String]; var couldShrink = false }
 
     static let levels: [String: ShrinkLevel] = ["light": ShrinkLevel(dpi: 200, quality: 0.8), "balanced": ShrinkLevel(dpi: 150, quality: 0.65), "strong": ShrinkLevel(dpi: 96, quality: 0.45)]
     /// From gentle to strong. A size limit is met with the first one that is enough.
@@ -35,7 +35,7 @@ struct CompressRunner: ToolRunner {
                     notes.append("\(file.name) can't get below \(Bytes.text(limit)). \(Bytes.text(smallest)) is the smallest this tool can make it.")
                 }
             } else {
-                best = try Self.shrink(document, Self.levels[level] ?? ShrinkLevel(dpi: 150, quality: 0.65)) { report.step($0, "Making pictures smaller") }
+                best = try Self.shrink(document, Self.levels[level] ?? ShrinkLevel(dpi: 150, quality: 0.65)) { report.step($0 * 0.8, "Making pictures smaller") }
             }
             let url = job.output("\(file.name) small", "pdf")
             // Saving less than one percent isn't worth a changed file.
@@ -44,15 +44,24 @@ struct CompressRunner: ToolRunner {
                 return Made(url: url, before: original.count, after: best.count, notes: notes)
             }
             try original.write(to: url, options: .atomic)
-            return Made(url: url, before: original.count, after: original.count, notes: notes.filter { $0.contains("can't get below") } + ["\(file.name) was already as small as it gets, so the copy is the same as the original."])
+            notes = notes.filter { $0.contains("can't get below") }
+            // "As small as it gets" is only true if the strongest level can't do better either.
+            if level != "target", level != "strong", let strong = Self.levels["strong"] {
+                let size = try Self.shrink(QPDFSource.open(original, file), strong) { report.step(0.8 + $0 * 0.2, "Trying a stronger level") }.count
+                if Double(size) < Double(original.count) * 0.99 {
+                    notes.append("\(file.name) doesn't get smaller at this level, so the copy is the same as the original. Strong would make it \(Bytes.text(size)).")
+                    return Made(url: url, before: original.count, after: original.count, notes: notes, couldShrink: true)
+                }
+            }
+            return Made(url: url, before: original.count, after: original.count, notes: notes + ["\(file.name) was already as small as it gets, so the copy is the same as the original."])
         }
         let before = batch.done.map(\.value.before).reduce(0, +), after = batch.done.map(\.value.after).reduce(0, +)
         let rows = batch.done.map { ReportRow($0.file.name, $0.value.before == $0.value.after ? Bytes.text($0.value.after) : "\(Bytes.text($0.value.before)) to \(Bytes.text($0.value.after))") }
-        return ToolResult(files: batch.done.map(\.value.url), message: Self.message(before, after), notes: batch.done.flatMap(\.value.notes) + batch.notes, report: rows.count > 1 ? [ReportSection("Sizes", rows)] : [])
+        return ToolResult(files: batch.done.map(\.value.url), message: Self.message(before, after, couldShrink: batch.done.contains(where: \.value.couldShrink)), notes: batch.done.flatMap(\.value.notes) + batch.notes, report: rows.count > 1 ? [ReportSection("Sizes", rows)] : [])
     }
 
-    static func message(_ before: Int, _ after: Int) -> String {
-        guard after < before else { return "It was already small." }
+    static func message(_ before: Int, _ after: Int, couldShrink: Bool = false) -> String {
+        guard after < before else { return couldShrink ? "Nothing got smaller at this level. Try Strong." : "It was already small." }
         let percent = max(1, min(99, Int(((1 - Double(after) / Double(before)) * 100).rounded())))
         return "\(Bytes.text(before)) is now \(Bytes.text(after)). That's \(percent)% smaller."
     }

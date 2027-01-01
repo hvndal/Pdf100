@@ -11,6 +11,8 @@ struct FileScreen: View {
     @State private var adding = false
     @State private var sharing = false
     @State private var preparing: ToolID?
+    /// Converting pictures takes a while. Kept so it stops when someone goes back or opens something else.
+    @State private var work: Task<Void, Never>?
     @State private var problem: ToolError?
     @Environment(AppModel.self) private var app
 
@@ -28,6 +30,9 @@ struct FileScreen: View {
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { more } }
         .task(id: files) { await look() }
+        .onDisappear { work?.cancel() }
+        // Another tab stays in front of this screen without closing it.
+        .onChange(of: app.tab) { work?.cancel() }
         .sheet(item: $browsing) { b in FileToolsSheet(files: files, group: b.group) { open($0) } }
         .sheet(isPresented: $adding) { AddFileSheet(kinds: FileKind.openable, allowsMany: true) { new in files += new.filter { !files.contains($0) } } }
         .sheet(isPresented: $sharing) { ShellShareSheet(urls: files.map(\.url)).presentationDetents([.medium, .large]) }
@@ -61,15 +66,17 @@ struct FileScreen: View {
     /// Opens a suggested tool. Pictures that need converting first are converted here, from copies.
     private func open(_ s: Suggestion) {
         Haptics.tap()
-        guard s.preparation != .none else { app.open(.tool(s.tool, files)); return }
+        guard s.preparation != .none, let most = Catalog.tool(s.tool)?.input.max else { app.open(.tool(s.tool, files)); return }
         preparing = s.tool
-        Task {
+        work = Task {
             defer { preparing = nil }
             do {
-                let ready = try await FilePreparer.prepare(files, s.preparation)
+                let ready = try await FilePreparer.prepare(Array(files.prefix(most)), s.preparation)
+                try Task.checkCancellation()
                 app.open(.tool(s.tool, ready))
-            } catch let e as ToolError { problem = e } catch {
-                problem = ToolError("The pictures couldn't be read", "One of them may be damaged. Try again without it.")
+            } catch {
+                guard !Task.isCancelled else { return }
+                problem = error as? ToolError ?? ToolError("The pictures couldn't be read", "One of them may be damaged. Try again without it.")
             }
         }
     }
@@ -202,7 +209,7 @@ private struct SuggestionRow: View {
     var body: some View {
         Button(action: action) {
             Row(icon: Catalog.tool(suggestion.tool)?.icon ?? "doc", title: suggestion.title, detail: suggestion.reason, highlighted: true) {
-                if isBusy { ProgressView() } else { Image(systemName: "chevron.right").font(.small).foregroundStyle(Theme.inkSoft).accessibilityHidden(true) }
+                if isBusy { ProgressView() } else { RowChevron() }
             }
         }
         .buttonStyle(PressStyle(scale: 0.99)).accessibilityIdentifier("suggestion-\(suggestion.tool.rawValue)")
@@ -214,7 +221,7 @@ enum FileTools {
     static func all(for files: [InputFile]) -> [Tool] {
         let kinds = files.compactMap(\.kind)
         guard kinds.count == files.count else { return [] }
-        return Catalog.all.filter { $0.accepts(kinds, count: files.count) }
+        return Tool.taking(kinds, count: files.count)
     }
     static func groups(for files: [InputFile]) -> [ToolGroup] {
         let used = Set(all(for: files).map(\.group))
@@ -252,6 +259,7 @@ enum FilePreparer {
     static func prepare(_ files: [InputFile], _ how: Preparation) async throws -> [InputFile] {
         var out: [InputFile] = []
         for file in files {
+            try Task.checkCancellation()
             guard let kind = file.kind else { throw ToolError.unreadable(file.name) }
             switch how {
             case .none: out.append(file)
@@ -297,15 +305,12 @@ struct LockedFileView: View {
                     .frame(width: 76, height: 76).background(Theme.tint, in: .circle).padding(.bottom, 10).accessibilityHidden(true)
                 Text("This PDF is locked").font(.sectionTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
                 Text(position ?? file.url.lastPathComponent).font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(2)
-                Text("Enter its password to open it.").font(.bodyText).foregroundStyle(Theme.inkSoft)
+                // Above the field, because the button and the keyboard cover what is below it.
+                Text(isWrong ? "That password didn't work. Try again." : "Enter its password to open it.").font(.bodyText).foregroundStyle(isWrong ? Theme.crimson : Theme.inkSoft)
                 field.padding(.top, 18)
-                if isWrong {
-                    Text("That password didn't work. Try again.").font(.caption100).foregroundStyle(Theme.crimson)
-                        .frame(maxWidth: .infinity, alignment: .leading).transition(.opacity)
-                }
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, Theme.gutter).padding(.top, 48)
+            .padding(.horizontal, Theme.gutter).padding(.top, 24).padding(.bottom, 16)
         }
         .scrollBounceBehavior(.basedOnSize)
         .bottomBar {

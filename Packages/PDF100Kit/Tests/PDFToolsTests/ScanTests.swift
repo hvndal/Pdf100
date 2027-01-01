@@ -157,6 +157,16 @@ extension Trait where Self == ConditionTrait {
 }
 
 @Suite(.serialized) struct ScanTests {
+    /// The menu must not offer a language this system can't read. The store texts name the same languages.
+    @Test func everyLanguageInTheMenuCanBeRead() throws {
+        let known = try VNRecognizeTextRequest().supportedRecognitionLanguages()
+        print("READS|" + known.joined(separator: " "))
+        let tool = try #require(Catalog.tool("ocr")), menu = try #require(tool.options.first { $0.id == "language" })
+        guard case let .menu(choices) = menu.kind else { Issue.record("The language is not a menu"); return }
+        #expect(choices.count > 20)
+        for c in choices where c.id != "auto" { #expect(known.contains(c.id), "\(c.title) is offered but can't be read") }
+    }
+
     typealias F = ScanFixture
 
     // MARK: Text recognition
@@ -318,6 +328,7 @@ extension Trait where Self == ConditionTrait {
     @Test func arabicIsStoredTheWayItIsPrinted() {
         #expect(TextLayer.visualOrder("سنة").joined() == "ةنس")
         #expect(TextLayer.visualOrder("(2026)ab").joined() == "ab)2026(")
+        #expect(TextLayer.visualOrder("ל-12:30").joined() == "12:30-ל")
     }
 
     @Test func textFromRealPages() async throws {
@@ -499,6 +510,19 @@ extension Trait where Self == ConditionTrait {
         let half = try await F.run("split-spreads", [file], ["detect": .bool(false)])
         #expect(abs(try QPDFDocument(url: #require(half.files.first)).geometry(ofPage: 0).width - 500) < 1)
         #expect(await F.title { _ = try await F.run("split-spreads", [file], ["coverSingle": .bool(true)]) } == "No spreads found")
+    }
+
+    @Test func findsTheFoldWithoutAShadow() {
+        // Lines of text on both pages with an empty strip between them, or right across the sheet.
+        func sheet(_ strip: Range<Int>) -> GrayMap {
+            var map = GrayMap(width: 400, height: 200)
+            for y in stride(from: 20, to: 180, by: 6) { for x in 20..<380 where !strip.contains(x) { map.pixels[y * 400 + x] = 0 } }
+            return map
+        }
+        let found = Gutter.find(sheet(172..<196)), across = Gutter.find(sheet(0..<0)), empty = Gutter.find(GrayMap(width: 400, height: 200))
+        #expect(found.reason == .gap && abs(found.position - 0.46) < 0.01, "\(found)")
+        #expect(across.reason == .middle && across.position == 0.5, "\(across)")
+        #expect(abs(empty.position - 0.5) < 0.01, "\(empty)")
     }
 
     @Test(.needsVision) func theRightHalfOfASpreadComesSecond() async throws {

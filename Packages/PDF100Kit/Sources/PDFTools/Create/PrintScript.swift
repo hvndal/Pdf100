@@ -144,6 +144,48 @@ enum PrintScript {
         """#)
     }
 
+    /// The system's viewer draws old Word files as sheets of their own, with the margins inside. This makes a sheet as wide as the paper, `width`,
+    /// and takes the space above the first line and below the last one away, because every printed page gets its own.
+    /// Returns JSON with the width of a sheet and the height of the space above the first line, as a share of that width. Both are 0 if there are no sheets.
+    static func fillPaper(width: Double) -> String {
+        call(#"""
+        var b=document.body,own=0,inside=0,all=b.textContent.trim().length,meta=document.querySelector('meta[name=viewport]');
+        var first=texts().nextNode(),top=Infinity;
+        if(first){var g=document.createRange();g.selectNodeContents(first);var c=g.getClientRects()[0];if(c)top=box(c,first.parentElement).t;}
+        if(document.images.length)top=Math.min(top,rect(document.images[0]).t);
+        // In a narrow page, only sheets keep their width.
+        b.style.setProperty('width','200px','important');
+        Array.from(b.children).forEach(function(e){
+          var s=getComputedStyle(e),w=rect(e).w+(parseFloat(s.marginLeft)||0)+(parseFloat(s.marginRight)||0);
+          if(s.position==='absolute'||s.display==='none'||/^(TABLE|IMG)$/.test(e.tagName)||w<300)return;
+          own=Math.max(own,w);inside+=e.textContent.trim().length;
+        });
+        b.style.removeProperty('width');
+        if(inside*2<all)own=0;
+        // Or the page itself has the width of a sheet.
+        var named=meta?parseFloat((/(?:^|[,;\s])width\s*=\s*([\d.]+)/.exec(meta.content)||[])[1]):0;
+        if(!own&&named>=300&&Math.abs(named-document.documentElement.clientWidth)<3)own=named;
+        if(!own)return JSON.stringify({width:0,top:0});
+        function strip(e,side){
+          for(;e&&!/^(TABLE|IMG)$/.test(e.tagName)&&!e.ownerSVGElement;e=side==='top'?e.firstElementChild:e.lastElementChild){
+            e.style.setProperty('margin-'+side,'0','important');e.style.setProperty('padding-'+side,'0','important');
+            e.style.setProperty('min-height','0','important');
+            if(side==='bottom')e.style.setProperty('break-after','auto','important');
+          }
+        }
+        // Sheets as tall as a page each start on a new one.
+        Array.from(b.children).forEach(function(e,i){
+          if(i===0||!(parseFloat(getComputedStyle(e).minHeight)>=300))return;
+          e.style.setProperty('min-height','0','important');e.style.setProperty('break-before','page','important');
+          strip(e,'top');strip(e,'bottom');
+        });
+        b.style.setProperty('margin','0','important');
+        strip(b,'top');strip(b,'bottom');
+        b.style.zoom=\#(width)/own;
+        return JSON.stringify({width:own,top:isFinite(top)?Math.max(0,top)/own:0});
+        """#)
+    }
+
     /// Asks the page for pictures it would only load on scrolling.
     static let loadEverything = "(function(){document.querySelectorAll('img[loading=lazy],iframe[loading=lazy]').forEach(function(i){i.loading='eager';});return 'ok';})()"
     /// "yes" once pictures and fonts are there.

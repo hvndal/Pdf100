@@ -19,7 +19,7 @@ struct LicensesView: View {
                     ForEach(Array(Self.all.enumerated()), id: \.element.id) { i, item in
                         if i > 0 { RowDivider() }
                         NavigationLink { LicenseView(library: item) } label: {
-                            Row(icon: "doc.text", title: item.name, detail: item.use) { Image(systemName: "chevron.right").font(.small).foregroundStyle(Theme.inkSoft).accessibilityHidden(true) }
+                            Row(icon: "doc.text", title: item.name, detail: item.use)
                         }
                         .buttonStyle(PressStyle(scale: 0.99))
                     }

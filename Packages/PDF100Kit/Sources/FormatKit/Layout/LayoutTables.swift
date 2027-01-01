@@ -190,7 +190,7 @@ enum LayoutTables {
             let width = filled.map { ($0.last?.rect.maxX ?? 0) - ($0.first?.rect.x ?? 0) }.sorted()[filled.count / 2]
             if words >= 4, filled.count >= 3, width >= 0.55 * (edges[c + 1] - edges[c]) { prose += 1 }
             if words <= 3 { short += 1 }
-            if 2 * filled.filter({ LayoutLines.marker($0) != nil }).count > filled.count { marks += 1 }
+            if 2 * filled.filter({ LayoutLines.marker(LayoutLines.line($0).words) != nil }).count > filled.count { marks += 1 }
         }
         let both = grid.filter { $0.filter { !$0.isEmpty }.count >= 2 }.count
         let share = Double(both) / Double(rows.count)
@@ -225,6 +225,13 @@ enum LayoutTables {
         }
         guard out.count >= 2 else { return nil }
         return LayoutTable(rows: out, header: hasHeader(out), edges: edges)
+    }
+
+    /// Whether most parts of two rows, and at least so many, line up on their left, right or middle.
+    static func shareColumns(_ a: LayoutRow, _ b: LayoutRow, least: Int) -> Bool {
+        let x = segments(a, gap: 0.62), y = segments(b, gap: 0.62)
+        let shared = x.filter { p in y.contains { q in abs(p.x - q.x) < 2.5 || abs(p.maxX - q.maxX) < 2.5 || abs(p.midX - q.midX) < 2.5 } }.count
+        return shared >= least && 5 * shared >= 3 * max(x.count, y.count)
     }
 
     /// Stretches of a row without a gap wider than `gap` times the text size.

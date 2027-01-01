@@ -9,12 +9,15 @@ import UIKit
 enum Preferences {
     static let paperKey = "defaultPaper"
     static let papers: [Choice] = [Choice("a4", "A4"), Choice("letter", "Letter"), Choice("legal", "Legal")]
-    /// The page size for new pages. Letter where people measure in inches, A4 elsewhere, until the person picks one.
+    /// Where printers hold Letter paper. Many of these countries measure in centimeters, so the units say nothing. From Unicode's list of regions.
+    static let letterRegions: Set<String> = ["BZ", "CA", "CL", "CO", "CR", "GT", "MX", "NI", "PA", "PH", "PR", "SV", "US", "VE"]
+    /// The page size for new pages. The one printers use where the person lives, until they pick one.
     static var paper: String {
         let saved = UserDefaults.standard.string(forKey: paperKey)
         return papers.contains { $0.id == saved } ? saved ?? "a4" : regional
     }
-    static var regional: String { Locale.current.measurementSystem == .us ? "letter" : "a4" }
+    static var regional: String { regional(Locale.current) }
+    static func regional(_ locale: Locale) -> String { letterRegions.contains(locale.region?.identifier ?? "") ? "letter" : "a4" }
 
     /// A tool's starting options, with the person's page size filled in where the tool asks for one.
     static func options(for tool: Tool) -> OptionValues {
@@ -41,8 +44,8 @@ enum LaunchFlags {
     private(set) var paper: String
     /// A tool that was tapped before any file was chosen.
     var asking: Tool?
-    /// True while a search covers the screen, so the tab bar steps aside.
-    var isSearching = false
+    /// The tabs with an open search. It covers the tab, so the tab bar steps aside there, and only there.
+    private(set) var searching: Set<AppTab> = []
     /// The App Store has said whether the unlock was bought. Ads wait for this, so someone who paid never sees one. Stays false in tests.
     var isStoreReady = false
     /// Files known to be scans, for the filter on the Files tab. The key changes when the file does.
@@ -61,6 +64,7 @@ enum LaunchFlags {
     private func write<T: Encodable>(_ value: T, _ key: String) { if let saved, let data = try? JSONEncoder().encode(value) { saved.set(data, forKey: key) } }
 
     func finishOnboarding() { withAnimation(Motion.glide) { needsOnboarding = false }; saved?.set(true, forKey: "onboarded") }
+    func search(_ isOpen: Bool, on tab: AppTab) { if isOpen { searching.insert(tab) } else { searching.remove(tab) } }
     func used(_ id: ToolID) { tools.record(id); write(tools, "tools") }
     func searched(_ text: String) { searches.record(text); write(searches, "searches") }
     func clearSearches() { searches.clear(); write(searches, "searches") }
@@ -78,18 +82,46 @@ extension AppModel {
     var hasOpenTool: Bool { (path + homePath).contains { if case .tool = $0 { true } else { false } } }
 }
 
+extension AppModel {
+    /// Shows files that came from another app. Someone in the middle of a tool keeps their place: the new files are in the list, one tap away.
+    func show(_ files: [InputFile], shell: ShellModel) {
+        guard !hasOpenTool else { say(Wording.added(files.map(\.name))); return }
+        // A search field on another tab would keep its keyboard up over the new screen.
+        Keyboard.hide()
+        shell.search(false, on: .home)
+        tab = .home
+        homePath = [.files(files)]
+    }
+}
+
 extension Library {
-    /// Takes files that arrived through the share menu. A file that can't be copied stays waiting instead of being lost.
-    func takeShared() async -> [InputFile] {
-        guard let inbox = Self.sharedInbox,
-              let urls = try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else { return [] }
-        var files: [InputFile] = []
-        for url in urls.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-            guard let copy = try? await add([url]) else { continue }
-            files += copy
-            try? FileManager.default.removeItem(at: url)
-        }
-        return files
+    /// Files that arrived through the share menu, in the order people expect: "Page 2" before "Page 10".
+    static func shared() -> [URL] {
+        guard let inbox = sharedInbox, let urls = try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else { return [] }
+        return inOrder(urls)
+    }
+    nonisolated static func inOrder(_ urls: [URL]) -> [URL] { urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending } }
+    /// Moves shared files into the library. A file that can't be copied stays waiting instead of being lost, and its name is in `missed`.
+    func take(_ shared: [URL]) async -> (files: [InputFile], missed: [String]) {
+        let folder = Self.folder
+        let (files, missed) = await Task.detached { () -> ([InputFile], [String]) in
+            var files: [InputFile] = [], missed: [String] = []
+            for url in shared {
+                // Lets go of one large photo before the next.
+                if let file = autoreleasepool(invoking: { Self.take(url, to: folder) }) { files.append(file) } else { missed.append(url.deletingPathExtension().lastPathComponent) }
+            }
+            return (files, missed)
+        }.value
+        await refresh()
+        return (files, missed)
+    }
+    nonisolated private static func take(_ url: URL, to folder: URL) -> InputFile? {
+        // No tool opens a raw photo, so it becomes a JPG on the way in.
+        let photo = Intake.isRaw(url) ? Intake.convert(url, to: .jpg) : nil
+        defer { if let photo { Intake.cleanUp([photo]) } }
+        guard let copy = try? copy([photo ?? url], to: folder).first else { return nil }
+        try? FileManager.default.removeItem(at: url)
+        return InputFile(url: copy)
     }
     func item(for file: InputFile) -> LibraryItem? { items.first { $0.url.standardizedFileURL == file.url.standardizedFileURL } }
 }
@@ -102,7 +134,14 @@ enum Samples {
 
     @MainActor static func prepare() {
         let folder = Library.folder
+        #if targetEnvironment(simulator)
+        // Every test starts with the same files. Others leave some, and the first-time screens only show when there are none. Never on a real iPhone.
+        for place in [folder, Library.sharedInbox].compactMap({ $0 }) {
+            for url in (try? FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? [] { try? FileManager.default.removeItem(at: url) }
+        }
+        #else
         for name in names + [locked] { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
+        #endif
         guard !LaunchFlags.isEmpty, !LaunchFlags.showsOnboarding else { return }
         write(names[1], pages: ["Invoice 0423", "Payment details"])
         write(names[0], pages: ["Lease agreement", "Rent and deposit", "Signatures"])

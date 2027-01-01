@@ -105,7 +105,9 @@ extension QPDFDocument {
         if let c = page["/Contents"] { old = c.array ?? [c] } else { old = [] }
         let block = newStream(Data("q\n".utf8) + content + Data("\nQ\n".utf8))
         if under { page["/Contents"] = newArray([block] + old); return }
-        page["/Contents"] = newArray([newStream(Data("q\n".utf8))] + old + [newStream(Data("\nQ\n".utf8)), block])
+        // Some writers leave states open. New content after them would land somewhere else, in another size.
+        let states = ContentLexer.balance(page.pageContent ?? Data())
+        page["/Contents"] = newArray([newStream(Data(String(repeating: "q\n", count: 1 + states.extra).utf8))] + old + [newStream(Data(("\n" + String(repeating: "Q\n", count: 1 + states.open)).utf8)), block])
     }
 
     /// Puts an object in a page's resources under a fresh name and returns that name, for example "/P1000".

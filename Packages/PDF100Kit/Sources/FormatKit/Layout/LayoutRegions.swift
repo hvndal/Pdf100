@@ -28,6 +28,18 @@ struct LayoutRegions {
         func rest(_ r: [LayoutRow], _ o: [Object]) -> [Part] { r.isEmpty && o.isEmpty ? [] : cut(r, o, left: left, right: right, depth: depth + 1) }
 
         if inside.isEmpty, let table = LayoutTables.aligned(band) {
+            // A single part in clearly larger letters is a heading that stands above a table or between two. It begins where the
+            // rows begin or stands in the middle, while a large sum stands below the other figures.
+            let size = band.map(\.size).sorted()[band.count / 2], all = LayoutRect.union(band.map(\.rect))
+            func isHeading(_ r: LayoutRow) -> Bool {
+                guard r.size > 1.15 * size, LayoutTables.segments(r, gap: 0.62).count == 1, r.words.contains(where: { $0.text.contains(where: \.isLetter) }) else { return false }
+                let rtl = r.words.contains { LayoutBidi.isRTL($0.text) }
+                return (rtl ? all.maxX - r.rect.maxX : r.rect.x - all.x) < r.size || abs(r.rect.midX - all.midX) < 0.02 * all.width
+            }
+            if let n = band.indices.first(where: { isHeading(band[$0]) }) {
+                let y = band[n].rect.midY
+                return rest(above + band[..<n], objects.filter { $0.rect.midY < y }) + leaf([band[n]], [], left, right) + rest(band[(n + 1)...] + below, objects.filter { $0.rect.midY >= y })
+            }
             // A wide gap between rows means two things are lined up by chance or design; look at each on its own.
             let steps = band.indices.dropFirst().map { band[$0].baseline - band[$0 - 1].baseline }
             let usual = steps.sorted()[steps.count / 2]
@@ -60,10 +72,17 @@ struct LayoutRegions {
     private static func gutter(_ rows: [LayoutRow], _ objects: [Object]) -> Gutter? {
         var ink: [[LayoutRect]] = rows.map { row in
             var s = LayoutTables.segments(row, gap: 0.62)
-            // "1." or a bullet belongs to the text after it.
-            if s.count > 1 {
-                let lead = row.words.sorted { $0.rect.x < $1.rect.x }.filter { $0.rect.midX <= s[0].maxX }
-                if LayoutLines.marker(lead + [LayoutWord(text: "x", rect: s[1], baseline: 0, style: LayoutStyle(size: 1))])?.count == lead.count { s[0] = s[0].union(s[1]); s.remove(at: 1) }
+            // "1." or a bullet belongs to the text after it, which is on its left where text reads from the right.
+            guard s.count > 1, let first = s.first, let last = s.last else { return s }
+            func isMarker(_ words: [LayoutWord], before text: [LayoutWord], _ beside: LayoutRect) -> Bool {
+                let lead = LayoutLines.line(words, near: text.contains { LayoutBidi.isRTL($0.text) }).words
+                guard let next = text.first(where: { LayoutBidi.isRTL($0.text) }) ?? text.first else { return false }
+                return LayoutLines.marker(lead + [LayoutWord(text: next.text, rect: beside, baseline: 0, style: LayoutStyle(size: 1))])?.count == lead.count
+            }
+            if isMarker(row.words.filter { $0.rect.midX <= first.maxX }, before: row.words.filter { $0.rect.midX > first.maxX }, s[1]) { s[0] = first.union(s[1]); s.remove(at: 1) }
+            else {
+                let text = row.words.filter { $0.rect.midX < last.x }
+                if text.contains(where: { LayoutBidi.isRTL($0.text) }), isMarker(row.words.filter { $0.rect.midX >= last.x }, before: text, s[s.count - 2]) { s[s.count - 2] = last.union(s[s.count - 2]); s.removeLast() }
             }
             return s
         }

@@ -620,11 +620,12 @@ struct AssemblyFacts {
         if renamedFields { n.append("Some form fields had the same name in two files. They were renamed so each keeps its own value.") }
         if droppedXFA { n.append("This form used Adobe's old XFA format. The new file has the standard form fields only.") }
         if leftOutAttachments { n.append("Files attached to the original aren't in the new files.") }
-        if leftOutTags { n.append("Tags for screen readers don't fit this layout and were left out.") }
         if flattenedForm { n.append("Form fields became part of the page and can't be filled in any more.") }
         if let letters = EditSupport.missingLetters(missingLetters) { n.append(letters) }
         return n
     }
+    /// True, but nothing a person has to check.
+    var tips: [String] { leftOutTags ? ["Tags for screen readers don't fit this layout, so the new file has none."] : [] }
 }
 
 enum PageFlattener {

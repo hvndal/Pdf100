@@ -10,11 +10,13 @@ enum PageSource {
     }
 
     /// HTML bytes as text, using the encoding the page names.
-    static func decode(_ data: Data) -> String {
-        if data.starts(with: [0xEF, 0xBB, 0xBF]) || data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return TextDecoding.string(data) }
+    static func decode(_ data: Data) -> String { named(data) ?? TextDecoding.string(data) }
+    /// Nil if the page names no encoding, or the wrong one.
+    private static func named(_ data: Data) -> String? {
+        if data.starts(with: [0xEF, 0xBB, 0xBF]) || data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return nil }
         let head = String(decoding: data.prefix(4096), as: UTF8.self)
         if let name = first(#"charset\s*=\s*["']?\s*([A-Za-z0-9_\-:.]+)"#, in: head)?.lowercased(), let encoding = encoding(named: name), let text = String(data: data, encoding: encoding) { return text }
-        return TextDecoding.string(data)
+        return nil
     }
     static func encoding(named name: String) -> String.Encoding? {
         switch name {
@@ -59,7 +61,7 @@ enum PageSource {
             }
         }
         collect(references(html) + styleReferences(html), under: "")
-        return HTMLBundle(html: html, resources: resources, title: title(of: html))
+        return HTMLBundle(html: html, resources: resources, title: title(of: html), notes: named(data) == nil ? [TextDecoding.note(data)].compactMap { $0 } : [])
     }
 
     /// The path without "." and "..", or nil if it leads out of the folder it starts in.
@@ -285,7 +287,8 @@ enum PageSource {
         }
         return parts.map { part in
             let sheets = part.components(separatedBy: "\u{0C}").map { "<div class=\"t\" dir=\"auto\">\(escape(printable($0)))</div>" }.joined(separator: "<div class=\"n\"></div>")
-            let style = ".t{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;-webkit-tab-size:4;font-family:\(family);font-size:\(points)pt;line-height:1.45}.n{break-after:page;page-break-after:always}"
+            // Every line has a direction of its own, so English and Hebrew can share a file.
+            let style = ".t{white-space:pre-wrap;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere;tab-size:4;-webkit-tab-size:4;font-family:\(family);font-size:\(points)pt;line-height:1.45}.n{break-after:page;page-break-after:always}"
             return HTMLBundle(html: "<!DOCTYPE html><html><head><title>\(escape(title))</title><style>\(style)</style></head><body>\(sheets)</body></html>", title: title)
         }
     }

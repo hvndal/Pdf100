@@ -1,24 +1,13 @@
 import SwiftUI
 import ToolModel
 
-/// What a person can do to a file in a list. One place for sharing, renaming and deleting, with undo.
+/// What a person can do to a file in a list. One place for sharing and renaming. Deleting is in `AppModel`, because its Undo outlives the list.
 @MainActor @Observable final class FileActions {
     var sharing: LibraryItem?
     var renaming: LibraryItem?
     var newName = ""
 
     func rename(_ item: LibraryItem) { newName = item.name; renaming = item }
-    func delete(_ item: LibraryItem, in app: AppModel) {
-        do {
-            let undo = try withAnimation(Motion.settle) { try app.library.delete(item) }
-            Haptics.thud()
-            app.say("\(item.name) was deleted") { self.bringBack(item.name, in: app, undo) }
-        } catch { app.say("That file couldn't be deleted") }
-    }
-    private func bringBack(_ name: String, in app: AppModel, _ undo: @escaping @MainActor () -> Bool) {
-        guard !undo() else { return }
-        app.say("\(name) couldn't be brought back. Tap Undo to try again") { self.bringBack(name, in: app, undo) }
-    }
 }
 
 extension View {
@@ -50,7 +39,7 @@ struct FileMenu: View {
     var body: some View {
         Button { actions.sharing = item } label: { Label("Share", systemImage: "square.and.arrow.up") }
         Button { actions.rename(item) } label: { Label("Rename", systemImage: "pencil") }
-        Button(role: .destructive) { actions.delete(item, in: app) } label: { Label("Delete", systemImage: "trash") }
+        Button(role: .destructive) { app.delete(item) } label: { Label("Delete", systemImage: "trash") }
     }
 }
 
@@ -66,7 +55,7 @@ struct FileRow: View {
                     ShellThumb(file: item.input).zoomSource(item.url.lastPathComponent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.url.lastPathComponent).font(.rowTitle).foregroundStyle(Theme.ink).lineLimit(1).truncationMode(.middle)
-                        Text(detail).font(.caption100).foregroundStyle(Theme.inkSoft).lineLimit(2)
+                        Text(detail).font(.caption100).foregroundStyle(Theme.inkSoft).roomy(2)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)

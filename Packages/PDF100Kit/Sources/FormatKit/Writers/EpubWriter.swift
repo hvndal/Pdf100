@@ -13,7 +13,8 @@ public enum EpubWriter {
             names[id] = file
             media.append(("img\(media.count + 1)", file, Picture.mime(type), data))
         }
-        let flow = FlowHTML(bodySize: doc.bodySize) { names[$0].map { "../" + $0 } }
+        let rtl = doc.isRightToLeft
+        let flow = FlowHTML(bodySize: doc.bodySize, rightToLeft: rtl) { names[$0].map { "../" + $0 } }
         let title = doc.displayTitle, language = doc.language.isEmpty ? "en" : doc.language
         let groups = split(doc.blocks)
         var chapters: [Chapter] = []
@@ -43,7 +44,7 @@ public enum EpubWriter {
         for m in media { manifest += "<item id=\"\(m.id)\" href=\"\(m.file)\" media-type=\"\(m.type)\"/>" }
         let spine = chapters.indices.map { "<itemref idref=\"c\($0 + 1)\"/>" }.joined()
         let creator = doc.author.isEmpty ? "" : "<dc:creator>\(xml(doc.author))</dc:creator>"
-        part("OEBPS/content.opf", "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\" xml:lang=\"\(xml(language))\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">\(id)</dc:identifier><dc:title>\(xml(title))</dc:title><dc:language>\(xml(language))</dc:language>\(creator)<meta property=\"dcterms:modified\">\(OOXML.timestamp())</meta></metadata><manifest>\(manifest)</manifest><spine toc=\"ncx\">\(spine)</spine></package>")
+        part("OEBPS/content.opf", "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"id\" xml:lang=\"\(xml(language))\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"id\">\(id)</dc:identifier><dc:title>\(xml(title))</dc:title><dc:language>\(xml(language))</dc:language>\(creator)<meta property=\"dcterms:modified\">\(OOXML.timestamp())</meta></metadata><manifest>\(manifest)</manifest><spine toc=\"ncx\"\(rtl ? " page-progression-direction=\"rtl\"" : "")>\(spine)</spine></package>")
 
         // Contents: every chapter, with the headings inside it one step in.
         var nav = "", points = "", order = 0
@@ -61,10 +62,10 @@ public enum EpubWriter {
             points += "<navPoint id=\"p\(own)\" playOrder=\"\(own)\"><navLabel><text>\(xml(c.title))</text></navLabel><content src=\"\(c.file)\"/>\(sub)</navPoint>"
         }
         let depth = chapters.contains { $0.anchors.count > 1 } ? 2 : 1
-        part("OEBPS/nav.xhtml", page(title: title, language: language, css: "style.css", body: "<nav epub:type=\"toc\" id=\"toc\"><h1>Contents</h1><ol>\n\(nav)</ol></nav>"))
+        part("OEBPS/nav.xhtml", page(title: title, language: language, rightToLeft: rtl, css: "style.css", body: "<nav epub:type=\"toc\" id=\"toc\"><h1>Contents</h1><ol>\n\(nav)</ol></nav>"))
         part("OEBPS/toc.ncx", "<ncx xmlns=\"http://www.daisy.org/z3986/2005/ncx/\" version=\"2005-1\"><head><meta name=\"dtb:uid\" content=\"\(id)\"/><meta name=\"dtb:depth\" content=\"\(depth)\"/><meta name=\"dtb:totalPageCount\" content=\"0\"/><meta name=\"dtb:maxPageNumber\" content=\"0\"/></head><docTitle><text>\(xml(title))</text></docTitle><navMap>\(points)</navMap></ncx>")
         zip.add("OEBPS/style.css", Data(css.utf8))
-        for c in chapters { part("OEBPS/" + c.file, page(title: c.title, language: language, css: "../style.css", body: c.body)) }
+        for c in chapters { part("OEBPS/" + c.file, page(title: c.title, language: language, rightToLeft: rtl, css: "../style.css", body: c.body)) }
         for m in media { zip.add("OEBPS/" + m.file, m.data, compress: false) }
         return try zip.finish()
     }
@@ -94,9 +95,9 @@ public enum EpubWriter {
         return out
     }
 
-    private static func page(title: String, language: String, css: String, body: String) -> String {
+    private static func page(title: String, language: String, rightToLeft: Bool, css: String, body: String) -> String {
         let lang = xml(language)
-        return "<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" lang=\"\(lang)\" xml:lang=\"\(lang)\"><head><title>\(xml(title))</title><link rel=\"stylesheet\" type=\"text/css\" href=\"\(css)\"/></head>\n<body>\n\(body)\n</body></html>"
+        return "<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" lang=\"\(lang)\" xml:lang=\"\(lang)\"\(rightToLeft ? " dir=\"rtl\"" : "")><head><title>\(xml(title))</title><link rel=\"stylesheet\" type=\"text/css\" href=\"\(css)\"/></head>\n<body>\n\(body)\n</body></html>"
     }
     private static let css = """
     body { margin: 0 5%; line-height: 1.5; }
@@ -105,7 +106,7 @@ public enum EpubWriter {
     figure { margin: 1em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }
     img { max-width: 100%; height: auto; }
     table { border-collapse: collapse; margin: 1em 0; }
-    th, td { border: 1px solid #999; padding: 0.3em 0.5em; text-align: left; vertical-align: top; }
+    th, td { border: 1px solid #999; padding: 0.3em 0.5em; text-align: start; vertical-align: top; }
     li { margin: 0.2em 0; }
 
     """

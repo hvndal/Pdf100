@@ -13,6 +13,9 @@ struct LegacyExcel {
         var merges: [String] = []
         var columns: [(first: Int, last: Int, width: Double, hidden: Bool)] = []
         var heights: [Int: (points: Double, hidden: Bool)] = [:]
+        var isRightToLeft = false
+        /// The print area and the rows that repeat on every page.
+        var printed: [String] = [], titles: String?
     }
     private var strings: [String] = []
     private var fonts: [Font] = []
@@ -66,7 +69,8 @@ struct LegacyExcel {
     private mutating func read(_ b: [UInt8]) throws {
         guard let first = Self.record(b, 0), first.type == 0x809, Self.u16(first.data, 0) == 0x600 else { throw FormatError(.unsupported, "The workbook is older than Excel 97.") }
         var at = first.next
-        var places: [(offset: Int, name: String)] = []
+        var places: [(offset: Int, name: String, index: Int)] = [], count = 0
+        var printed: [Int: [Area]] = [:], titles: [Int: [Area]] = [:]
         while let r = Self.record(b, at) {
             at = r.next
             let d = r.data
@@ -96,7 +100,12 @@ struct LegacyExcel {
                 for n in 0..<min(56, Self.u16(d, 0)) { palette[8 + n] = Self.u8(d, 2 + n * 4) << 16 | Self.u8(d, 3 + n * 4) << 8 | Self.u8(d, 4 + n * 4) }
             case 0x85:
                 // Hidden sheets and charts have nothing to print.
-                if Self.u8(d, 4) & 3 == 0, Self.u8(d, 5) == 0 { places.append((Int(Self.u32(d, 0)), Self.text(d, 6, longLength: false))) }
+                count += 1
+                if Self.u8(d, 4) & 3 == 0, Self.u8(d, 5) == 0 { places.append((Int(Self.u32(d, 0)), Self.text(d, 6, longLength: false), count)) }
+            case 0x18:
+                // Excel's own names have a number instead of letters: 6 for the print area, 7 for the titles.
+                guard Self.u16(d, 0) & 0x20 != 0, Self.u8(d, 3) == 1, let areas = Self.areas(d.dropFirst(Self.u8(d, 14) & 1 != 0 ? 17 : 16).prefix(Self.u16(d, 4))) else { break }
+                if Self.u8(d, 15) == 6 { printed[Self.u16(d, 8)] = areas } else if Self.u8(d, 15) == 7 { titles[Self.u16(d, 8)] = areas }
             case 0xFC:
                 var pieces = [d]
                 while let more = Self.record(b, at), more.type == 0x3C { pieces.append(more.data); at = more.next }
@@ -104,8 +113,38 @@ struct LegacyExcel {
             default: break
             }
         }
-        for place in places { sheets.append(try readSheet(b, place.offset, place.name)) }
+        for place in places {
+            var sheet = try readSheet(b, place.offset, place.name)
+            sheet.printed = (printed[place.index] ?? []).map { a in "$" + Self.letters(a.left) + "$\(a.top + 1):$" + Self.letters(a.right) + "$\(a.bottom + 1)" }
+            sheet.titles = titles[place.index]?.first { $0.left == 0 && $0.right == 255 }.map { "$\($0.top + 1):$\($0.bottom + 1)" }
+            sheets.append(sheet)
+        }
         guard !sheets.isEmpty else { throw FormatError(.damaged, "The workbook has no sheets to show.") }
+    }
+
+    private typealias Area = (top: Int, left: Int, bottom: Int, right: Int)
+    /// The cells in a formula that only lists some. Nil if it does anything else.
+    private static func areas(_ formula: ArraySlice<UInt8>) -> [Area]? {
+        var out: [Area] = [], f = formula
+        while let token = f.first {
+            let length: Int
+            switch token {
+            case 0x3B, 0x5B, 0x7B:
+                length = 11
+                guard f.count >= length else { return nil }
+                out.append((u16(f, 3), u16(f, 7) & 0x3FFF, u16(f, 5), u16(f, 9) & 0x3FFF))
+            case 0x3A, 0x5A, 0x7A:
+                length = 7
+                guard f.count >= length else { return nil }
+                out.append((u16(f, 3), u16(f, 5) & 0x3FFF, u16(f, 3), u16(f, 5) & 0x3FFF))
+            case 0x10, 0x15: length = 1
+            case 0x29, 0x49, 0x69: length = 3
+            case 0x26, 0x46, 0x66: length = 7
+            default: return nil
+            }
+            f = f.dropFirst(length)
+        }
+        return out.isEmpty ? nil : out
     }
 
     /// The shared text table runs across records, and a string can break anywhere. After a break its letters may switch between one and two bytes.
@@ -177,6 +216,7 @@ struct LegacyExcel {
                 } else { put(row, column, style, .number(Self.double(d, 6))) }
             case 0x207:
                 if let w = waiting { sheet.rows[w.row]?[w.column]?.value = .text(Self.text(d, 0, longLength: true)); waiting = nil }
+            case 0x23E: sheet.isRightToLeft = Self.u16(d, 0) & 0x40 != 0
             case 0xE5:
                 for n in 0..<Self.u16(d, 0) where 2 + n * 8 + 8 <= d.count {
                     sheet.merges.append(Self.reference(Self.u16(d, 2 + n * 8), Self.u16(d, 6 + n * 8)) + ":" + Self.reference(Self.u16(d, 4 + n * 8), Self.u16(d, 8 + n * 8)))
@@ -193,11 +233,12 @@ struct LegacyExcel {
 
     // MARK: Writing
 
-    private static func reference(_ row: Int, _ column: Int) -> String {
+    private static func letters(_ column: Int) -> String {
         var name = "", n = column + 1
         while n > 0 { name = String(UnicodeScalar(UInt8(65 + (n - 1) % 26))) + name; n = (n - 1) / 26 }
-        return name + String(row + 1)
+        return name
     }
+    private static func reference(_ row: Int, _ column: Int) -> String { letters(column) + String(row + 1) }
     private static func xml(_ s: String) -> String {
         let valid = String(String.UnicodeScalarView(s.unicodeScalars.filter { $0.value >= 32 || $0 == "\n" || $0 == "\t" }))
         return valid.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
@@ -218,8 +259,14 @@ struct LegacyExcel {
         add("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"\(types)sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"\(types)styles+xml\"/><Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"\(types)sharedStrings+xml\"/>"
             + numbers.map { "<Override PartName=\"/xl/worksheets/sheet\($0).xml\" ContentType=\"\(types)worksheet+xml\"/>" }.joined() + "</Types>")
         add("_rels/.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"\(links)/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>")
+        let names = sheets.enumerated().map { n, s in
+            let own = "'" + s.name.replacingOccurrences(of: "'", with: "''") + "'!"
+            return [("Print_Area", s.printed), ("Print_Titles", s.titles.map { [$0] } ?? [])].filter { !$0.1.isEmpty }
+                .map { "<definedName name=\"_xlnm.\($0.0)\" localSheetId=\"\(n)\">\(Self.xml($0.1.map { own + $0 }.joined(separator: ",")))</definedName>" }.joined()
+        }.joined()
         add("xl/workbook.xml", "<workbook xmlns=\"\(space)\" xmlns:r=\"\(links)\"><workbookPr\(uses1904 ? " date1904=\"1\"" : "")/><sheets>"
-            + numbers.map { "<sheet name=\"\(Self.xml(sheets[$0 - 1].name))\" sheetId=\"\($0)\" r:id=\"rId\($0)\"/>" }.joined() + "</sheets></workbook>")
+            + numbers.map { "<sheet name=\"\(Self.xml(sheets[$0 - 1].name))\" sheetId=\"\($0)\" r:id=\"rId\($0)\"/>" }.joined() + "</sheets>"
+            + (names.isEmpty ? "" : "<definedNames>\(names)</definedNames>") + "</workbook>")
         add("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
             + numbers.map { "<Relationship Id=\"rId\($0)\" Type=\"\(links)/worksheet\" Target=\"worksheets/sheet\($0).xml\"/>" }.joined()
             + "<Relationship Id=\"rId\(numbers.count + 1)\" Type=\"\(links)/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId\(numbers.count + 2)\" Type=\"\(links)/sharedStrings\" Target=\"sharedStrings.xml\"/></Relationships>")
@@ -265,6 +312,7 @@ struct LegacyExcel {
 
     private func sheetXML(_ sheet: Sheet, _ space: String, _ table: inout [String], _ index: inout [String: Int]) -> String {
         var out = "<worksheet xmlns=\"\(space)\">"
+        if sheet.isRightToLeft { out += "<sheetViews><sheetView rightToLeft=\"1\" workbookViewId=\"0\"/></sheetViews>" }
         if !sheet.columns.isEmpty {
             out += "<cols>" + sheet.columns.sorted { $0.first < $1.first }.map { "<col min=\"\($0.first + 1)\" max=\"\($0.last + 1)\" width=\"\($0.width)\" customWidth=\"1\"\($0.hidden ? " hidden=\"1\"" : "")/>" }.joined() + "</cols>"
         }

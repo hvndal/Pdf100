@@ -125,8 +125,8 @@ private final class EpubBook {
         """
         let lost = missing.isEmpty ? [] : [missing.count == 1 ? "1 chapter couldn't be read and is missing." : "\(missing.count) chapters couldn't be read and are missing."]
         let all = files.files.merging(fontFiles) { a, _ in a }
-        var html = HTML.document(title: title.isEmpty ? (name as NSString).deletingPathExtension : title, language: language, css: shape + css, body: body)
-        if direction == "rtl" { html = html.replacingOccurrences(of: "<body>", with: "<body dir=\"auto\">") }
+        // Japanese books also turn their pages to the right, so the letters decide.
+        let html = HTML.document(title: title.isEmpty ? (name as NSString).deletingPathExtension : title, language: language, direction: direction == "rtl" ? HTML.direction(Entities.plain(String(body.prefix(200_000)))) : "", css: shape + css, body: body)
         return HTMLBundle(html: html, resources: all, title: title.isEmpty ? (name as NSString).deletingPathExtension : title, pageSize: isFixed ? size.map { ($0.width * 0.75, $0.height * 0.75) } : nil, notes: lost + zip.damageNotes(except: missing))
     }
 

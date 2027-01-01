@@ -51,6 +51,7 @@ private struct ScanScreen: View {
         .onChange(of: model.access) { model.start() }
         .photosPicker(isPresented: $showsPhotos, selection: $picked, maxSelectionCount: model.retaking == nil ? 50 : 1, selectionBehavior: .ordered, matching: .images)
         .onChange(of: picked) { load() }
+        .onChange(of: showsPhotos || asksToLeave || isReviewing) { _, isCovered in model.isPaused = isCovered }
         .sheet(isPresented: $asksToLeave) {
             LeaveSheet(title: model.pages.count == 1 ? "Throw away this page?" : "Throw away \(model.pages.count) pages?", text: "They haven't been saved yet.", stay: "Keep scanning", leave: "Throw away") {
                 asksToLeave = false
@@ -78,13 +79,7 @@ private struct ScanScreen: View {
         guard !picked.isEmpty else { return }
         let items = picked
         picked = []
-        Task {
-            var missed = 0
-            for item in items {
-                if let data = try? await item.loadTransferable(type: Data.self) { await model.add([data]) } else { missed += 1 }
-            }
-            if missed > 0 { model.problem = missed == 1 ? "One picture couldn't be loaded." : "\(missed) pictures couldn't be loaded." }
-        }
+        model.add(items.map { item in { try? await item.loadTransferable(type: Data.self) } })
     }
 
     // MARK: The camera
@@ -105,6 +100,7 @@ private struct ScanScreen: View {
     private var held: Double { if case let .holding(share) = model.step { return share }; return 0 }
     private var status: String? {
         if let problem = model.problem { return problem }
+        if let loading { return loading }
         if model.isBusy { return "Straightening" }
         if model.retaking != nil { return "Take this page again" }
         guard model.isAuto else { return nil }
@@ -115,6 +111,7 @@ private struct ScanScreen: View {
         case .capture: return nil
         }
     }
+    private var loading: String? { model.loading.map { $0.count == 1 ? "Loading" : "Loading \($0.number) of \($0.count)" } }
     private func pill(_ text: String) -> some View {
         Text(text).font(.caption100.weight(.semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
             .padding(.horizontal, 16).padding(.vertical, 9).background(Color.black.opacity(0.6), in: .capsule).padding(.horizontal, 20)
@@ -222,7 +219,7 @@ private struct ScanScreen: View {
     private func noCamera(_ title: String, _ text: String) -> some View { page("photo.on.rectangle", title, text) { photoButtons } }
     @ViewBuilder private var photoButtons: some View {
         if let problem = model.problem { FieldNote(text: problem, isProblem: true) }
-        if model.isBusy { ProgressView().tint(Theme.crimson).frame(minHeight: 44) }
+        if model.isBusy { HStack(spacing: 10) { ProgressView().tint(Theme.crimson); if let loading { Text(loading).font(.caption100).foregroundStyle(Theme.inkSoft).monospacedDigit() } }.frame(minHeight: 44) }
         if model.pages.isEmpty {
             SecondaryButton("Choose photos", icon: "photo") { Haptics.tap(); showsPhotos = true }.disabled(model.isBusy).accessibilityIdentifier("scan-photos")
         } else {

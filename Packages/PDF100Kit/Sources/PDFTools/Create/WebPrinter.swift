@@ -30,6 +30,7 @@ public final class WebPrinter: NSObject, WKNavigationDelegate {
 
     private enum Mode { case file, web }
     private struct Facts: Decodable { var smallest: Double; var characters: Int; var pictures: Int; var title: String }
+    private struct Sheet: Decodable { var width, top: Double }
 
     private var webView: WKWebView?
     private var waiting: CheckedContinuation<Void, Error>?
@@ -89,7 +90,13 @@ public final class WebPrinter: NSObject, WKNavigationDelegate {
                 return (try await slices(boxes, size: CGSize(width: 720, height: first.height * scale)), true)
             }
         }
-        return (try await flow(paper: paper, margins: margins, textPoints: nil, repeatsFirstRow: false, opensScrollAreas: false), false)
+        // Word files come as sheets that have their margins already, so they fill the paper from side to side.
+        let whole = Self.viewSize(paper, Margins(top: margins.top, left: 0, bottom: margins.bottom, right: 0)).width
+        let sheet = try JSONDecoder().decode(Sheet.self, from: Data(try await run(PrintScript.fillPaper(width: Double(whole))).utf8))
+        guard sheet.width > 0 else { return (try await flow(paper: paper, margins: margins, textPoints: nil, repeatsFirstRow: false, opensScrollAreas: false, dropsEmptyEnd: true), false) }
+        let top = min(max(CGFloat(sheet.top) * paper.width, 36), 110)
+        let own = Margins(top: top, left: 0, bottom: min(top, 72), right: 0)
+        return (try await flow(paper: paper, margins: own, width: whole, textPoints: nil, repeatsFirstRow: false, opensScrollAreas: false, dropsEmptyEnd: true), false)
         #else
         throw FormatError(.unsupported, "This format can only be opened on iPhone and iPad.")
         #endif
@@ -237,15 +244,16 @@ public final class WebPrinter: NSObject, WKNavigationDelegate {
 
     // MARK: Pages
 
-    private func flow(paper: CGSize, margins: Margins, textPoints: Double?, repeatsFirstRow: Bool, opensScrollAreas: Bool) async throws -> Data {
+    /// `width` is the room for the page in pixels, if it isn't that of the view.
+    private func flow(paper: CGSize, margins: Margins, width: CGFloat? = nil, textPoints: Double?, repeatsFirstRow: Bool, opensScrollAreas: Bool, dropsEmptyEnd: Bool = false) async throws -> Data {
         guard let view = webView else { throw CancellationError() }
-        let script = PrintScript.prepare(width: Double(view.frame.width), textPoints: textPoints, opensScrollAreas: opensScrollAreas, repeatsFirstRow: repeatsFirstRow)
+        let script = PrintScript.prepare(width: Double(width ?? view.frame.width), textPoints: textPoints, opensScrollAreas: opensScrollAreas, repeatsFirstRow: repeatsFirstRow)
         let facts = try JSONDecoder().decode(Facts.self, from: Data(try await run(script).utf8))
         title = facts.title.trimmingCharacters(in: .whitespacesAndNewlines)
         smallestScale = facts.smallest
         guard facts.characters > 0 || facts.pictures > 0 else { throw FormatError(.damaged, "There is nothing in it to print.") }
         #if canImport(UIKit)
-        return try await printed(view, paper: paper, margins: margins)
+        return try await printed(view, paper: paper, margins: margins, dropsEmptyEnd: dropsEmptyEnd)
         #else
         return try await composed(view, paper: paper, margins: margins)
         #endif
@@ -253,16 +261,17 @@ public final class WebPrinter: NSObject, WKNavigationDelegate {
 
     #if canImport(UIKit)
     /// The system's own printing breaks the pages. Drawn into a PDF, text stays text.
-    private func printed(_ view: WKWebView, paper: CGSize, margins: Margins) async throws -> Data {
+    private func printed(_ view: WKWebView, paper: CGSize, margins: Margins, dropsEmptyEnd: Bool) async throws -> Data {
         let sheet = CGRect(origin: .zero, size: paper)
         let area = CGRect(x: margins.left, y: margins.top, width: paper.width - margins.left - margins.right, height: paper.height - margins.top - margins.bottom)
         let renderer = UIPrintPageRenderer()
         renderer.addPrintFormatter(view.viewPrintFormatter(), startingAtPageAt: 0)
         renderer.setValue(NSValue(cgRect: sheet), forKey: "paperRect")
         renderer.setValue(NSValue(cgRect: area), forKey: "printableRect")
-        let count = renderer.numberOfPages
+        var count = renderer.numberOfPages
         guard count > 0 else { throw FormatError(.damaged, "There is nothing in it to print.") }
         renderer.prepare(forDrawingPages: NSRange(location: 0, length: count))
+        if dropsEmptyEnd { while count > 1, Self.isEmpty(renderer, page: count - 1, in: sheet) { count -= 1 } }
         let canvas = try PDFCanvas()
         for index in 0..<count {
             try Task.checkCancellation()
@@ -281,6 +290,22 @@ public final class WebPrinter: NSObject, WKNavigationDelegate {
             await Task.yield()
         }
         return canvas.finish()
+    }
+    /// True if a page shows nothing at all.
+    private static func isEmpty(_ renderer: UIPrintPageRenderer, page index: Int, in sheet: CGRect) -> Bool {
+        let width = Int(sheet.width), height = Int(sheet.height)
+        guard let context = PageImage.bitmap(width: width, height: height, gray: true), let data = context.data else { return false }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: 1, y: -1)
+        UIGraphicsPushContext(context)
+        renderer.drawPage(at: index, in: sheet)
+        UIGraphicsPopContext()
+        // Rows can be longer than the picture is wide.
+        return (0..<height).allSatisfy { row in
+            UnsafeRawBufferPointer(start: data + row * context.bytesPerRow, count: width).allSatisfy { $0 > 250 }
+        }
     }
     #else
     /// The Mac has no page renderer for web views, so the page is cut into sheets by script.

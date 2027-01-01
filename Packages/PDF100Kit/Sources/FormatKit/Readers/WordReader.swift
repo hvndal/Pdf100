@@ -1,6 +1,6 @@
 import Foundation
 
-/// Word documents as one long page. Headers and footers are left out, notes come at the end.
+/// Word documents as one long page. The header comes first and the footer last, and notes stand at the end of the text.
 public enum WordReader {
     public static func read(_ data: Data, name: String) throws -> HTMLBundle { try DeepStack.run { try open(data, name: name) } }
     private static func open(_ data: Data, name: String) throws -> HTMLBundle {
@@ -15,7 +15,7 @@ public enum WordReader {
 
 final class WordPage {
     /// Pieces of a line. Every piece of text closes its own tags, so a line can be cut between any two.
-    private enum Piece { case text(css: CSS, link: String?, html: String), raw(String), tab, pageBreak, columnBreak }
+    private enum Piece { case text(css: CSS, link: String?, html: String), raw(String), tab(CSS), pageBreak, columnBreak }
     private struct Field { var code = "", inResult = false, link: String?, box: String? }
     private struct Context { var style: WordProps?; var run: WordProps?; var width: Double; var inTable = false; var depth = 0 }
     private struct Notes { var kind, part: String; var x: XNode?; var used: [String] = [] }
@@ -28,6 +28,9 @@ final class WordPage {
     private var breakNext = false
     private var paragraphs = 0
     private var sawPageBreak = false
+    private var margins = PageMargins(), inMargin = false
+    /// How far pictures reach down that float in the header.
+    private var hang = 0.0
     private var page = (width: 612.0, height: 792.0, left: 72.0, top: 72.0, right: 72.0)
     private let base: CSS
     private let baseSize: Double
@@ -73,12 +76,42 @@ final class WordPage {
             } else { html += blocks(s.nodes, Context(width: width)) }
         }
         html += notes(footnotes) { footnotes } + notes(endnotes) { endnotes }
+        readMargins(sections.map(\.settings))
+        html = margins.around(html)
         let title = package.coreTitle.isEmpty ? (name as NSString).deletingPathExtension : package.coreTitle
         var css = base
         css["line-height"] = "1.2"
         let sheet = "body,.x{\(css.text)}\nh1,h2,h3,h4,h5,h6{font:inherit;margin:0;break-after:avoid;page-break-after:avoid}\np,.p{margin:0;white-space:pre-wrap;tab-size:36pt;orphans:2;widows:2}\n.p{position:relative}\ntable{border-collapse:collapse;border-spacing:0;font-size:inherit}\ntd{padding:0;vertical-align:top;overflow-wrap:break-word}\na{color:inherit;text-decoration:inherit}\nsup,sub{line-height:0;font-size:65%}\nimg{vertical-align:bottom}\n"
         let language = styles.defaults.r.attributes["lang"]?["val"] ?? ""
-        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title, notes: package.zip.damageNotes())
+        return HTMLBundle(html: HTML.document(title: title, language: language, css: sheet, body: html), resources: drawing.store.files.files, title: title, notes: package.zip.damageNotes() + margins.notes)
+    }
+
+    /// The header and footer of the first page.
+    private func readMargins(_ sections: [XNode?]) {
+        guard let index = sections.firstIndex(where: { $0 != nil }), let own = sections[index] else { return }
+        func file(_ r: XNode) -> String? { r["r:id"].flatMap { package.links(of: part)[$0] }.flatMap { $0.external ? nil : $0.target } }
+        let isOwn = own.first("titlePg")?.isOn == true
+        func versions(_ kind: String) -> [String] {
+            (isOwn ? ["first", "default"] : ["default"]).compactMap { type in own.all(kind + "Reference").first { ($0["type"] ?? "default") == type }.flatMap(file) }
+        }
+        inMargin = true
+        var shown = Set<String>()
+        defer { drawing.part = part; inMargin = false; fields = []; breakNext = false }
+        let size = own.first("pgSz"), margin = own.first("pgMar")
+        let width = (size?["w"].flatMap(WordUnits.points) ?? 612) - (margin?["left"].flatMap(WordUnits.points) ?? 72) - (margin?["right"].flatMap(WordUnits.points) ?? 72)
+        func read(_ p: String) -> String {
+            shown.insert(p); drawing.part = p; fields = []; breakNext = false
+            return blocks(package.optionalXML(p)?.elements ?? [], Context(width: max(width, 72)))
+        }
+        hang = 0
+        let header = PageMargins.first(versions("header"), read), logo = hang, footer = PageMargins.first(versions("footer"), read)
+        margins.header = header; margins.footer = footer
+        margins.room = min(max(abs(margin?["top"].flatMap(WordUnits.points) ?? 72) - (margin?["header"].flatMap(WordUnits.points) ?? 36), 28, logo), 200)
+        // Other pages and sections can have some of their own, often with the same words.
+        func words(_ p: String) -> String { (package.optionalXML(p)?.findAll("t") ?? []).map(\.string).joined().filter(\.isLetter) }
+        let known = Set(shown.map(words) + [""])
+        let all = Set(sections.compactMap { $0 }.flatMap { $0.all("headerReference") + $0.all("footerReference") }.compactMap(file))
+        margins.hasOthers = all.subtracting(shown).contains { !known.contains(words($0)) && words($0).count > 12 }
     }
 
     private func notes(_ n: Notes, _ now: () -> Notes) -> String {
@@ -280,6 +313,8 @@ final class WordPage {
             if i > 0, first < 0 || first > 0 { look["text-indent"] = nil }
             var inner = arrange(part, p, left: left, first: i == 0 ? first : 0, width: c.width - left - right)
             let blank = inner.isEmpty
+            // A line that only had the page number
+            if blank, inMargin, !part.isEmpty { continue }
             if blank { inner = "<br>" }
             let isBlock = inner.contains("<div") || inner.contains("<table")
             if level > 0, !blank { html += "<h\(level) class=\"p\"\(look.attribute)>\(inner)</h\(level)>\n" }
@@ -293,13 +328,14 @@ final class WordPage {
     /// Puts tabs where the paragraph's tab stops are, as far as a web page can.
     private func arrange(_ pieces: [Piece], _ p: WordProps, left: Double, first: Double, width: Double) -> String {
         let count = pieces.reduce(0) { if case .tab = $1 { return $0 + 1 }; return $0 }
-        guard count > 0 else { return join(pieces[...]) }
+        guard count > 0 else { return inMargin ? margins.clean(join(pieces[...])) : join(pieces[...]) }
         let stops = (p.nodes["tabs"]?.elements ?? []).compactMap { t -> TabLayout.Stop? in
             guard let kind = t["val"], kind != "clear", let at = t["pos"].flatMap(WordUnits.points) else { return nil }
             return TabLayout.Stop(at: at - left, kind: kind == "end" ? "right" : kind, leader: t["leader"] ?? "none")
         }
-        let segments = pieces.split(omittingEmptySubsequences: false) { if case .tab = $0 { return true }; return false }.map { s in
-            TabLayout.Segment(html: join(s), width: s.reduce(0.0) { sum, q in if case .text(_, _, let h) = q { return sum + Double(h.count) * 5 }; return sum })
+        let tabs = pieces.compactMap { q -> CSS? in if case .tab(let css) = q { return css }; return nil }
+        let segments = pieces.split(omittingEmptySubsequences: false) { if case .tab = $0 { return true }; return false }.enumerated().map { i, s in
+            TabLayout.Segment(html: inMargin ? margins.clean(join(s)) : join(s), width: s.reduce(0.0) { sum, q in if case .text(_, _, let h) = q { return sum + Double(h.count) * 5 }; return sum }, tab: tabs[safe: i] ?? CSS())
         }
         return TabLayout.arrange(segments, stops, first: first, width: width)
     }
@@ -334,7 +370,9 @@ final class WordPage {
 
     // MARK: Text
 
-    private var visible: Bool { fields.allSatisfy(\.inResult) }
+    private var visible: Bool { fields.allSatisfy { $0.inResult && !isPageNumber($0.code) } }
+    /// Page numbers in a header or footer. Those in the text stay as they were saved.
+    private func isPageNumber(_ code: String) -> Bool { inMargin && ["PAGE", "NUMPAGES", "SECTIONPAGES"].contains(code.split(separator: " ").first?.uppercased() ?? "") }
 
     private func inline(_ nodes: [XNode], _ paragraph: WordProps, _ c: Context, link: String? = nil) -> [Piece] {
         var out: [Piece] = []
@@ -348,6 +386,7 @@ final class WordPage {
                 out += inline(n.elements, paragraph, c, link: target ?? link)
             case "fldSimple":
                 let code = n["instr"] ?? ""
+                if isPageNumber(code) { out.append(.raw(String(PageMargins.number))); break }
                 out += inline(n.elements, paragraph, c, link: WordPage.link(code) ?? link)
             case "bookmarkStart": if let b = n["name"], b != "_GoBack", visible { out.append(.raw("<a id=\"\(HTML.escape(anchor(b)))\"></a>")) }
             case "sdt": out += inline(n.first("sdtContent")?.elements ?? [], paragraph, c, link: link)
@@ -384,18 +423,19 @@ final class WordPage {
             guard n.first("fldChar") != nil || n.first("instrText") != nil else { return [] }
         }
         let font = r.attributes["rFonts"]?["ascii"] ?? r.attributes["rFonts"]?["hAnsi"] ?? ""
-        let css = WordPage.css(r, theme, baseSize: paragraph.nodes["sz"]?.double("val").map { $0 / 2 } ?? 10).minus(WordPage.css(paragraph, theme, baseSize: paragraph.nodes["sz"]?.double("val").map { $0 / 2 } ?? 10))
+        let look = WordPage.css(r, theme, baseSize: paragraph.nodes["sz"]?.double("val").map { $0 / 2 } ?? 10), css = look.minus(WordPage.css(paragraph, theme, baseSize: paragraph.nodes["sz"]?.double("val").map { $0 / 2 } ?? 10))
         var out: [Piece] = []
         func text(_ html: String) { if visible, !html.isEmpty { out.append(.text(css: css, link: fields.last { $0.link != nil }?.link ?? link, html: html)) } }
         func content(_ nodes: [XNode]) {
             for e in nodes {
                 switch e.name {
                 case "t": text(HTML.escape(SymbolFont.text(e.string, font: font)))
-                case "tab", "ptab": if visible { out.append(.tab) }
+                case "tab", "ptab": if visible { out.append(.tab(look)) }
                 case "br":
                     guard visible else { break }
                     switch e["type"] { case "page": out.append(.pageBreak); case "column": out.append(.columnBreak); default: text("<br>") }
                 case "cr": text("<br>")
+                case "pgNum": if inMargin { text(String(PageMargins.number)) }
                 case "noBreakHyphen": text("\u{2011}")
                 case "softHyphen": text("\u{AD}")
                 case "sym":
@@ -413,6 +453,7 @@ final class WordPage {
                     case "end":
                         guard let f = fields.popLast() else { break }
                         if let b = f.box { text(b) }
+                        if isPageNumber(f.code) { text(String(PageMargins.number)) }
                     default: break
                     }
                 case "instrText": if !fields.isEmpty, fields[fields.count - 1].code.count < 4000 { fields[fields.count - 1].code += e.string }
@@ -731,11 +772,15 @@ final class WordPage {
             return "<div style=\"float:\(side);position:relative;\(box);margin:\(HTML.pt(top)) \(toRight ? HTML.pt(min(shift, 60)) : HTML.pt(gapR)) 4pt \(toRight ? HTML.pt(gapL) : HTML.pt(min(shift, 60)))\">\(inner)</div>"
         }
         let from = vertical?["relativeFrom"] ?? "paragraph"
+        // Nothing can stand above the header, because that is where the page starts.
+        let top = inMargin ? max(y.offset, 0) : y.offset
+        // Anything larger is a background, and the text runs across it.
+        if inMargin, h < 150 { hang = max(hang, top + h) }
         if from == "paragraph" || from == "line" || from == "character" {
-            return "<div style=\"position:absolute;left:\(HTML.pt(x.offset));top:\(HTML.pt(y.offset));\(behind ? "z-index:-1;" : "z-index:1;")\(box)\">\(inner)</div>"
+            return "<div style=\"position:absolute;left:\(HTML.pt(x.offset));top:\(HTML.pt(top));\(behind ? "z-index:-1;" : "z-index:1;")\(box)\">\(inner)</div>"
         }
         // Fixed to the page. That place is only known on the first page, elsewhere it goes where it is mentioned.
-        if !sawPageBreak, paragraphs <= 1 { return "<div style=\"position:absolute;left:\(HTML.pt(x.offset));top:\(HTML.pt(y.offset));\(behind ? "z-index:-1;" : "z-index:1;")\(box)\">\(inner)</div>" }
+        if !sawPageBreak, paragraphs <= 1 { return "<div style=\"position:absolute;left:\(HTML.pt(x.offset));top:\(HTML.pt(top));\(behind ? "z-index:-1;" : "z-index:1;")\(box)\">\(inner)</div>" }
         let decoration = data.findAll("t").isEmpty && data.first("pic") == nil && data.first("chart") == nil
         if behind || decoration { return "<div style=\"position:absolute;left:\(HTML.pt(x.offset));top:0;z-index:-1;\(box)\">\(inner)</div>" }
         return "<div style=\"position:relative;\(box);margin:6pt 0 6pt \(HTML.pt(min(max(x.offset, 0), max(pageWidth - w, 0))))\">\(inner)</div>"
@@ -773,6 +818,11 @@ final class WordPage {
                 return
             }
             guard ["shape", "rect", "roundrect", "oval", "line"].contains(n.name) else { return }
+            // Words or a large picture behind the text of every page.
+            if inMargin, group == nil, s["position"] == "absolute", n.first("textpath") != nil || n.first("imagedata") != nil && h > 200 && s["z-index"]?.hasPrefix("-") == true {
+                margins.lostWatermark = true
+                return
+            }
             if let g = group {
                 if n.name == "line", let a = pair(n["from"]), let b = pair(n["to"]) {
                     let x1 = (a.0 - g.x) * g.kx, y1 = (a.1 - g.y) * g.ky, x2 = (b.0 - g.x) * g.kx, y2 = (b.1 - g.y) * g.ky

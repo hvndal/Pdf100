@@ -13,9 +13,10 @@ import XCTest
         tap(find("tab-tools")); hold(1); shot("tools")
         tap(find("tab-files")); hold(1.2); shot("files")
         open("sign", "Lease agreement.pdf"); sign()
-        open("clean-scan", "Old letter scan.pdf"); hold(4); shot("clean"); result("clean")
+        open("clean-scan", "Old letter, straightened.pdf"); hold(4); shot("clean"); result("clean")
         open("edit-content", "Invoice 2048.pdf"); hold(1); edit()
         open("redact", "Contact list.pdf"); hold(1); redact()
+        open("auto-redact", "Contact list.pdf"); hold(1); result("redact")
         open("merge", "Lease agreement.pdf|Invoice 2048.pdf|Kitchen quote.pdf|Lemon cake.pdf|The Quiet City.pdf"); shot("merge")
         open("compress", "Mixed stack scan.pdf"); hold(5); let strong = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Strong'")).firstMatch; if strong.exists { strong.tap(); hold(0.6) }; shot("compress"); result("compress")
         open("reorder", "The Quiet City.pdf"); hold(2); let page = find("page.2"); if page.exists { page.tap(); hold(0.6) }; shot("pages")
@@ -34,7 +35,7 @@ import XCTest
         open("to-jpg", "The Quiet City.pdf"); tapRun(); shot("jpg")
         open("to-epub", "The Quiet City.pdf"); shot("ebook"); tapRun(); shot("ebook b")
         open("from-excel", "Budget.xlsx"); result("excel")
-        open("from-powerpoint", "Talk.pptx"); result("slides")
+        open("from-powerpoint", "The Quiet City talk.pptx"); result("slides")
         open("from-heic", "Lake.heic|Bridge.heic|Market.heic"); hold(1); shot("heic")
     }
     func testMorePages() {
@@ -44,8 +45,8 @@ import XCTest
         open("booklet", "The Quiet City.pdf"); hold(2.5); shot("booklet"); open("n-up", "The Quiet City.pdf"); hold(2.5); let four = app.buttons["4"].firstMatch; if four.exists { four.tap(); hold(2) }; shot("booklet b")
         open("compare", "Lease agreement.pdf|Lease agreement, new version.pdf"); hold(3); shot("compare"); let changes = app.buttons["Changes"].firstMatch; if changes.exists { changes.tap(); hold(1.5); shot("compare b") }
         open("repair", "Damaged invoice.pdf"); result("repair")
-        open("from-markdown", "Notes.md"); result("markdown")
-        open("from-email", "Message.eml"); result("email")
+        open("from-markdown", "Garden plan.md"); result("markdown")
+        open("from-email", "Cottage booking.eml"); result("email")
         open("to-powerpoint", "The Quiet City.pdf"); result("to slides")
     }
 
@@ -58,11 +59,12 @@ import XCTest
         if name.waitForExistence(timeout: 3) { name.tap(); name.typeText("Maya Ellison") }
         hold(0.8); shot("signature")
         tap(find("save-signature")); hold(1.2)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.265)).tap(); hold(1.4); shot("sign")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.265)).tap(); hold(1.4); shot("sign small")
+        drag((0.497, 0.284), (0.63, 0.302)); hold(1); shot("sign") // pulls the corner until the name fills the line
         tapRun(); openResult(); shot("sign b")
     }
     private func edit() {
-        for y in [0.245, 0.235, 0.255, 0.225] {
+        for y in [0.33, 0.325, 0.34, 0.315] { // the big word "Invoice"
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: y)).tap(); hold(1.4)
             if app.keyboards.firstMatch.exists { break }
         }
@@ -80,7 +82,7 @@ import XCTest
             guard app.keyboards.firstMatch.waitForExistence(timeout: 3) else { break }
             app.typeText(words); hold(0.4); let next = find("next-field"); if next.exists, next.isEnabled { next.tap(); hold(0.6) }
         }
-        shot("form b"); let toggle = find("field-toggle"); if toggle.exists { toggle.tap(); hold(0.5) }
+        shot("form b"); let toggle = find("field-toggle"); if toggle.exists { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap(); hold(0.6) }
         let done = find("field-done"); if done.exists { done.tap(); hold(1) }; shot("form")
     }
     private func password() {
@@ -93,7 +95,7 @@ import XCTest
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.58)).tap(); hold(0.8); shot("highlight")
     }
     /// Shows what was typed, because a screenshot leaves hidden passwords blank.
-    private func eyes() { for b in app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'show'")).allElementsBoundByIndex where b.isHittable { b.tap(); hold(0.3) } }
+    private func eyes() { for _ in 0..<3 { let b = app.buttons["Show password"].firstMatch; guard b.exists, b.isHittable else { return }; b.tap(); hold(0.4) } }
     private func closeKeyboard() { app.swipeDown(velocity: .slow); hold(1) }
 
     private func open(_ what: String?, _ files: String) {
@@ -105,7 +107,7 @@ import XCTest
     private func tapRun() { let b = app.buttons["run"].firstMatch; if b.waitForExistence(timeout: 10), b.isEnabled { b.tap() }; _ = app.staticTexts["resultTitle"].waitForExistence(timeout: 90); hold(2) }
     /// The finished result, then the file itself.
     private func result(_ name: String) { tapRun(); shot(name + " b"); openResult(); shot(name + " c") }
-    private func openResult() { let r = app.buttons.matching(identifier: "output").firstMatch; if r.exists { r.tap(); hold(8) } }
+    private func openResult() { let r = app.buttons.matching(identifier: "output").firstMatch; if r.exists { r.tap(); hold(16) } }
     private func drag(_ a: (Double, Double), _ b: (Double, Double)) {
         app.coordinate(withNormalizedOffset: CGVector(dx: a.0, dy: a.1)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: b.0, dy: b.1)), withVelocity: .slow, thenHoldForDuration: 0.1)
     }

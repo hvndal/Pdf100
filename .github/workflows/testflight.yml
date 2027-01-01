@@ -1,0 +1,42 @@
+name: TestFlight
+# Run by hand. With the four APPLE secrets it uploads to TestFlight; without them it only checks that the app builds for a real iPhone.
+# Secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the whole .p8 file). The API key needs the Admin role.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+      KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the build for a real iPhone (no key yet)
+        if: ${{ env.KEY_P8 == '' }}
+        run: |
+          xcodebuild archive -project PDF100.xcodeproj -scheme PDF100 -destination 'generic/platform=iOS' -archivePath app.xcarchive CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -200; exit 1; }
+          du -sh app.xcarchive/Products/Applications/*.app
+          echo "::notice::The app builds for a real iPhone. Add the four APPLE secrets to upload it."
+      - name: Archive, sign and upload
+        if: ${{ env.KEY_P8 != '' }}
+        run: |
+          K="$RUNNER_TEMP/AuthKey.p8"; printf '%s\n' "$KEY_P8" > "$K"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild archive -project PDF100.xcodeproj -scheme PDF100 -destination 'generic/platform=iOS' -archivePath app.xcarchive "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" > build.txt 2>&1 || { grep -A3 "error:" build.txt | sort -u | head -100; exit 1; }
+          cat > export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath app.xcarchive -exportPath out -exportOptionsPlist export.plist "${AUTH[@]}" > export.txt 2>&1 || { grep -iE "error|fail" export.txt | head -60; exit 1; }
+          rm -f "$K"
+          echo "::notice::Uploaded. Apple takes a few minutes to process it before it shows in TestFlight."

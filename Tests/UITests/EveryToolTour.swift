@@ -1,7 +1,7 @@
 import XCTest
 
 /// Opens all 100 tools in the real app with realistic files, runs each one and keeps pictures of the options and the result.
-/// Slow, so it has a workflow of its own. SHARD is "1/2" or "2/2" there, so two Macs can share the work.
+/// Slow, so it has a workflow of its own. SHARD is "1/2" or "2/2" there, so two Macs can share the work. ONLY names a few tools, with commas.
 @MainActor final class EveryToolTour: XCTestCase {
     private var app: XCUIApplication!
     private static let samples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Samples").path
@@ -29,7 +29,8 @@ import XCTest
         XCTAssertEqual(Self.tools.count, 100)
         let shard = (ProcessInfo.processInfo.environment["SHARD"] ?? "1/1").split(separator: "/").compactMap { Int($0) }
         let which = shard.first ?? 1, of = shard.last ?? 1
-        for (n, tool) in Self.tools.enumerated() where n % of == which - 1 { visit(n + 1, tool.id, tool.files) }
+        let only = (ProcessInfo.processInfo.environment["ONLY"] ?? "").split(separator: ",").map(String.init)
+        for (n, tool) in Self.tools.enumerated() where n % of == which - 1 && (only.isEmpty || only.contains(tool.id)) { visit(n + 1, tool.id, tool.files) }
     }
 
     private func visit(_ number: Int, _ id: String, _ files: String) {
@@ -56,8 +57,12 @@ import XCTest
         let rows = app.buttons.matching(identifier: "output")
         say(name, title.label, rows.count > 0 ? rows.firstMatch.label : "")
         guard rows.count > 0, rows.firstMatch.isHittable else { return }
-        rows.firstMatch.tap()
-        hold(6); shot(name + " 3 open")
+        rows.firstMatch.tap(); hold(3)
+        let tapped = Date()
+        while app.looksEmpty, Date().timeIntervalSince(tapped) < 60 { hold(2) }
+        let seconds = Int(Date().timeIntervalSince(tapped)) + 3
+        say(name, app.looksEmpty ? "opened file is still empty" : "opened file shows", "\(seconds) s")
+        hold(1.5); shot(name + " 3 open")
     }
     /// Gives a tool what it can't guess.
     private func prepare(_ id: String) {

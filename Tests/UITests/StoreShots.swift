@@ -107,15 +107,7 @@ import XCTest
     private func tapRun() { let b = app.buttons["run"].firstMatch; if b.waitForExistence(timeout: 10), b.isEnabled { b.tap() }; _ = app.staticTexts["resultTitle"].waitForExistence(timeout: 90); hold(2) }
     /// The finished result, then the file itself.
     private func result(_ name: String) { tapRun(); shot(name + " b"); openResult(); shot(name + " c") }
-    private func openResult() { let r = app.buttons.matching(identifier: "output").firstMatch; if r.exists { r.tap(); hold(6); var tries = 0; while isEmpty, tries < 12 { hold(3); tries += 1 }; hold(2) } }
-    /// Apple's preview can take long to draw a page. True while the middle of the screen shows nothing dark.
-    private var isEmpty: Bool {
-        guard let picture = app.screenshot().image.cgImage, let c = CGContext(data: nil, width: 660, height: 1434, bitsPerComponent: 8, bytesPerRow: 660, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return false }
-        c.draw(picture, in: CGRect(x: 0, y: 0, width: 660, height: 1434))
-        guard let data = c.data else { return false }
-        let dots = UnsafeRawBufferPointer(start: data, count: 660 * 1434)[660 * 300 ..< 660 * 1100]
-        return dots.lazy.filter { $0 < 140 }.count < 60
-    }
+    private func openResult() { let r = app.buttons.matching(identifier: "output").firstMatch; if r.exists { r.tap(); hold(6); var tries = 0; while app.looksEmpty, tries < 12 { hold(3); tries += 1 }; hold(2) } }
     private func drag(_ a: (Double, Double), _ b: (Double, Double)) {
         app.coordinate(withNormalizedOffset: CGVector(dx: a.0, dy: a.1)).press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: b.0, dy: b.1)), withVelocity: .slow, thenHoldForDuration: 0.1)
     }
@@ -123,4 +115,15 @@ import XCTest
     private func find(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
     private func hold(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
     private func shot(_ name: String) { let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+}
+
+extension XCUIApplication {
+    /// Apple's preview can take long to draw a page. True while the middle of the screen shows nothing dark.
+    @MainActor var looksEmpty: Bool {
+        guard let picture = screenshot().image.cgImage, let c = CGContext(data: nil, width: 660, height: 1434, bitsPerComponent: 8, bytesPerRow: 660, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return false }
+        c.draw(picture, in: CGRect(x: 0, y: 0, width: 660, height: 1434))
+        guard let data = c.data else { return false }
+        let dots = UnsafeRawBufferPointer(start: data, count: 660 * 1434)[660 * 300 ..< 660 * 1100]
+        return dots.lazy.filter { $0 < 140 }.count < 60
+    }
 }

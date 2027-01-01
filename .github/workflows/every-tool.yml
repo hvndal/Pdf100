@@ -5,6 +5,8 @@ on:
     branches: ["claude/**"]
     paths: ["Tests/AppTests/EveryToolTests.swift", "Tests/UITests/EveryToolTour.swift", "Tests/Samples/**", ".github/workflows/every-tool.yml"]
   workflow_dispatch:
+    inputs:
+      only: { description: "Only these tools, such as to-html,to-word. Empty for everything.", default: "" }
 concurrency:
   group: every-tool-${{ github.ref }}
   cancel-in-progress: true
@@ -12,6 +14,7 @@ permissions:
   contents: read
 jobs:
   files:
+    if: ${{ !inputs.only }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -68,13 +71,14 @@ jobs:
         run: |
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl status_bar "$ID" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          TEST_RUNNER_SHARD=${{ matrix.shard }}/2 xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests/EveryToolTour -resultBundlePath r.xcresult CODE_SIGNING_ALLOWED=NO > run.txt 2>&1 || true
+          TEST_RUNNER_ONLY="${{ inputs.only }}" TEST_RUNNER_SHARD=${{ matrix.shard }}/2 xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests/EveryToolTour -resultBundlePath r.xcresult CODE_SIGNING_ALLOWED=NO > run.txt 2>&1 || true
           grep -E "TOUR\||error:|DEBUGLAUNCH|Test Case .*(passed|failed)|crash" run.txt | grep -vE "commcenter|IDELaunch|CoreData" | awk '!s[$0]++' | cut -c1-400
           mkdir -p shots; xcrun xcresulttool export attachments --path r.xcresult --output-path shots || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "every-tool-screens-${{ matrix.shard }}", path: shots, retention-days: 7 }
   looks:
+    if: ${{ !inputs.only }}
     strategy:
       fail-fast: false
       matrix: { look: [dark, huge, small] }

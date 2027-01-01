@@ -34,7 +34,7 @@ import XCTest
         open("ocr-text", "Old letter scan.pdf"); tapRun(); shot("text")
         open("to-jpg", "The Quiet City.pdf"); tapRun(); shot("jpg")
         open("to-epub", "The Quiet City.pdf"); shot("ebook"); tapRun(); shot("ebook b")
-        open("from-excel", "Budget.xlsx"); result("excel")
+        open("from-excel", "Kitchen budget.xlsx"); let upright = find("choice.portrait"); if upright.waitForExistence(timeout: 5) { upright.tap(); hold(0.5) }; result("excel")
         open("from-powerpoint", "The Quiet City talk.pptx"); result("slides")
         open("from-heic", "Lake.heic|Bridge.heic|Market.heic"); hold(1); shot("heic")
     }
@@ -60,7 +60,7 @@ import XCTest
         hold(0.8); shot("signature")
         tap(find("save-signature")); hold(1.2)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.265)).tap(); hold(1.4); shot("sign small")
-        drag((0.497, 0.284), (0.63, 0.302)); hold(1); shot("sign") // pulls the corner until the name fills the line
+        drag((0.497, 0.284), (0.555, 0.292)); hold(1); shot("sign") // pulls the corner until the name fills the line
         tapRun(); openResult(); shot("sign b")
     }
     private func edit() {

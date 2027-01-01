@@ -1,0 +1,37 @@
+name: Store pictures
+# Draws the App Store pictures in every language and packs them for upload. Needs no Mac.
+# The finished folders are at the bottom of the run's page on GitHub, under Artifacts.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["store/**", ".github/workflows/store-pictures.yml"]
+  workflow_dispatch:
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Get the fonts and the browser
+        run: |
+          cd store/art && npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+          pip install openpyxl pillow
+      - name: Count every text
+        run: python3 store/check.py | tee check.txt | tail -1 && grep -q " 0 to fix" check.txt
+      - name: Draw
+        run: node store/art/render.mjs "$PWD/pictures" | tee draw.txt && grep -q ", 0 with a problem" draw.txt
+      - name: Pack
+        run: |
+          python3 store/pack.py pictures AppStore --full-pages en-US,en-GB,en-CA,en-AU
+          python3 store/preview/build.py pictures preview
+      - uses: actions/upload-artifact@v4
+        with: { name: PDF 100 App Store, path: AppStore, retention-days: 90, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: preview, path: preview, retention-days: 90, compression-level: 0 }

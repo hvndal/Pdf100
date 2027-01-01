@@ -143,7 +143,11 @@ enum HandPDF {
         let r = try await Fixture.run("interleave", [H.file(3, "Front"), H.file(3, "Back")])
         #expect(try H.texts(r.files[0]) == ["Front 1", "Back 3", "Front 2", "Back 2", "Front 3", "Back 1"] && r.notes.isEmpty)
         let u = try await Fixture.run("interleave", [H.file(1, "Front"), H.file(3, "Back")], ["reverseSecond": .bool(false)])
-        #expect(try H.texts(u.files[0]) == ["Front 1", "Back 1", "Back 2", "Back 3"] && u.notes.count == 1)
+        #expect(try H.texts(u.files[0]) == ["Front 1", "Back 1", "Back 2", "Back 3"] && u.notes.count == 1 && u.notes[0].contains("The last 2 pages of Sample are at the end."))
+        let one = try await Fixture.run("interleave", [H.file(2, "Front"), H.file(1, "Back")])
+        #expect(one.notes.count == 1 && one.notes[0].contains("The last page of Sample is at the end."))
+        let turned = try await Fixture.run("interleave", [H.file(1, "Front"), H.file(3, "Back")])
+        #expect(try H.texts(turned.files[0]) == ["Front 1", "Back 3", "Back 2", "Back 1"] && turned.notes.count == 1 && turned.notes[0].contains("The first 2 pages of Sample are at the end."))
     }
     @Test func extractLeavesNothingOfTheOtherPages() async throws {
         let r = try await Fixture.run("extract", [H.file(H.rich("Page"))], payload: .selection([2, 0]))
@@ -380,10 +384,18 @@ enum HandPDF {
         let report = try #require(PDFDocument(url: r.files[0]))
         let words = (0..<report.pageCount).map { report.page(at: $0)?.string ?? "" }
         #expect(words.count == 4)
-        #expect(words.first?.contains("What changed") == true)
+        #expect(words.first?.contains("What changed") == true && words.first?.contains("Red bar: words are gone here") == true)
         #expect(words.dropFirst().first?.contains("quick red fox") == true, "\(words)")
         // The marks lie over the page: behind the new word, under it, and the same for the old one.
         #expect(report.page(at: 1)?.annotations.compactMap(\.type).sorted() == ["Highlight", "Highlight", "StrikeOut", "Underline"])
+        // Apple's viewer shows highlights at full strength, so their colors have to be pale by themselves.
+        let saved = try H.open(r.files[0]), lights = saved.page(1)["/Annots"]?.array?.filter { $0["/Subtype"]?.name == "/Highlight" } ?? []
+        #expect(lights.count == 2 && lights.allSatisfy { $0["/CA"]?.double == 1 && $0["/C"]?.numbers?.allSatisfy { $0 > 0.75 } == true })
+    }
+    @Test func rewordedTextLeavesNoGap() throws {
+        let a = try Fixture.pdf(texts: ["6. Pets\nOne cat or one small dog is allowed"], name: "Old"), b = try Fixture.pdf(texts: ["6. Pets\nTwo cats are allowed"], name: "New")
+        let pairs = try Comparison.pages(a, b), pair = try #require(pairs.first)
+        #expect(pair.removedWords == 7 && pair.addedWords == 3 && pair.gapMarks.isEmpty)
     }
     @Test func aMovedPictureIsAChangeEvenWithTheSameWords() async throws {
         func page(_ x: Int) throws -> InputFile { try H.file(H.pages(1, content: [1: "BT /F1 24 Tf 72 700 Td (Three words here) Tj ET 0 0 1 rg \(x) 200 90 90 re f"])) }

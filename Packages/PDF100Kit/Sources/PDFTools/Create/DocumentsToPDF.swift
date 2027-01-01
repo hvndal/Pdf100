@@ -149,7 +149,7 @@ struct DocumentsToPDF: ToolRunner {
         case .html: return try await lay(PageSource.savedPage(file.url), paper, .normal, printer)
         case .old, .xml, .webArchive, .other:
             try Self.checkPassword(data)
-            return Output(data: try await printer.pdf(fileAt: file.url, paper: paper), notes: ["\(name) is in the old Word format. Headers, footers and some spacing can differ from Word."])
+            return Output(data: try await printer.pdf(fileAt: file.url, paper: paper), notes: ["\(name) is in the old Word format. Text size, tables, headers and footers can differ from Word. For a better PDF, save it as .docx first."])
         }
     }
 

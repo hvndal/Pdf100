@@ -64,7 +64,9 @@ struct InterleaveRunner: ToolRunner {
         var notes: [String] = []
         if a.pageCount != b.pageCount {
             let extra = abs(a.pageCount - b.pageCount), name = a.pageCount > b.pageCount ? a.name : b.name
-            notes.append("The files don't have the same number of pages. The last \(PageWords.pages(extra)) of \(name) \(extra == 1 ? "is" : "are") at the end. Check that no sheet is missing.")
+            // Backs in reverse order end with their first pages.
+            let which = a.pageCount < b.pageCount && job.options.bool("reverseSecond") ? "first" : "last"
+            notes.append("The files don't have the same number of pages. The \(which) \(extra == 1 ? "page" : "\(extra) pages") of \(name) \(extra == 1 ? "is" : "are") at the end. Check that no sheet is missing.")
         }
         let url = try job.save(builder.finish(), "\(a.name) mixed")
         return ToolResult(files: [url], message: "The two files are now one PDF with \(PageWords.pages(total)).", notes: notes + builder.facts.notes)

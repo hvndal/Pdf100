@@ -461,6 +461,78 @@ private let words = "alpha beta gamma delta epsilon zeta eta theta iota kappa la
         #expect(r.pages.allSatisfy { $0.furniture.map(\.text) == ["Yearly report"] })
     }
 
+    /// Every chapter can have a section with the same name at the top of a page.
+    @Test(arguments: [(14.0, false, 21.0), (10.0, true, 18.0), (14.0, false, 45.0)]) func repeatedHeadingsStay(_ size: Double, _ bold: Bool, _ gap: Double) {
+        let sheets = (0..<9).map { n -> LayoutPage in
+            var s = Sheet(n)
+            s.text("Yearly report", x: 50, y: 30, size: 8)
+            if n % 2 == 0, n > 0 { s.text("What we measured", x: 50, y: 80, size: size, bold: bold) }
+            s.column("Page \(Character(UnicodeScalar(97 + UInt8(n)))) " + words + "end.", x: 50, y: 80 + gap, width: 500)
+            s.text("The river", x: 50, y: 780, size: 8); s.text("\(n + 1)", x: 545, y: 780, size: 8)
+            return s.page
+        }
+        let r = LayoutAnalyzer.analyze(sheets)
+        #expect(outline(r.document()).filter { $0.hasPrefix("h") } == [String](repeating: "h1 What we measured", count: 4))
+        #expect(r.pages.allSatisfy { $0.furniture.map(\.text) == ["Yearly report", "The river \($0.index + 1)"] })
+    }
+
+    /// A bold name over a small address is the head of every page, not a heading.
+    @Test func boldPageHeadersGo() {
+        let sheets = (0..<4).map { n -> LayoutPage in
+            var s = Sheet(n)
+            s.text("Northlight Studio", x: 50, y: 30, size: 12, bold: true); s.text("27 Harbor Row", x: 50, y: 42, size: 8)
+            s.column("Page \(Character(UnicodeScalar(97 + UInt8(n)))) " + words + "end.", x: 50, y: 90, width: 500)
+            return s.page
+        }
+        #expect(LayoutAnalyzer.analyze(sheets).pages.allSatisfy { $0.furniture.map(\.text) == ["Northlight Studio", "27 Harbor Row"] })
+    }
+
+    @Test func namesUnderSignatureLinesStayApart() {
+        var s = Sheet()
+        s.column(words + "end.", x: 50, y: 100, width: 500)
+        s.page.rules = [LayoutRule(x0: 50, y0: 235, x1: 250, y1: 235), LayoutRule(x0: 310, y0: 235, x1: 550, y1: 235)]
+        s.text("Maya Ellison, tenant", x: 50, y: 252); s.text("For Juniper Property Co.", x: 310, y: 252)
+        let r = LayoutAnalyzer.analyze([s.page])
+        #expect(outline(r.document()).suffix(2) == ["p Maya Ellison, tenant", "p For Juniper Property Co."])
+        // Word and RTF also get the lines to sign on.
+        #expect(outline(r.document(detail: .init(styled: true, pageBreaks: true))).suffix(4) == ["p " + String(repeating: "_", count: 35), "p Maya Ellison, tenant", "p " + String(repeating: "_", count: 42), "p For Juniper Property Co."])
+        #expect(LayoutSlides(r).boxes(r.pages[0]).boxes.suffix(2).map { $0.x.rounded() } == [50, 310])
+    }
+
+    /// A number stays with its label, and a sentence with a blank stays whole. On a slide each part has its own place.
+    @Test(arguments: [("Total", "$45.00"), ("Mill Lane", "57 dB"), ("Signed in", "on this day"), ("Date:", "Monday")]) func partsOfOneLineStayTogether(_ a: String, _ b: String) {
+        var s = Sheet()
+        s.text(a, x: 50, y: 100); s.text(b, x: 300, y: 100)
+        let r = LayoutAnalyzer.analyze([s.page])
+        #expect(outline(r.document()) == ["p \(a) \(b)"])
+        #expect(LayoutSlides(r).boxes(r.pages[0]).boxes.map { $0.x.rounded() } == [50, 300])
+    }
+
+    @Test func unevenTableHeadingsStayWhole() {
+        var s = Sheet()
+        for (text, x) in [("Month", 50.0), ("Rent", 100), ("Updated", 300)] { s.text(text, x: x, y: 100, bold: true) }
+        #expect(outline(s) == ["p Month Rent Updated"])
+    }
+
+    @Test func rightToLeftNamesComeInOrder() {
+        var h = Sheet()
+        h.text("המשכיר", x: 500, y: 100); h.text("השוכר", x: 100, y: 100)
+        h.page.glyphs = h.page.glyphs.map { g in var g = g; g.x = (g.x < 400 ? 230 : 1030) - g.x; return g }
+        #expect(outline(h).map { String($0.split(separator: " ").last ?? "") } == ["המשכיר", "השוכר"])
+    }
+
+    @Test func chaptersStartOnANewPage() {
+        var cover = Sheet(), one = Sheet(1), two = Sheet(2)
+        cover.text("The river", x: 50, y: 200, size: 40)
+        cover.page.images = [LayoutImage(id: "a", rect: LayoutRect(x: 50, y: 400, width: 400, height: 350))]
+        one.text("Chapter 1", x: 50, y: 60, size: 8); one.text("Before the trucks", x: 50, y: 95, size: 24)
+        one.column(String(repeating: words, count: 30) + "end.", x: 50, y: 130, width: 500)
+        two.text("The end.", x: 50, y: 60); two.text("Notes", x: 50, y: 95, size: 12)
+        two.column(words + "end.", x: 50, y: 130, width: 500)
+        let d = LayoutAnalyzer.analyze([cover.page, one.page, two.page]).document(images: ["a": Data([1])], detail: .init(styled: true, pageBreaks: true))
+        #expect(outline(d).filter { $0 == "break" || $0.count < 30 } == ["h1 The river", "img a", "break", "p Chapter 1", "h2 Before the trucks", "p The end.", "h3 Notes"])
+    }
+
     @Test func readingOrderKeepsEveryWord() {
         var s = Sheet()
         s.column(String(repeating: "left words here ", count: 30), x: 50, y: 100, width: 220)

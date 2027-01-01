@@ -307,7 +307,7 @@ private enum Rich {
         let flow = try await Fixture.run("to-text", [file])
         let text = try String(contentsOf: flow.files[0], encoding: .utf8)
         #expect(flow.files[0].pathExtension == "txt" && text.contains("twice a day in summer.") && text.contains("Garden plan 3"))
-        #expect(!text.contains("Weekly notes") && flow.notes.contains { $0.contains("Headers") })
+        #expect(!text.contains("Weekly notes") && flow.tips.contains { $0.contains("Headers") } && !flow.notes.contains { $0.contains("Headers") })
         #expect(flow.text?.contains("Basil") == true)
         #expect(flow.notes.contains { $0.contains("Pictures were left out") })
         let keep = try await Fixture.run("to-text", [file], ["layout": .string("keep"), "pages": .string("2")])
@@ -389,6 +389,7 @@ private enum Rich {
         let zip = try ZipReader(url: r.files[0])
         let slide = String(decoding: try zip.data("ppt/slides/slide2.xml"), as: UTF8.self)
         #expect(slide.contains("Garden plan 2") && slide.contains("Tomato"))
+        #expect(r.tips.contains { $0.hasPrefix("Fonts") } && !r.notes.contains { $0.hasPrefix("Fonts") })
         let path = try #require(zip.paths.first { $0.hasPrefix("ppt/media/") })
         let url = try Fixture.folder().appendingPathComponent("picture.jpg")
         try zip.data(path).write(to: url)
@@ -408,7 +409,7 @@ private enum Rich {
         let file = try Rich.pdf(pages: 2)
         let r = try await Fixture.run("to-csv", [file])
         #expect(r.files.count == 2 && r.report.first?.rows.count == 2)
-        #expect(r.notes.contains { $0.contains("Headers") })
+        #expect(r.tips.contains { $0.contains("Headers") } && r.notes.isEmpty, "\(r.notes)")
         let first = try String(contentsOf: r.files[0], encoding: .utf8)
         #expect(first.contains("Tomato,12"))
         let one = try await Fixture.run("to-csv", [file], ["separate": .bool(false)])
@@ -454,6 +455,7 @@ private enum Rich {
         let moving = try await Fixture.run("to-bmp-gif", [file], ["format": .string("animated"), "seconds": .number(2)])
         let frames = try Rich.size(moving.files[0]).count
         #expect(moving.files.count == 1 && frames == 3)
+        #expect(moving.tips.contains { $0.contains("256 colors") } && moving.notes.isEmpty && tiff.tips.isEmpty)
         let source = try #require(CGImageSourceCreateWithURL(moving.files[0] as CFURL, nil))
         let all = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let gif = all?[kCGImagePropertyGIFDictionary] as? [CFString: Any]

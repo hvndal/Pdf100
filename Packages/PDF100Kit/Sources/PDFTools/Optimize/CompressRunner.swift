@@ -18,15 +18,17 @@ struct CompressRunner: ToolRunner {
         let level = job.options.string("level"), limit = max(1, job.options.int("kilobytes", 2000)) * 1000
         let batch = try await Batch<Made>.run(job) { file, report in
             let original = try Data(contentsOf: file.url)
+            /// The original under its own name. "small" would promise something.
+            func copy(_ notes: [String], couldShrink: Bool = false) throws -> Made {
+                let url = job.output(file.name, "pdf")
+                try original.write(to: url, options: .atomic)
+                return Made(url: url, before: original.count, after: original.count, notes: notes, couldShrink: couldShrink)
+            }
             let document = try QPDFSource.open(original, file)
             var notes = Saved.warnings(document, file)
             var best: Data?
             if level == "target" {
-                if original.count <= limit {
-                    let url = job.output("\(file.name) small", "pdf")
-                    try original.write(to: url, options: .atomic)
-                    return Made(url: url, before: original.count, after: original.count, notes: ["\(file.name) is already under \(Bytes.text(limit))."])
-                }
+                if original.count <= limit { return try copy(["\(file.name) is already under \(Bytes.text(limit))."]) }
                 let result = try await reach(limit, original, file, report)
                 best = result.data
                 if result.drawn, result.data.count < original.count { notes.append("To get this small, the pages of \(file.name) became pictures. You can still search the text, but zooming in looks soft.") }
@@ -37,31 +39,33 @@ struct CompressRunner: ToolRunner {
             } else {
                 best = try Self.shrink(document, Self.levels[level] ?? ShrinkLevel(dpi: 150, quality: 0.65)) { report.step($0 * 0.8, "Making pictures smaller") }
             }
-            let url = job.output("\(file.name) small", "pdf")
             // Saving less than one percent isn't worth a changed file.
             if let best, Double(best.count) < Double(original.count) * 0.99 {
+                let url = job.output("\(file.name) small", "pdf")
                 try best.write(to: url, options: .atomic)
                 return Made(url: url, before: original.count, after: best.count, notes: notes)
             }
-            try original.write(to: url, options: .atomic)
             notes = notes.filter { $0.contains("can't get below") }
             // "As small as it gets" is only true if the strongest level can't do better either.
             if level != "target", level != "strong", let strong = Self.levels["strong"] {
                 let size = try Self.shrink(QPDFSource.open(original, file), strong) { report.step(0.8 + $0 * 0.2, "Trying a stronger level") }.count
                 if Double(size) < Double(original.count) * 0.99 {
-                    notes.append("\(file.name) doesn't get smaller at this level, so the copy is the same as the original. Strong would make it \(Bytes.text(size)).")
-                    return Made(url: url, before: original.count, after: original.count, notes: notes, couldShrink: true)
+                    // With one file, the message already says that it didn't get smaller.
+                    return try copy(notes + ["\(job.files.count > 1 ? "\(file.name) doesn't get smaller at this level. " : "")Strong would make it \(Bytes.text(size))."], couldShrink: true)
                 }
             }
-            return Made(url: url, before: original.count, after: original.count, notes: notes + ["\(file.name) was already as small as it gets, so the copy is the same as the original."])
+            return try copy(notes + ["\(file.name) was already as small as it gets, so the copy is the same as the original."])
         }
         let before = batch.done.map(\.value.before).reduce(0, +), after = batch.done.map(\.value.after).reduce(0, +)
         let rows = batch.done.map { ReportRow($0.file.name, $0.value.before == $0.value.after ? Bytes.text($0.value.after) : "\(Bytes.text($0.value.before)) to \(Bytes.text($0.value.after))") }
-        return ToolResult(files: batch.done.map(\.value.url), message: Self.message(before, after, couldShrink: batch.done.contains(where: \.value.couldShrink)), notes: batch.done.flatMap(\.value.notes) + batch.notes, report: rows.count > 1 ? [ReportSection("Sizes", rows)] : [])
+        return ToolResult(files: batch.done.map(\.value.url), message: Self.message(before, after, couldShrink: batch.done.contains(where: \.value.couldShrink), files: batch.done.count), notes: batch.done.flatMap(\.value.notes) + batch.notes, report: rows.count > 1 ? [ReportSection("Sizes", rows)] : [])
     }
 
-    static func message(_ before: Int, _ after: Int, couldShrink: Bool = false) -> String {
-        guard after < before else { return couldShrink ? "Nothing got smaller at this level. Try Strong." : "It was already small." }
+    static func message(_ before: Int, _ after: Int, couldShrink: Bool = false, files: Int = 1) -> String {
+        guard after < before else {
+            if couldShrink { return "Nothing got smaller at this level, so the \(files == 1 ? "copy is the same as the original" : "copies are the same as the originals")." }
+            return files == 1 ? "It was already small." : "They were already small."
+        }
         let percent = max(1, min(99, Int(((1 - Double(after) / Double(before)) * 100).rounded())))
         return "\(Bytes.text(before)) is now \(Bytes.text(after)). That's \(percent)% smaller."
     }

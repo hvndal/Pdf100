@@ -78,28 +78,26 @@ public enum Comparison {
 
     private static func mark(_ pair: inout PagePair, _ p: PDFPage, _ x: [(word: String, range: NSRange)], _ q: PDFPage, _ y: [(word: String, range: NSRange)]) {
         let steps = TextDiff.steps(x.map(\.word), y.map(\.word))
-        var gone: [ClosedRange<Int>] = [], fresh: [ClosedRange<Int>] = [], gaps: Set<Int> = [], at = 0
+        var gone: [ClosedRange<Int>] = [], fresh: [ClosedRange<Int>] = [], gaps: [Int] = [], at = 0, lost = false, replaced = false
         /// Neighbours become one range, so a changed sentence is one mark per line.
         func add(_ i: Int, _ list: inout [ClosedRange<Int>]) { if let l = list.last, l.upperBound + 1 == i { list[list.count - 1] = l.lowerBound...i } else { list.append(i...i) } }
-        for (n, s) in steps.enumerated() {
+        /// Ends a run of changes. Words that went with nothing new in their place leave a gap.
+        func endRun() { if lost, !replaced { gaps.append(at) }; lost = false; replaced = false }
+        for s in steps {
             switch s {
-            case .same(_, let j): at = j + 1
-            case .added(let j): add(j, &fresh); at = j + 1; pair.addedWords += 1
-            case .removed(let i):
-                add(i, &gone); pair.removedWords += 1
-                var replaced = false
-                if n + 1 < steps.count, case .added = steps[n + 1] { replaced = true }
-                if n > 0, case .added = steps[n - 1] { replaced = true }
-                if !replaced { gaps.insert(at) }
+            case .same(_, let j): endRun(); at = j + 1
+            case .added(let j): add(j, &fresh); at = j + 1; replaced = true; pair.addedWords += 1
+            case .removed(let i): add(i, &gone); lost = true; pair.removedWords += 1
             }
         }
+        endRun()
         guard !gone.isEmpty || !fresh.isEmpty else { return }
         pair.kind = .changed
         func range(_ r: ClosedRange<Int>, _ w: [(word: String, range: NSRange)]) -> NSRange { NSUnionRange(w[r.lowerBound].range, w[r.upperBound].range) }
         pair.removedMarks = gone.flatMap { boxes(p, range($0, x)) }
         pair.addedMarks = fresh.flatMap { boxes(q, range($0, y)) }
         // A thin bar after the word before the gap, or before the first word.
-        for g in gaps.sorted() where !y.isEmpty {
+        for g in gaps where !y.isEmpty {
             let before = g > 0
             guard let r = before ? boxes(q, y[min(g, y.count) - 1].range).last : boxes(q, y[0].range).first else { continue }
             pair.gapMarks.append(PageMark.Rect(x: before ? r.x + r.width + 0.5 : r.x - 2.5, y: r.y - 1, width: 2, height: r.height + 2))
@@ -166,6 +164,8 @@ public enum Comparison {
     // MARK: Pictures
 
     private static let removedColor = "#C8102E", addedColor = "#1A7F4B"
+    /// The same colors at 24% over white. Apple's viewer ignores how see-through a highlight is, so these are pale by themselves.
+    private static let removedTint = "#F2C6CD", addedTint = "#C8E0D4"
 
     /// Pictures of both pages, `width` pixels wide, and one of the new page with every change marked:
     /// new words on green, a red bar where words are gone, and a frame around anything else that looks different.
@@ -241,10 +241,11 @@ public enum Comparison {
                     write("Before: \(a.name), \(PageWords.pages(old.pageCount))", 12, ink); y -= 18
                     write("After: \(b.name), \(PageWords.pages(new.pageCount))", 12, ink); y -= 28
                     write(summary(pairs, visual), 14, ink, bold: true); y -= 24
-                    for (color, text) in [(addedColor, "Green with an underline: new"), (removedColor, "Red with a line through it: gone"), (addedColor, "Framed: looks different")] {
-                        c.setFillColor(.hex(color, alpha: 0.5)); c.fill(CGRect(x: margin, y: y - 1, width: 10, height: 10))
-                        write(text, 11, soft, x: margin + 18); y -= 17
-                    }
+                    func sign(_ text: String, _ draw: (CGRect) -> Void) { draw(CGRect(x: margin, y: y - 1, width: 10, height: 10)); write(text, 11, soft, x: margin + 18); y -= 17 }
+                    sign("Green with an underline: new") { c.setFillColor(.hex(addedTint)); c.fill($0) }
+                    sign("Red with a line through it: gone") { c.setFillColor(.hex(removedTint)); c.fill($0) }
+                    sign("Red bar: words are gone here") { c.setFillColor(.hex(removedColor)); c.fill(CGRect(x: $0.midX - 1, y: $0.minY, width: 2, height: $0.height)) }
+                    sign("Framed: looks different") { c.setStrokeColor(.hex(addedColor)); c.setLineWidth(1); c.stroke($0.insetBy(dx: 0.5, dy: 0.5)) }
                     y -= 10
                 }
                 while !rest.isEmpty, y > margin + 6 { write(rest.removeFirst(), 12, ink); y -= 18 }
@@ -270,12 +271,12 @@ public enum Comparison {
         let doc = try QPDFDocument(data: data), writer = AnnotationWriter(doc, setter: EditSupport.setter(doc))
         for (n, s) in signs.enumerated() {
             try Task.checkCancellation()
-            try writer.add(s.kind, page: s.sheet, rect: .none, color: EditSupport.rgb(s.color), opacity: s.opacity, id: "change-\(n + 1)")
+            try writer.add(s.kind, page: s.sheet, rect: .none, color: EditSupport.rgb(s.color), opacity: 1, id: "change-\(n + 1)")
         }
         return try doc.write()
     }
     /// A mark in the report. A PDF note lies over the page, while a box drawn into it would cut its word out of the line when the text is read or copied.
-    private struct Sign { var kind: AnnotationWriter.Kind; var sheet: Int; var color: String; var opacity = 1.0 }
+    private struct Sign { var kind: AnnotationWriter.Kind; var sheet: Int; var color: String }
 
     /// The same marks as in `drawMarks`, for a page shown in `rect`.
     private static func signs(_ pair: PagePair, _ visual: [PageMark.Rect], isNew: Bool, in rect: CGRect, scale k: CGFloat, sheet: Int) -> [Sign] {
@@ -293,7 +294,7 @@ public enum Comparison {
         let color = isNew ? addedColor : removedColor, words = boxes(isNew ? pair.addedMarks : pair.removedMarks, grow: 1)
         var out: [Sign] = []
         if !words.isEmpty {
-            out.append(Sign(kind: .highlight(words), sheet: sheet, color: color, opacity: 0.24))
+            out.append(Sign(kind: .highlight(words), sheet: sheet, color: isNew ? addedTint : removedTint))
             // An underline for new words and a line through old ones, so color isn't the only sign.
             out.append(Sign(kind: isNew ? .underline(words) : .strikeout(words), sheet: sheet, color: color))
         }

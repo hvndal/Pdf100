@@ -34,6 +34,7 @@ enum LaunchFlags {
     static let showsOnboarding = all.contains("-onboarding")
     static let isEmpty = all.contains("-empty")
     static let addsLocked = all.contains("-locked")
+    static let isDark = all.contains("-dark")
 }
 
 /// What the shell itself remembers: onboarding, the tools used and the words searched for.

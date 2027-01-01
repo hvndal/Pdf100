@@ -63,7 +63,7 @@ struct PrivacyRunner: ToolRunner {
             scrubber.countRevisions(try Data(contentsOf: file.url, options: .mappedIfSafe))
             try scrubber.run { report($0, $1) }
             notes += scrubber.notes(for: file.name)
-            let url = job.output("\(file.name) without hidden data", "pdf")
+            let url = job.output("\(file.name) clean", "pdf")
             try document.write(to: url)
             let rows = scrubber.rows
             return Made(url: url, found: !rows.isEmpty, section: ReportSection(job.files.count == 1 ? "Removed" : "Removed from \(file.name)", rows.isEmpty ? [ReportRow("Hidden data", "None found")] : rows), notes: notes)

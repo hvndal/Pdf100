@@ -159,9 +159,21 @@ struct OCRRunner: ToolRunner {
     }
 
     static func flow(_ lines: [OCRLine], width: Double, height: Double) -> String {
-        TextFlow.text(lines.map { l in
-            let b = l.quad.box
-            return TextFlow.Line(text: l.text, left: Double(b.minX) * width, top: (1 - Double(b.maxY)) * height, width: Double(b.width) * width, height: Double(b.height) * height)
+        func length(_ x: Double, _ y: Double) -> Double { (x * x + y * y).squareRoot() }
+        // On a tilted photo the upright box of a long line is much taller than that of a short one. So everything is turned level first.
+        let sides = lines.map { (x: Double($0.quad.bottomRight.x - $0.quad.bottomLeft.x) * width, y: Double($0.quad.bottomLeft.y - $0.quad.bottomRight.y) * height) }
+        // Short lines hardly show the tilt.
+        let longest = sides.map { length($0.x, $0.y) }.max() ?? 0
+        let tilts = sides.filter { length($0.x, $0.y) >= longest / 2 }.map { atan2($0.y, $0.x) }.sorted()
+        let tilt = tilts.isEmpty ? 0 : tilts[tilts.count / 2]
+        return TextFlow.text(lines.map { l in
+            let corners = [l.quad.topLeft, l.quad.bottomLeft, l.quad.topRight, l.quad.bottomRight].map { p in
+                let x = Double(p.x) * width, y = (1 - Double(p.y)) * height
+                return (x: x * cos(tilt) + y * sin(tilt), y: y * cos(tilt) - x * sin(tilt))
+            }
+            let left = corners.map(\.x).min() ?? 0, right = corners.map(\.x).max() ?? 0
+            let middle = corners.map(\.y).reduce(0, +) / 4, tall = length(corners[0].x - corners[1].x, corners[0].y - corners[1].y)
+            return TextFlow.Line(text: l.text, left: left, top: middle - tall / 2, width: right - left, height: tall)
         })
     }
 

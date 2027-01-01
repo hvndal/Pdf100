@@ -159,11 +159,36 @@ final class JobFolder: Sendable {
     /// A current password is needed only if a file doesn't open without one.
     var needsPassword: Bool { tool.id != "unlock" || !isLoaded || files.contains { facts[$0.url]?.isLocked == true } }
 
+    /// Options with nothing to choose: the page of a file that has only one, and the password of files that are open already.
+    var hidden: Set<String> {
+        guard !files.isEmpty else { return [] }
+        let isOnePage = files.allSatisfy { facts[$0.url]?.pages == 1 }
+        // A file that opens without a password can still have limits, and only the owner's password lifts those.
+        let isOpen = tool.id == "unlock" && files.allSatisfy { $0.password != nil && facts[$0.url]?.isLocked == false }
+        return Set(tool.options.filter { option in
+            switch option.kind {
+            case .pages: isOnePage
+            case .number: isOnePage && option.id == "page"
+            case .password: isOpen
+            default: false
+            }
+        }.map(\.id))
+    }
+    /// What is good to know before running, unless it isn't about these files.
+    var tip: String? {
+        switch tool.id {
+        case "from-office": files.contains { $0.kind == .iWork } ? tool.tip : nil
+        case "unlock": hidden.contains("password") ? nil : tool.tip
+        default: tool.tip
+        }
+    }
+
     var problem: FormLogic.Problem? { FormLogic.problem(tool, form, fileCount: files.count, pageCount: pageCount, needsPassword: needsPassword) }
     var buttonTitle: String { FormLogic.buttonTitle(tool, form.values, fileCount: files.count, pageCount: files.count == 1 ? pageCount : nil) }
 
     func load() async {
         for f in files where facts[f.url] == nil { facts[f.url] = await FileFacts.read(f) }
+        resetHidden()
         await prefill()
     }
     func add(_ more: [InputFile]) async {
@@ -173,7 +198,7 @@ final class JobFolder: Sendable {
     func replace(_ new: [InputFile]) async { files = limited(Self.usable(new, tool)); facts = [:]; didPrefill = false; await load() }
     /// Pages from the camera. The scan tool takes nothing else, so they skip the check for file kinds.
     func takeScans(_ scans: [InputFile]) async { files += scans; await load() }
-    func remove(at i: Int) { if files.indices.contains(i) { files.remove(at: i) } }
+    func remove(at i: Int) { if files.indices.contains(i) { files.remove(at: i); resetHidden() } }
     func setOrder(_ new: [InputFile]) { files = new }
     /// Returns true if the password opens the file.
     func unlock(_ file: InputFile, password: String) async -> Bool {
@@ -182,6 +207,7 @@ final class JobFolder: Sendable {
         guard !f.isLocked else { return false }
         files = files.map { $0.url == file.url ? open : $0 }
         facts[file.url] = f
+        resetHidden()
         await prefill()
         return true
     }
@@ -198,6 +224,11 @@ final class JobFolder: Sendable {
             out.append(f)
         }
         return out
+    }
+    /// Page 3 of an earlier file must not stop a file with one page, where nobody could see or change it.
+    private func resetHidden() {
+        let gone = hidden
+        for option in tool.options where gone.contains(option.id) { form.values[option.id] = option.defaultValue }
     }
     /// Shows what the file says about itself now, ready to be changed.
     private func prefill() async {

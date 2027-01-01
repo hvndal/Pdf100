@@ -144,12 +144,30 @@ struct LayoutRegions {
         var pending: [LayoutRow] = []
         var rest = objects.sorted { ($0.rect.y, $0.rect.x) < ($1.rect.y, $1.rect.x) }[...]
         func flush() { if !pending.isEmpty { out.append(.text(pending, left: left, right: right)); pending = [] } }
-        for r in rows {
+        for (n, r) in rows.enumerated() {
             while let o = rest.first, o.rect.midY < r.rect.midY { flush(); out.append(.object(o)); rest = rest.dropFirst() }
-            pending.append(r)
+            let free = [n - 1, n + 1].allSatisfy { !rows.indices.contains($0) || abs(rows[$0].baseline - r.baseline) > 1.75 * r.size }
+            let parts = free ? sides(r) : []
+            guard parts.count > 1 else { pending.append(r); continue }
+            flush()
+            let split = parts.indices.map { k -> Part in
+                .text([parts[k]], left: k == 0 ? left : parts[k - 1].rect.maxX, right: k == parts.count - 1 ? right : parts[k + 1].rect.x)
+            }
+            out += LayoutBidi.isRightToLeft(r.words.sorted { $0.rect.x < $1.rect.x }) ? split.reversed() : split
         }
         flush()
         out += rest.map { .object($0) }
         return out
+    }
+    /// Texts far apart in one line, such as the names under two signatures, from left to right. The cells of a table stay
+    /// together: they start with a number, or some are closer. So does a sentence with a blank to fill in: there a part
+    /// has no words or goes on in small letters.
+    private static func sides(_ row: LayoutRow) -> [LayoutRow] {
+        let parts = LayoutTables.segments(row, gap: 3).map { s in LayoutRow(row.words.filter { s.contains($0.rect.midX, $0.rect.midY) }, baseline: row.baseline) }
+        let whole = LayoutTables.segments(row, gap: 1).count == parts.count && parts.allSatisfy { p in
+            let text = LayoutLines.line(p.words).text
+            return text.filter(\.isLetter).count > 1 && text.last != ":" && text.first.map { !$0.isLowercase && !$0.isNumber && !",.;:!?".contains($0) } == true
+        }
+        return whole ? parts : [row]
     }
 }

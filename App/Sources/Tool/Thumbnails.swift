@@ -81,7 +81,7 @@ struct PageThumb: View {
     private var request: String { "\(file.url.path)|\(file.password ?? "")|\(page)|\(Int(width))" }
     private var shown: UIImage? { image ?? Thumbnails.shared.cached(file, page: page, width: width) }
     private var icon: String {
-        guard let kind = file.kind else { return "doc.zipper" }
+        guard let kind = file.kind else { return file.url.pathExtension.lowercased() == "zip" ? "doc.zipper" : "doc.text" }
         return FileKind.images.contains(kind) ? "photo" : "doc.text"
     }
     private var sideways: Bool { rotation % 180 != 0 }

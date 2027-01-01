@@ -371,6 +371,18 @@ extension Trait where Self == ConditionTrait {
         #expect(TextFlow.text([]) == "")
     }
 
+    /// Long lines on a tilted photo reach much higher than short ones, which broke sentences and joined paragraphs.
+    @Test(arguments: [-4.0, 0.0, 2.4, 90.0]) func tiltedLettersKeepTheirParagraphs(_ tilt: Double) {
+        let a = tilt * .pi / 180
+        func line(_ text: String, _ y: Double, _ width: Double) -> OCRLine {
+            func corner(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: (x * cos(a) - y * sin(a)) / 600, y: 1 - (x * sin(a) + y * cos(a)) / 800) }
+            return OCRLine(text: text, confidence: 1, quad: OCRQuad(topLeft: corner(60, y), topRight: corner(60 + width, y), bottomRight: corner(60 + width, y + 16), bottomLeft: corner(60, y + 16)), words: [])
+        }
+        let lines = [line("The beans are up, and the lupins are", 100, 450), line("thinking about it.", 124, 100), line("It has not been tuned since the flood.", 157, 460),
+                     line("Come in June, for the trout do not", 190, 440), line("know you yet.", 214, 80)]
+        #expect(OCRRunner.flow(lines, width: 600, height: 800) == "The beans are up, and the lupins are thinking about it.\n\nIt has not been tuned since the flood.\n\nCome in June, for the trout do not know you yet.")
+    }
+
     // MARK: Turning and straightening
 
     @Test(.needsVision) func sidewaysPagesAreTurnedUpright() async throws {
@@ -544,6 +556,8 @@ extension Trait where Self == ConditionTrait {
         let out = try await F.run("split-blank", [file])
         #expect(try out.files.map { try QPDFDocument(url: $0).pageCount } == [2, 1, 1])
         #expect(out.files.first?.lastPathComponent == "Scan part 1.pdf")
+        // Leaving them out is what was asked for, so it is nothing to check.
+        #expect(out.tips == ["3 pages were blank and left out."] && out.notes.isEmpty)
         let kept = try await F.run("split-blank", [file], ["keepBlank": .bool(true)])
         #expect(try kept.files.map { try QPDFDocument(url: $0).pageCount } == [3, 3, 1])
         let full = try F.scan([text])
@@ -574,7 +588,7 @@ extension Trait where Self == ConditionTrait {
         #expect(out.files.map(\.lastPathComponent) == ["2026-03-14 Lease agreement.pdf", "2026-03-14 Garden plan- draft.pdf"])
         #expect(try Data(contentsOf: out.files[0]) == Data(contentsOf: plain.url))
         let title = try await F.run("auto-rename", [plain], ["pattern": .string("title")])
-        #expect(title.message == "Named it Lease agreement.")
+        #expect(title.message == "Named it Lease agreement." && title.report.first?.title == "New name" && out.report.first?.title == "New names")
         #expect(try await F.run("auto-rename", [plain], ["pattern": .string("date")]).files.first?.lastPathComponent == "2026-03-14.pdf")
     }
 

@@ -28,6 +28,7 @@ struct ExportBatch {
     let job: ToolJob
     private(set) var urls: [URL] = []
     private(set) var notes: [String] = []
+    private(set) var tips: [String] = []
     private var first: ToolError?
     private var number = 0
 
@@ -39,6 +40,12 @@ struct ExportBatch {
     mutating func note(_ text: String, _ file: InputFile) {
         let line = job.files.count > 1 ? "\(file.name): \(text)" : text
         if !notes.contains(line) { notes.append(line) }
+    }
+
+    /// Good to know, but nothing to check.
+    mutating func tip(_ text: String, _ file: InputFile) {
+        let line = job.files.count > 1 ? "\(file.name): \(text)" : text
+        if !tips.contains(line) { tips.append(line) }
     }
 
     mutating func start(_ n: Int) { number = n }
@@ -65,7 +72,7 @@ struct ExportBatch {
 
     func result(_ message: String, text: String? = nil, report: [ReportSection] = []) throws -> ToolResult {
         guard !urls.isEmpty else { throw first ?? ToolError("Nothing to convert", "Pick a PDF first.") }
-        return ToolResult(files: urls, message: message, notes: notes, text: text, report: report)
+        return ToolResult(files: urls, message: message, notes: notes, tips: tips, text: text, report: report)
     }
 }
 

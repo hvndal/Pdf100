@@ -333,6 +333,8 @@ struct LockedFileView: View {
             }
             .textContentType(.password).textInputAutocapitalization(.never).autocorrectionDisabled()
             .focused($focused).submitLabel(.go).onSubmit { unlock() }.foregroundStyle(Theme.ink)
+            // Everything around it is centered. A centered password puts the cursor in front of the text when someone taps the middle.
+            .multilineTextAlignment(.leading)
             .accessibilityIdentifier("password")
             Button { isShown.toggle(); focused = true } label: {
                 Image(systemName: isShown ? "eye.slash" : "eye").foregroundStyle(Theme.inkSoft).frame(width: 44, height: 44).contentShape(.rect)

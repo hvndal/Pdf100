@@ -24,6 +24,9 @@ struct InspectorView: View {
 
     private var hasChanges: Bool { !added.isEmpty || !removed.isEmpty || session.form.values.bool("portfolio") != wasPortfolio }
 
+    /// Whether the saved file will have anything inside. If not, there is nothing to show first.
+    private var hasFiles: Bool { !added.isEmpty || inside.contains { !removed.contains($0.name) } }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -31,7 +34,7 @@ struct InspectorView: View {
                 if let problem { NoteBox(text: problem).padding(.top, 16) }
                 SectionLabel("Files inside").padding(.top, 22).padding(.bottom, 8)
                 attachments
-                OptionsForm(tool: session.tool, state: $session.form, picks: session.picks.url).padding(.top, 12)
+                if hasFiles { OptionsForm(tool: session.tool, state: $session.form, picks: session.picks.url).padding(.top, 12) }
                 if isLoading { VStack(spacing: 14) { ForEach(0..<6, id: \.self) { _ in Skeleton().frame(height: 16) } }.padding(.top, 34) } else { ReportCards(sections: report) }
             }.padding(.horizontal, Theme.gutter).padding(.top, 8).padding(.bottom, 24)
         }
@@ -47,6 +50,8 @@ struct InspectorView: View {
         .quickLookPreview($preview)
         .sheet(item: $sharing) { ShareSheet(urls: $0.urls) { _ in } }
         .task { await load() }
+        // Left on without any files, the hidden switch would only lead to an error.
+        .onChange(of: hasFiles) { session.form.values["portfolio"] = .bool(hasFiles && wasPortfolio) }
         .asksBeforeLeaving(hasChanges, text: "Your changes to this file will be lost.")
     }
     private var attachments: some View {

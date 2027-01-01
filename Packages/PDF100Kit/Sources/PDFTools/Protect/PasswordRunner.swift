@@ -33,7 +33,8 @@ struct PasswordRunner: ToolRunner {
         case "unlock": message = changed == 0 ? "There was no password to remove." : one ? "The password is gone." : "The password is gone from \(files)."
         default: message = one ? "The new limits are saved." : "The new limits are saved in \(files)."
         }
-        return ToolResult(files: batch.done.map(\.value.url), message: message, notes: batch.done.flatMap(\.value.notes) + batch.notes)
+        return ToolResult(files: batch.done.map(\.value.url), message: message, notes: batch.done.flatMap(\.value.notes) + batch.notes,
+                          tips: job.tool == "permissions" ? ["Most apps respect these limits, but not every app does. Add a password to keep people out."] : [])
     }
 
     /// The form the PDF standard asks for, so an accent typed on another keyboard still matches.
@@ -146,7 +147,6 @@ struct PasswordRunner: ToolRunner {
         var notes: [String] = []
         if Saved.isSigned(document) { notes.append("\(file.name) has a digital signature. It no longer counts in the new copy, because the file changed.") }
         if !reader.isEmpty { notes.append("\(file.name) still needs its password to open.") }
-        notes.append("Most apps respect these limits, but not every app does. Add a password to keep people out.")
         var options = QPDFWriteOptions()
         options.encryption = .aes256(user: reader, owner: owner, permissions: wanted)
         let data = try document.write(options)

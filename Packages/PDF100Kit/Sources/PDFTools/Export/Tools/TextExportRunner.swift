@@ -60,7 +60,7 @@ struct TextExportRunner: ToolRunner {
             }
         }
         for note in content.notes + [source.fieldNote].compactMap({ $0 }) { batch.note(note, file) }
-        if flows, content.result.removedFurniture { batch.note("Headers, footers and page numbers that repeat were left out.", file) }
+        if flows, content.result.removedFurniture { batch.tip("Headers, footers and page numbers that repeat were left out.", file) }
         if !exact, let note = content.pictureNote(kept: wantsImages) { batch.note(note, file) }
 
         if exact {

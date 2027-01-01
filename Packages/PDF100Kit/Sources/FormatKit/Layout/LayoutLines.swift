@@ -67,7 +67,7 @@ enum LayoutLines {
     }
 
     /// The white space between two words, whichever way they read.
-    private static func space(_ a: LayoutWord, _ b: LayoutWord) -> Double { max(b.rect.x - a.rect.maxX, a.rect.x - b.rect.maxX) }
+    static func space(_ a: LayoutWord, _ b: LayoutWord) -> Double { max(b.rect.x - a.rect.maxX, a.rect.x - b.rect.maxX) }
 
     // MARK: Paragraphs
 

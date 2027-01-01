@@ -4,24 +4,20 @@ import XCTest
 /// Walks through every shell screen and keeps a picture of each.
 final class ShellUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    /// Dark mode belongs to the phone, not the app, so it would stay on for every later test.
-    override func tearDown() async throws { await MainActor.run { XCUIDevice.shared.appearance = .light } }
 
     @MainActor private func launch(_ arguments: [String] = ["-uitest"], dark: Bool = false, shares: [String] = [], file: StaticString = #filePath, line: UInt = #line) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = arguments
+        // The phone's own switch doesn't always reach the simulator, so the app is asked directly.
+        app.launchArguments = arguments + (dark ? ["-dark"] : [])
         app.launchEnvironment["SHARES"] = shares.joined(separator: "|")
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), file: file, line: line)
-        // The opening animation has a color of its own, so that gets a few seconds first. After that, the phone may have missed
-        // the change while the app was starting, so ask again.
-        for n in 0..<12 {
-            if isDark() == dark { break }
-            if n > 3 { XCUIDevice.shared.appearance = dark ? .light : .dark; XCUIDevice.shared.appearance = dark ? .dark : .light }
-            Thread.sleep(forTimeInterval: 1)
+        if dark {
+            // The opening animation has a color of its own.
+            var tries = 0
+            while !isDark(), tries < 12 { Thread.sleep(forTimeInterval: 1); tries += 1 }
+            XCTAssertTrue(isDark(), "The screen should be dark", file: file, line: line)
         }
-        XCTAssertEqual(isDark(), dark, "The screen should be \(dark ? "dark" : "light")", file: file, line: line)
         return app
     }
     /// True if most of the screen is dark.
@@ -111,6 +107,7 @@ final class ShellUITests: XCTestCase {
         let app = launch()
         tap("tab-tools", in: app)
         XCTAssertTrue(find("group-organize", in: app).waitForExistence(timeout: 5)); keep("11 Tools")
+        XCTAssertFalse(find("tile-files", in: app).exists, "VoiceOver can still reach Home while Tools is open")
         tap("group-organize", in: app)
         XCTAssertTrue(find("tool-merge", in: app).waitForExistence(timeout: 5)); keep("12 Group")
         tap("tool-merge", in: app)

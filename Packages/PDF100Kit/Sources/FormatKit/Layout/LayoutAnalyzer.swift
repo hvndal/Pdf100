@@ -140,6 +140,7 @@ public final class LayoutAnalyzer {
                 case let .object(o): blocks.append(LayoutBlock(kind: o.kind, page: p.index, rect: o.rect, lines: []))
                 }
             }
+            Self.signatures(&blocks, rules: p.rules)
             blocks = blocks.map { Self.leave($0, p.frame) }
             for (frame, rows) in p.others where !rows.isEmpty {
                 let s = Self.spacing(rows)
@@ -160,6 +161,20 @@ public final class LayoutAnalyzer {
         Self.lists(&out)
         Self.join(&out)
         return LayoutResult(pages: out, bodySize: body)
+    }
+
+    /// Names side by side, each right under a drawn line of its own with room above it, are where people sign.
+    /// One alone could also be a note under the line that sets it apart from the page.
+    private static func signatures(_ blocks: inout [LayoutBlock], rules: [LayoutRule]) {
+        var found: [Int: LayoutRule] = [:]
+        for (n, b) in blocks.enumerated() {
+            guard case .paragraph = b.kind, b.lines.count <= 3, let size = b.lines.first?.size, size > 1 else { continue }
+            found[n] = rules.first { r in
+                r.isHorizontal && r.x1 - r.x0 > 8 * size && (0...1.5 * size).contains(b.rect.y - r.y1) && r.x0 < b.rect.x + 3 && r.x1 > b.rect.maxX - 3
+                    && !blocks.contains { (-2 * size...1).contains($0.rect.maxY - r.y0) && $0.rect.x < r.x1 && $0.rect.maxX > r.x0 }
+            }
+        }
+        for (n, r) in found where found.values.contains(where: { abs($0.y0 - r.y0) < 2 && ($0.x0 > r.x1 || $0.x1 < r.x0) }) { blocks[n].signatureLine = r.x1 - r.x0 }
     }
 
     private static func leave(_ l: LayoutLine, _ f: LayoutFrame) -> LayoutLine {
@@ -214,7 +229,7 @@ public final class LayoutAnalyzer {
         for p in pages { for r in p.rows { sizes[r.size.rounded(), default: 0] += r.words.reduce(0) { $0 + $1.text.count } } }
         let usual = sizes.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key ?? 10
         /// `numbers` are left out of `key`, so lines that differ only in them share one. `aside` is set apart from the text.
-        struct Spot { var page, row: Int; var top: Bool; var distance: Double; var key: String; var numbers: [String]; var alone, aside: Bool }
+        struct Spot { var page, row: Int; var top: Bool; var distance: Double; var key: String; var numbers: [String]; var alone, aside, title: Bool }
         var spots: [Spot] = []
         for (n, p) in pages.enumerated() {
             let h = p.frame.frameHeight
@@ -235,8 +250,10 @@ public final class LayoutAnalyzer {
                         } else { inNumber = false; if !c.isWhitespace { key.append(c) } }
                     }
                     if let roman = Self.roman(text) { key = "#"; numbers = [String(roman)] }
-                    let inner = order.dropFirst(k + 1).first.map { abs(rows[$0].baseline - row.baseline) > 1.5 * row.size } ?? true
-                    spots.append(Spot(page: n, row: r, top: top, distance: distance, key: key, numbers: numbers, alone: inner, aside: !top || row.size < 0.95 * usual || LayoutTables.segments(row, gap: 0.62).count > 1))
+                    let gap = order.dropFirst(k + 1).first.map { abs(rows[$0].baseline - row.baseline) / row.size } ?? .infinity
+                    let aside = !top || row.size < 0.95 * usual || LayoutTables.segments(row, gap: 0.62).count > 1
+                    let title = top && Self.isTitle(row, usual) && (gap <= 3 || row.size > 1.1 * usual)
+                    spots.append(Spot(page: n, row: r, top: top, distance: distance, key: key, numbers: numbers, alone: gap > 1.5, aside: aside, title: title))
                 }
             }
         }
@@ -254,7 +271,10 @@ public final class LayoutAnalyzer {
             guard let first = group.first, !first.key.isEmpty else { continue }
             let letters = first.key.filter(\.isLetter)
             // Word for word the same. A bare number that repeats is more likely a figure.
-            if !letters.isEmpty || first.numbers.isEmpty { for s in Dictionary(grouping: group, by: \.numbers).values { take(s, least: many) } }
+            // Every chapter can have the same heading, so a line that looks like one has to be on most pages.
+            if !letters.isEmpty || first.numbers.isEmpty {
+                for s in Dictionary(grouping: group, by: \.numbers).values where 2 * s.filter(\.title).count <= s.count || 2 * s.count > pages.count { take(s, least: many) }
+            }
             // "Page 1 of 3" counts from the start again where several documents were put together.
             if Self.pagePhrases.contains(letters), first.numbers.count == 2 { take(group, least: many) }
             // One number that goes up with the pages, and nothing else that differs. Any other number that changes is content.
@@ -277,7 +297,7 @@ public final class LayoutAnalyzer {
                 }
             }
         }
-        remove = Dictionary(uniqueKeysWithValues: remove.map { ($0.key, $0.value.subtracting(contentRows($0.key, among: $0.value))) })
+        remove = Dictionary(uniqueKeysWithValues: remove.map { ($0.key, $0.value.subtracting(contentRows($0.key, among: $0.value, usual))) })
         for (n, rows) in remove {
             // Never empty a page completely.
             guard !rows.isEmpty, rows.count < pages[n].rows.count || pages.count > 2 else { continue }
@@ -294,10 +314,16 @@ public final class LayoutAnalyzer {
             pages[n].slanted.removeAll { marks[$0.text]?.count ?? 0 >= 2 }
         }
     }
-    /// Rows among these that are content: the end of a paragraph that goes on right next to them, or part of a table, inside
-    /// its lines or in step with its columns. A heading that is repeated on every page looks like a page header, but without
-    /// it nobody knows what the columns are.
-    private func contentRows(_ n: Int, among rows: Set<Int>) -> Set<Int> {
+    /// A line that stands out from text of the `usual` size like a heading does.
+    private static func isTitle(_ row: LayoutRow, _ usual: Double) -> Bool {
+        let line = LayoutLine(words: row.words), letters = line.text.lowercased().filter(\.isLetter)
+        guard row.size > 1.1 * usual || row.size >= 0.95 * usual && LayoutLines.allBold(line) else { return false }
+        return !letters.isEmpty && !pageWords.contains(letters) && !pagePhrases.contains(letters) && LayoutTables.segments(row, gap: 0.62).count == 1
+    }
+    /// Rows among these that are content: the end of a paragraph that goes on right next to them, a heading right above its
+    /// text, or part of a table, inside its lines or in step with its columns. The heading of a table that is repeated on
+    /// every page looks like a page header, but without it nobody knows what the columns are.
+    private func contentRows(_ n: Int, among rows: Set<Int>, _ usual: Double) -> Set<Int> {
         let p = pages[n]
         var out: Set<Int> = []
         if p.rules.contains(where: { !$0.isHorizontal }) {
@@ -318,6 +344,7 @@ public final class LayoutAnalyzer {
                     let least = gap <= max(1.8 * size, 1.3 * min(step(next, next + inward), 2 * size)) ? 2 : 3
                     if !rows.contains(next) {
                         if gap <= 1.35 * size, abs(p.rows[next].size - size) < 0.05 * size { out.formUnion(passed) }
+                        if inward == 1, gap <= 2 * size, p.rows[r].baseline < p.frame.frameHeight / 2, passed.allSatisfy({ Self.isTitle(p.rows[$0], usual) }) { out.formUnion(passed) }
                         // The line next to a heading may be the second line of a cell.
                         for n in [next, next + inward] where p.rows.indices.contains(n) && LayoutTables.shareColumns(p.rows[r], p.rows[n], least: least) { out.formUnion(passed) }
                         break

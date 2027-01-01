@@ -35,6 +35,7 @@ struct FileListView: View {
                     if session.canAddMore { addButton }
                     OptionsForm(tool: session.tool, state: $session.form, problems: session.problems, picks: session.picks.url)
                     if let caution = session.tool.caution { NoteBox(text: caution) }
+                    if let tip = session.tip { TipBox(text: tip) }
                 }
                 // The list rounds the corners of every row, clear ones too, and would cut the outlines in this one.
                 .padding(.vertical, 10)

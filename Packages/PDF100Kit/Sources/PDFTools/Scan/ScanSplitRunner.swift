@@ -109,7 +109,7 @@ struct ScanSplitRunner: ToolRunner {
         }
         let sheets = blank.filter { $0 }.count
         let message = parts.count == 1 ? "There were blank sheets only at the edges, so this is still one file." : "Made \(parts.count) files from \(Saved.pages(count))."
-        return ToolResult(files: urls, message: message, notes: facts.notes + [keep ? "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and \(sheets == 1 ? "stays" : "stay") at the end of the part before." : "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and left out."])
+        return ToolResult(files: urls, message: message, notes: facts.notes, tips: [keep ? "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and \(sheets == 1 ? "stays" : "stay") at the end of the part before." : "\(Saved.pages(sheets)) \(sheets == 1 ? "was" : "were") blank and left out."])
     }
 
     /// Groups of page indexes between blank pages. Kept blanks go to the end of the group before them.

@@ -130,13 +130,14 @@ struct SheetRunner: ToolRunner {
         guard (1...n).contains(number) else { throw ToolError("Check the page number", n == 1 ? "This file has only 1 page." : "This file has pages 1 to \(n).") }
         let columns = min(10, max(1, job.options.int("columns", 2))), rows = min(10, max(1, job.options.int("rows", 2)))
         guard columns * rows > 1 else { throw ToolError("Add more sheets", "A poster needs at least two.") }
-        let overlap = min(72, max(0, job.options.double("overlap", 20))), builder = PageAssembler(keepsAttachments: false)
+        // The option is in millimeters.
+        let overlap = min(72, max(0, job.options.double("overlap", 7) * 72 / 25.4)), builder = PageAssembler(keepsAttachments: false)
         try builder.flatten(source)
         let plan = SheetPlan.poster(page: display(source, number - 1), columns: columns, rows: rows, paper: SheetSize.points(job.options.string("paper")), overlap: overlap)
         let c = plan.clip
         for (k, tile) in plan.tiles.enumerated() {
             try Task.checkCancellation()
-            // Dashed lines show how far the next sheet reaches over this one.
+            // Dashed lines show where to cut. The cut edge meets the printed edge of the next sheet.
             var guides = ""
             if tile.column + 1 < columns { let x = c[2] - overlap; guides += "\(PDFNumber.list([x, c[1] - 12])) m \(PDFNumber.list([x, c[1]])) l S \(PDFNumber.list([x, c[3]])) m \(PDFNumber.list([x, c[3] + 12])) l S\n" }
             if tile.row + 1 < rows { let y = c[1] + overlap; guides += "\(PDFNumber.list([c[0] - 12, y])) m \(PDFNumber.list([c[0], y])) l S \(PDFNumber.list([c[2], y])) m \(PDFNumber.list([c[2] + 12, y])) l S\n" }
@@ -148,7 +149,7 @@ struct SheetRunner: ToolRunner {
         let url = try job.save(builder.finish(), "\(file.name) poster")
         let size = display(source, number - 1), cm = { (v: Double) in Int((v * plan.scale / 72 * 2.54).rounded()) }
         var tips = ["Print at actual size, not \u{201C}fit to page\u{201D}."]
-        if overlap > 0 { tips.append("Cut each sheet at the small dashed lines and glue the next one over it.") }
+        if overlap > 0 { tips.append("Cut each sheet at the small dashed lines and glue it over the white edge of the next sheet.") }
         return ToolResult(files: [url], message: "A poster of \(cm(size.width)) by \(cm(size.height)) cm on \(plan.tiles.count) sheets.", notes: builder.facts.notes, tips: tips + builder.facts.tips)
     }
 }

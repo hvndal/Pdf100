@@ -133,6 +133,7 @@ import ToolModel
         #expect(links.count == 2 && links.allSatisfy { a in guard let b = a["/Rect"]?.numbers else { return false }; return b[2] < 306 && b[1] > 396 && H.page(d, of: a["/Dest"] ?? a["/A"]?["/D"]) == 0 })
         #expect(H.outline(d) == "One>1[One B>1],Two>1" && d.root["/AcroForm"] == nil)
         #expect(r.message == "4 pages on 1 sheet." && r.notes.contains { $0.contains("filled in") })
+        #expect(r.tips == ["Apps that read PDFs aloud may have trouble with this file."])
     }
     @Test func hiddenNotesStayHiddenOnSheets() async throws {
         func note(_ flags: Int, _ form: Int) -> String { "<< /Type /Annot /Subtype /Stamp /Rect [10 10 60 60] /F \(flags) /AP << /N \(form) 0 R >> >>" }
@@ -192,6 +193,11 @@ import ToolModel
         #expect(abs(p.scale - min((2.0 * 559 - 20) / 500, (2.0 * 806 - 20) / 700)) < 1e-9)
         let r = try await Fixture.run("poster", [H.file(2)], ["page": .number(2), "columns": .number(3), "rows": .number(1)])
         #expect(try H.open(r.files[0]).pageCount == 3)
+        // The overlap is in millimeters, and the line to cut at is that far from the printed edge.
+        let glued = try await Fixture.run("poster", [H.file(1)], ["columns": .number(2), "rows": .number(1), "overlap": .number(10), "paper": .string("a4")])
+        let paper = SheetSize.points("a4"), edge = SheetPlan.poster(page: (width: 612, height: 792), columns: 2, rows: 1, paper: paper, overlap: 10 * 72 / 25.4).clip[2]
+        #expect(try H.text(H.open(glued.files[0]).page(0).pageContent).contains("\(PDFNumber.text(edge - 10 * 72 / 25.4)) 6 m"))
+        #expect(glued.tips.contains { $0.contains("glue it over the white edge of the next sheet") })
         await #expect(throws: ToolError.self) { try await Fixture.run("poster", [H.file(2)], ["page": .number(3)]) }
         await #expect(throws: ToolError.self) { try await Fixture.run("poster", [H.file(2)], ["columns": .number(1), "rows": .number(1)]) }
     }
@@ -283,7 +289,10 @@ import ToolModel
     @Test func batesNumbersRunOnAcrossFiles() async throws {
         let r = try await Fixture.run("bates", [Fixture.pdf(pages: 2, name: "One"), Fixture.pdf(pages: 1, name: "Two")], ["prefix": .string("AB"), "start": .number(99), "digits": .number(3)])
         #expect(try Fixture.texts(r.files[0])[1].contains("AB100") && Fixture.texts(r.files[1])[0].contains("AB101"))
-        #expect(r.message.contains("AB099 to AB101") && r.report.first?.rows.count == 2)
+        // A file with one page has one number, not a range.
+        #expect(r.message.contains("AB099 to AB101") && r.report.first?.rows.map(\.value) == ["AB099 to AB100", "AB101"])
+        let one = try await Fixture.run("bates", [Fixture.pdf(pages: 1)], ["prefix": .string("A"), "start": .number(7), "digits": .number(3)])
+        #expect(one.message == "Numbered 1 page, A007.")
     }
     @Test func headersStayUprightOnTurnedPagesAndLongOnesFit() async throws {
         let f = try H.file(H.pages(2, extra: [2: "/Rotate 90"]), "Report")
@@ -309,6 +318,10 @@ import ToolModel
         let r = try await Fixture.run("dark-mode", [f])
         let d = try #require(PDFDocument(url: r.files[0])), page = try #require(d.page(at: 0))
         #expect(page.string?.contains("Find me") == true && page.displaySize == CGSize(width: 612, height: 792))
+        #expect(r.tips == ["The page is a picture now. The text can still be searched and copied."] && r.notes.isEmpty)
+        // Without words there is nothing to search.
+        let plain = try await Fixture.run("dark-mode", [H.file(H.pages(2, content: [1: "0 g 100 100 300 300 re f", 2: "0 g 200 200 300 300 re f"]))])
+        #expect(plain.tips == ["The pages are pictures now."])
         let image = try PageImage.render(page, dpi: 72), c = try #require(PageImage.bitmap(width: image.width, height: image.height))
         c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         let p = try #require(c.data).assumingMemoryBound(to: UInt8.self)
@@ -320,7 +333,7 @@ import ToolModel
         let f = try H.file(H.pages(2, content: [1: "0.9 0.1 0 0 k 100 100 300 300 re f BT /F1 24 Tf 72 700 Td (Ink) Tj ET", 2: "1 0 0 rg 100 100 300 300 re f"]))
         let r = try await Fixture.run("grayscale", [f])
         let d = try H.open(r.files[0])
-        #expect(d.page(0)["/Resources"]?["/XObject"] != nil && d.page(1)["/Resources"]?["/XObject"] == nil && r.notes.contains { $0.hasPrefix("1 page had") })
+        #expect(d.page(0)["/Resources"]?["/XObject"] != nil && d.page(1)["/Resources"]?["/XObject"] == nil && r.tips.contains { $0.hasPrefix("1 page had") && $0.hasSuffix("searched and copied.") } && r.notes.isEmpty)
         #expect(try Fixture.texts(r.files[0])[0].contains("Ink"))
         await #expect(throws: ToolError.self) { try await Fixture.run("adjust-colors", [f]) }
     }

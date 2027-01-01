@@ -116,9 +116,9 @@ private struct MainTabs: View {
         @Bindable var app = app
         @Bindable var shell = shell
         ZStack(alignment: .bottom) {
-            tab(.home) { NavigationStack(path: $app.homePath) { HomeView().shellRoutes() } }
-            tab(.tools) { NavigationStack(path: $app.toolsPath) { ToolsView().shellRoutes() } }
-            tab(.files) { NavigationStack(path: $app.filesPath) { FilesView().shellRoutes() } }
+            tab(.home) { NavigationStack(path: $app.homePath) { HomeView().shellRoutes(isHidden: app.tab != .home) } }
+            tab(.tools) { NavigationStack(path: $app.toolsPath) { ToolsView().shellRoutes(isHidden: app.tab != .tools) } }
+            tab(.files) { NavigationStack(path: $app.filesPath) { FilesView().shellRoutes(isHidden: app.tab != .files) } }
             if showsBar { TabBar(tab: $app.tab).padding(.bottom, 4).transition(.move(edge: .bottom).combined(with: .opacity)) }
             // Above the tab bar, or above the two buttons a tool can have, so it never covers what someone wants to tap next.
             if let toast = app.toast { ToastView(toast: toast).id(toast.id).padding(.bottom, app.path.isEmpty ? 80 : 146).transition(.move(edge: .bottom).combined(with: .opacity)) }
@@ -160,14 +160,32 @@ private struct MainTabs: View {
             ZoomSpace { content() }
                 .opacity(app.tab == t ? 1 : 0)
                 .allowsHitTesting(app.tab == t)
-                .accessibilityHidden(app.tab != t)
                 .animation(.easeInOut(duration: 0.2), value: app.tab)
         }
     }
 }
 
 private extension View {
-    func shellRoutes() -> some View { navigationDestination(for: Route.self) { RouteView(route: $0) } }
+    func shellRoutes(isHidden: Bool) -> some View {
+        background(Silencer(isHidden: isHidden)).navigationDestination(for: Route.self) { RouteView(route: $0) }
+    }
+}
+
+/// Keeps VoiceOver out of a tab nobody can see. `accessibilityHidden` stops at a navigation stack, so this tells the stack itself.
+private struct Silencer: UIViewRepresentable {
+    let isHidden: Bool
+    func makeUIView(context: Context) -> Probe { let v = Probe(); v.isUserInteractionEnabled = false; return v }
+    func updateUIView(_ view: Probe, context: Context) { view.isSilent = isHidden; view.apply() }
+
+    final class Probe: UIView {
+        var isSilent = false
+        override func didMoveToWindow() { super.didMoveToWindow(); apply() }
+        func apply() {
+            var next: UIResponder? = self
+            while let n = next, !(n is UIViewController) { next = n.next }
+            (next as? UIViewController)?.navigationController?.view.accessibilityElementsHidden = isSilent
+        }
+    }
 }
 
 /// Each screen has its route as its identity. Without it, a file that arrives while another one is open would keep the old file's screen.

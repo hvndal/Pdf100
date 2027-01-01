@@ -85,7 +85,7 @@ struct SlideExportRunner: ToolRunner {
             }
         }
         if !plain.isEmpty { batch.note("\(ExportWords.list(plain)) \(plain.count == 1 ? "has" : "have") no text that can be edited, so \(plain.count == 1 ? "it is" : "they are") a picture.", file) }
-        batch.note("Fonts that aren't on your device are replaced, so lines may run a little longer or shorter.", file)
+        batch.tip("Fonts that aren't on your device are replaced, so lines may run a little longer or shorter.", file)
         let quiet = try PDFSource.document(source.document.write())
         let slides = try indices.enumerated().map { n, index in try slide(quiet, index, n < boxes.count ? boxes[n] : []) }
         return Deck(slides: slides, pdf: quiet, pages: indices, quality: 0.85, start: 0.4)

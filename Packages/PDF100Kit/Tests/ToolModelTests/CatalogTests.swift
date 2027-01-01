@@ -22,6 +22,17 @@ import Testing
             }
         }
     }
+    /// A warning on every second tool is one nobody reads. Only what can be lost, leak or come out wrong gets one.
+    @Test func warnsOnlyWhereItMatters() {
+        #expect(Set(Catalog.all.filter { $0.caution != nil }.map(\.id)) == ["redact", "auto-redact", "to-csv", "detect-fields", "permissions"])
+        #expect(!Catalog.all.contains { $0.caution != nil && $0.tip != nil })
+        // Most pages keep their text and lines, and the result says so if one became a picture.
+        #expect(Catalog.tool("grayscale")?.tip == nil)
+    }
+    @Test func posterOverlapIsInMillimeters() {
+        let overlap = Catalog.tool("poster")?.options.first { $0.id == "overlap" }
+        #expect(overlap?.kind == .slider(0...25, step: 1, unit: "mm") && overlap?.defaultValue == .number(7))
+    }
     @Test(arguments: [("shrink", "compress"), ("join", "merge"), ("signature", "sign"), ("word", "to-word"), ("docx", "to-word"), ("password", "encrypt"), ("ocr", "ocr"), ("comprss", "compress"), ("black out", "redact"), ("upside down", "auto-rotate"), ("photo", "to-png"), ("merge pdf files", "merge")])
     func search(_ query: String, _ expected: ToolID) { #expect(ToolSearch.find(query).prefix(4).map(\.id).contains(expected), "\(query): \(ToolSearch.find(query).prefix(5).map(\.id))") }
     /// The keyboard's Search key opens the first tool, so the first one has to go the right way.

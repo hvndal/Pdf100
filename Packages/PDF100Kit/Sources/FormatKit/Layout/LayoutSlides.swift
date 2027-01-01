@@ -54,12 +54,21 @@ public struct LayoutSlides: Sendable {
             // Centered lines, lines from right to left and lines that don't run on keep their place only one by one.
             if p.together, p.lines.count > 1, !p.lines.contains(where: \.rightToLeft) {
                 if let b = box(p.lines) { boxes.append(b) }
-            } else { boxes += p.lines.compactMap { box([$0]) } }
+            } else { boxes += p.lines.flatMap(Self.parts).compactMap { box([$0]) } }
         }
         return (boxes, sources)
     }
 
     private static func isPrivate(_ text: String) -> Bool { text.unicodeScalars.contains { (0xE000...0xF8FF).contains($0.value) } }
+
+    /// A line cut at its wide gaps, so that a page number at the other edge stays there.
+    private static func parts(_ line: LayoutLine) -> [LayoutLine] {
+        var out: [[LayoutWord]] = []
+        for w in line.words {
+            if let last = out.last?.last, LayoutLines.space(last, w) < 3 * line.size { out[out.count - 1].append(w) } else { out.append([w]) }
+        }
+        return out.map { LayoutLine(words: $0, rightToLeft: line.rightToLeft) }
+    }
 
     private func box(_ lines: [LayoutLine]) -> SlideContent.TextBox? {
         guard let first = lines.first else { return nil }

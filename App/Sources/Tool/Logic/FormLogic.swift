@@ -92,7 +92,8 @@ enum FormLogic {
             let each = max(1, values.int("count", 1))
             return "Split into \(files((pageCount + each - 1) / each))"
         case "split-single": return pageCount.map { "Split into \(files($0))" } ?? tool.action
-        case "to-png", "to-jpg", "to-webp", "to-heic":
+        case "to-bmp-gif" where values.string("format") == "animated": return "Export 1 image"
+        case "to-png", "to-jpg", "to-webp", "to-heic", "to-bmp-gif":
             guard let pageCount, let n = try? PageSelection.parse(values.string("pages"), pageCount: pageCount).count, n > 0 else { return tool.action }
             return n == 1 ? "Export 1 image" : "Export \(n) images"
         default: return tool.action

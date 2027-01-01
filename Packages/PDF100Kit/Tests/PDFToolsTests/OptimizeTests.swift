@@ -88,7 +88,8 @@ import ToolModel
         let once = try await F.run("compress", [F.save(F.document([F.letter]))]).files[0]
         let again = try await F.run("compress", [InputFile(url: once)])
         #expect(again.message == "It was already small." && again.notes.count == 1)
-        #expect(try Data(contentsOf: again.files[0]) == Data(contentsOf: once))
+        // The same file keeps its name, because it didn't get smaller.
+        #expect(try Data(contentsOf: again.files[0]) == Data(contentsOf: once) && again.files[0].lastPathComponent == once.lastPathComponent)
     }
 
     /// A picture at 170 dots per inch that is already packed tightly. Balanced leaves it alone, Strong takes dots away.
@@ -100,8 +101,9 @@ import ToolModel
         let file = try F.save(d, name: "Scan", options)
         let out = try await F.run("compress", [file], ["level": .string("balanced")])
         let note = try #require(out.notes.first), copy = try Data(contentsOf: #require(out.files.first))
-        #expect(out.message == "Nothing got smaller at this level. Try Strong." && out.notes.count == 1 && note.contains("Strong would make it"), "\(out.message) \(out.notes)")
-        #expect(try copy == Data(contentsOf: file.url))
+        #expect(out.message == "Nothing got smaller at this level, so the copy is the same as the original." && out.notes.count == 1 && note.hasPrefix("Strong would make it"), "\(out.message) \(out.notes)")
+        #expect(try copy == Data(contentsOf: file.url) && out.files[0].lastPathComponent == "Scan.pdf")
+        #expect(CompressRunner.message(5, 5, couldShrink: true, files: 2) == "Nothing got smaller at this level, so the copies are the same as the originals.")
         let strong = try await F.run("compress", [file], ["level": .string("strong")])
         let now = try size(#require(strong.files.first)), old = try size(file.url)
         #expect(now < old, "\(now) of \(old)")
@@ -117,7 +119,7 @@ import ToolModel
         #expect(try size(tiny.files[0]) < size(out.files[0]))
         #expect(try F.words(tiny.files[0]).contains("Lease agreement"))
         let fine = try await F.run("compress", [file], ["level": .string("target"), "kilobytes": .number(90_000)])
-        #expect(try fine.notes.first?.contains("already under") == true && Data(contentsOf: fine.files[0]) == Data(contentsOf: file.url))
+        #expect(try fine.notes.first?.contains("already under") == true && Data(contentsOf: fine.files[0]) == Data(contentsOf: file.url) && fine.files[0].lastPathComponent == "Album.pdf")
     }
 
     // MARK: Repair
@@ -140,11 +142,21 @@ import ToolModel
             try Data(damage(Data(contentsOf: file.url))).write(to: file.url)
             let out = try await F.run("repair", [file])
             let url = try #require(out.files.first)
-            #expect(out.message == "The file is repaired." && !out.notes.isEmpty, "\(name): \(out.message)")
+            #expect(out.message == "The file is repaired." && !(out.notes + out.tips).isEmpty, "\(name): \(out.message)")
+            // What is right again is nothing to check.
+            if name == "index" || name == "junk" { #expect(out.notes.isEmpty && !out.tips.isEmpty, "\(name): \(out.notes)") }
+            // Fonts or pictures may have stood behind the cut, and nothing else would say so.
+            if name == "cut" { #expect(out.notes == ["The end of Broken was missing and was made again. Check that nothing else is missing."]) }
             let d = try QPDFDocument(url: url)
             #expect(d.isLinearized && d.takeWarnings().isEmpty, "\(name)")
             #expect(try (0..<3).map { try F.words(url, page: $0) } == ["Sheet 1", "Sheet 2", "Sheet 3"], "\(name)")
         }
+    }
+
+    @Test func onlyDamagedContentIsSomethingToCheck() {
+        let all = RepairRunner.explain(["xref not found", "error decoding stream data for object 7 0", "unexpected object in kids array of pages", "expected a name"], "Invoice")
+        #expect(all.notes == ["Some content in Invoice was damaged, and some text or pictures may be missing. Check the pages."] && all.tips.count == 3)
+        #expect(RepairRunner.explain([], "Invoice").notes.isEmpty && RepairRunner.explain([], "Invoice").tips.isEmpty)
     }
 
     /// Without the part that says how to unlock it, the pages of a locked file can't be read any more.

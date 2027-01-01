@@ -21,7 +21,7 @@ struct RecolorRunner: ToolRunner {
         }
         let quality = job.options.string("quality"), dpi: CGFloat = quality == "good" ? 110 : quality == "best" ? 220 : 150
         let ending = job.tool == "grayscale" ? "gray" : job.tool == "dark-mode" ? "dark" : "adjusted"
-        var urls: [URL] = [], total = 0, pictures = 0, facts = AssemblyFacts()
+        var urls: [URL] = [], total = 0, pictures = 0, hasText = false, facts = AssemblyFacts()
         try job.eachFile { file, progress in
             let source = try AssemblySource(file), doc = source.doc, count = source.pageCount
             facts.signed = facts.signed || source.isSigned
@@ -46,6 +46,7 @@ struct RecolorRunner: ToolRunner {
                     try Task.checkCancellation()
                     try autoreleasepool {
                         guard let page = view.pageIfAny(at: i) else { throw ToolError.damaged }
+                        if !hasText { hasText = page.string?.contains { !$0.isWhitespace } ?? false }
                         let isDark: Bool = if case .dark = recipe { true } else { false }
                         let made = try Self.picture(page, recipe, dpi: dpi, quality: ImageCodec.factor(quality), photos: isDark ? finder.boxes(onPage: i) : [], doc.geometry(ofPage: i))
                         PagePicture.install(made.jpeg, width: made.width, height: made.height, isGray: made.isGray, on: i, of: doc, stripper)
@@ -57,13 +58,13 @@ struct RecolorRunner: ToolRunner {
             total += count; pictures += todo.count
             urls.append(try job.save(doc.write(), "\(file.name) \(ending)"))
         }
-        var notes: [String] = []
-        if pictures == total { notes.append(total == 1 ? "The page is a picture now. Its text can still be searched and copied." : "The pages are pictures now. Their text can still be searched and copied.") } else if pictures > 0 {
-            notes.append("\(PageWords.pages(pictures)) had colors that only convert well as a picture. The text can still be searched and copied.")
+        var tips: [String] = []
+        if pictures > 0 {
+            let what = pictures < total ? "\(PageWords.pages(pictures)) had colors that only convert well as a picture." : total == 1 ? "The page is a picture now." : "The pages are pictures now."
+            tips = [hasText ? "\(what) The text can still be searched and copied." : what]
         }
-        notes += facts.notes
         let what = job.tool == "grayscale" ? "gray" : job.tool == "dark-mode" ? (job.options.string("style") == "sepia" ? "sepia" : "dark") : "adjusted"
-        return ToolResult(files: urls, message: "\(PageWords.pages(total)) \(total == 1 ? "is" : "are") \(what) now.", notes: notes)
+        return ToolResult(files: urls, message: "\(PageWords.pages(total)) \(total == 1 ? "is" : "are") \(what) now.", notes: facts.notes, tips: tips)
     }
 
     /// Draws a page, recolors it and packs it as JPEG.

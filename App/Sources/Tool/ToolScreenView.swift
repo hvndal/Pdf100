@@ -245,8 +245,9 @@ private struct FormScreen: View {
             VStack(spacing: 20) {
                 if tool.screen == .camera { ScanStrip(files: session.files, onAdd: onAdd) { session.remove(at: $0) } } else { FilesSummary(session: session, onAdd: onAdd) }
                 if showsPreview { PreviewPanel(preview: preview) }
-                OptionsForm(tool: tool, state: $session.form, pageCount: session.pageCount, problems: session.problems, shake: shake, trailing: trailing, picks: session.picks.url)
+                OptionsForm(tool: tool, state: $session.form, pageCount: session.pageCount, problems: session.problems, shake: shake, trailing: trailing, picks: session.picks.url, hidden: session.hidden)
                 if let caution = tool.caution { NoteBox(text: caution) }
+                if let tip = session.tip { TipBox(text: tip) }
             }
             .padding(.horizontal, Theme.gutter).padding(.top, 8).padding(.bottom, 24)
         }

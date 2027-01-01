@@ -215,7 +215,9 @@ public struct Tool: Sendable, Identifiable, Equatable {
     public let keywords: [String]
     /// True if the options screen should show a live preview of the first page.
     public let previews: Bool
-    /// An honest limit to show before running, if there is one.
+    /// Said as a warning before running: something can get lost or leak, or a person has to check the result.
     public let caution: String?
+    /// Good to know before running, with nothing to worry about. Said quietly.
+    public let tip: String?
     public static func == (a: Tool, b: Tool) -> Bool { a.id == b.id }
 }

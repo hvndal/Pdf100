@@ -22,7 +22,7 @@ struct TableExportRunner: ToolRunner {
                 let tables = content.result.tableCells()
                 guard !tables.isEmpty else { throw ToolError("No tables found", "This finds tables made of text in rows and columns. Try other pages, or convert the PDF to text.") }
                 for note in content.notes + [source.fieldNote].compactMap({ $0 }) { batch.note(note, file) }
-                if content.result.removedFurniture { batch.note("Headers, footers and page numbers that repeat were left out.", file) }
+                if content.result.removedFurniture { batch.tip("Headers, footers and page numbers that repeat were left out.", file) }
                 for (i, t) in tables.enumerated() {
                     let columns = t.rows.map(\.count).max() ?? 0
                     let label = job.files.count > 1 ? "\(file.name), table \(i + 1)" : "Table \(i + 1)"

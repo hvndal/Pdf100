@@ -151,11 +151,14 @@ struct StampPanel: View {
                 }
                 .padding(.horizontal, Theme.gutter)
             }
-            HStack(spacing: 12) {
-                ColorSwatches(title: "Stamp", hex: Binding(get: { shownColor }, set: { recolor($0) }))
-                Toggle("Add date", isOn: Binding(get: { hasDate }, set: { hasDate = $0; redate() })).toggleStyle(.button).font(.caption100).tint(Theme.crimson).disabled(chosen == "date")
+            // Wider than most iPhones, so it scrolls. Otherwise it would push the whole editor past the edges.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ColorSwatches(title: "Stamp", hex: Binding(get: { shownColor }, set: { recolor($0) }))
+                    Toggle("Add date", isOn: Binding(get: { hasDate }, set: { hasDate = $0; redate() })).toggleStyle(.button).font(.caption100).tint(Theme.crimson).disabled(chosen == "date")
+                }
+                .padding(.horizontal, Theme.gutter)
             }
-            .padding(.horizontal, Theme.gutter)
         }
         .alert("Your own stamp", isPresented: $isNaming) {
             TextField("RECEIVED", text: $own).textInputAutocapitalization(.characters)

@@ -26,7 +26,8 @@ import ToolModel
             let to = Library.folder.appending(path: name)
             do { try manager.copyItem(at: from.appending(path: name), to: to) } catch { print("DEBUGLAUNCH \(name): \(error)"); continue }
             try? manager.setAttributes([.modificationDate: Date().addingTimeInterval(-60 * Double(n))], ofItemAtPath: to.path)
-            files.append(InputFile(url: to, password: name.hasPrefix("Locked") ? all["PASSWORD"] : nil))
+            // "Remove a password" gets its file locked, so the password can be typed there.
+            files.append(InputFile(url: to, password: name.hasPrefix("Locked") && all["OPEN"] != "unlock" ? all["PASSWORD"] : nil))
         }
         await app.library.refresh()
         switch all["OPEN"] {

@@ -36,7 +36,7 @@ struct AutoRenameRunner: ToolRunner {
         let rows = batch.done.map { ReportRow($0.file.name, $0.value.url.deletingPathExtension().lastPathComponent) }
         let message: String
         if n == 0 { message = "No better names were found." } else if n == 1, let only = batch.done.first(where: { $0.value.changed }) { message = "Named it \(only.value.url.deletingPathExtension().lastPathComponent)." } else { message = "Named \(n) files." }
-        return ToolResult(files: batch.done.map(\.value.url), message: message, notes: batch.done.flatMap(\.value.notes) + batch.notes, report: [ReportSection("New names", rows)])
+        return ToolResult(files: batch.done.map(\.value.url), message: message, notes: batch.done.flatMap(\.value.notes) + batch.notes, report: [ReportSection(rows.count == 1 ? "New name" : "New names", rows)])
     }
 
     private static func firstPage(_ file: InputFile, _ structure: QPDFDocument) async throws -> (lines: [TitleGuess.Line], text: String, height: Double) {

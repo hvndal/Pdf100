@@ -46,17 +46,18 @@ struct PageTextRunner: ToolRunner {
         let prefix = job.options.string("prefix"), suffix = job.options.string("suffix"), place = job.options.string("position")
         let digits = min(10, max(3, job.options.int("digits", 6))), start = max(0, job.options.int("start", 1))
         func text(_ n: Int) -> String { StampText.bates(n, prefix: prefix, digits: digits, suffix: suffix) }
+        func span(_ a: Int, _ b: Int) -> String { a == b ? text(a) : "\(text(a)) to \(text(b))" }
         var urls: [URL] = [], next = start, notes: [String] = [], rows: [ReportRow] = []
         try job.eachFile { file, progress in
             let source = try AssemblySource(file), count = source.pageCount, first = next
             try Self.stamp(source.doc, Array(0..<count), size: 10, color: "#1B1A1C", progress) { i in [Item(text: text(first + i), place: place, share: 1)] }
             next += count
             notes += source.notes
-            rows.append(ReportRow(file.name, "\(text(first)) to \(text(next - 1))"))
+            rows.append(ReportRow(file.name, span(first, next - 1)))
             urls.append(try job.save(source.doc.write(), "\(file.name) \(text(first))"))
         }
         if String(next - 1).count > digits { notes.append("The numbers grew past \(digits) digits. Pick more digits if they should all be the same length.") }
-        return ToolResult(files: urls, message: "Numbered \(PageWords.pages(next - start)), \(text(start)) to \(text(next - 1)).", notes: uniqueNotes(notes),
+        return ToolResult(files: urls, message: "Numbered \(PageWords.pages(next - start)), \(span(start, next - 1)).", notes: uniqueNotes(notes),
                           report: rows.count > 1 ? [ReportSection("Numbers by file", rows)] : [])
     }
 

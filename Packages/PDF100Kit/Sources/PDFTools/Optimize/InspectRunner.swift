@@ -13,7 +13,8 @@ struct InspectRunner: ToolRunner {
         var add: [URL] = [], remove: [String] = []
         if case let .attachments(a, r) = job.payload { add = a; remove = r }
         let document = try PDFSource.structure(file)
-        var notes = Saved.warnings(document, file)
+        let notes = Saved.warnings(document, file)
+        var tips: [String] = []
         var items = Inspector.attachments(document)
         let gone = Set(remove), dropped = items.filter { gone.contains($0.name) }
         items.removeAll { gone.contains($0.name) }
@@ -31,7 +32,7 @@ struct InspectRunner: ToolRunner {
             if items.isEmpty { throw ToolError("Add a file first", "There are no files inside to show yet.") }
             if !was { document.root["/Collection"] = try document.parse("<< /Type /Collection /View /D /Schema << /FileName << /Type /CollectionField /Subtype /F /N (Name) /O 0 >> /Size << /Type /CollectionField /Subtype /Size /N (Size) /O 1 >> >> /Sort << /S /FileName /A true >> >>") }
             options.minimumVersion = "1.7"
-            notes.append("Adobe apps show the files inside first. Others show the pages and keep the files inside.")
+            tips.append("Adobe apps show the files inside first. Others show the pages and keep the files inside.")
         } else if was { document.root["/Collection"] = nil }
         try document.check()
         let url = job.output(file.name, "pdf")
@@ -42,7 +43,7 @@ struct InspectRunner: ToolRunner {
         if portfolio, !was { parts.append("It now shows the files inside first.") }
         if !portfolio, was { parts.append("It now opens with its pages again.") }
         let rows = items.map { ReportRow($0.name, Bytes.text($0.size)) }
-        return ToolResult(files: [url], message: parts.isEmpty ? "Nothing changed." : parts.joined(separator: " "), notes: notes, report: rows.isEmpty ? [] : [ReportSection("Attached files", rows)])
+        return ToolResult(files: [url], message: parts.isEmpty ? "Nothing changed." : parts.joined(separator: " "), notes: notes, tips: tips, report: rows.isEmpty ? [] : [ReportSection("Attached files", rows)])
     }
 
     private func attach(_ url: URL, _ document: QPDFDocument, taken: Set<String>) throws -> Inspector.Attachment {

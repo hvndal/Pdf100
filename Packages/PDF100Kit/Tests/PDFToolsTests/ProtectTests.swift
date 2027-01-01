@@ -65,6 +65,7 @@ import ToolModel
         let file = try sample()
         let out = try await F.run("permissions", [file], ["password": .string("owner"), "annotate": .bool(true)])
         let limited = try #require(out.files.first)
+        #expect(out.notes.isEmpty && out.tips.contains { $0.hasPrefix("Most apps respect these limits") }, "\(out.notes)")
         let d = try QPDFDocument(url: limited)
         #expect(d.isEncrypted && d.permissions == PDFPermissions(print: true, copy: false, modify: false, annotate: true, fillForms: true, assemble: false), "\(d.permissions)")
         // Changing or removing the limits takes the owner password.
@@ -134,6 +135,7 @@ import ToolModel
         let file = try await F.run("inspect", [first], payload: .attachments(add: [note], remove: [])).files[0]
         let out = try await F.run("scrub", [InputFile(url: file, name: "Contract")])
         let url = try #require(out.files.first)
+        #expect(url.lastPathComponent == "Contract clean.pdf")
         // Look at the raw syntax of every object, with nothing compressed.
         var plain = QPDFWriteOptions(); plain.objectStreams = .disable
         let d = try QPDFDocument(url: url)

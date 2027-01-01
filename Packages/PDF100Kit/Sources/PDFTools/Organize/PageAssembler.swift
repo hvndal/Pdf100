@@ -625,7 +625,7 @@ struct AssemblyFacts {
         return n
     }
     /// True, but nothing a person has to check.
-    var tips: [String] { leftOutTags ? ["Tags for screen readers don't fit this layout, so the new file has none."] : [] }
+    var tips: [String] { leftOutTags ? ["Apps that read PDFs aloud may have trouble with this file."] : [] }
 }
 
 enum PageFlattener {

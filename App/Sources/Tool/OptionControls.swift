@@ -266,8 +266,9 @@ struct PagesField: View {
         case let .failure(p): return p.message
         case let .success(p):
             if p.isEmpty { return "Type a page, such as 1-3." }
-            guard let pageCount else { return text.isEmpty ? "All pages" : "Pages \(PageSelection.format(p))" }
-            if p.count == pageCount, Set(p).count == pageCount { return pageCount == 1 ? "The only page" : "All \(pageCount) pages" }
+            // With several files this is the count of the shortest one. If that has one page, the others have more.
+            guard let pageCount, pageCount > 1 else { return text.isEmpty ? "All pages" : "\(p.count == 1 ? "Page" : "Pages") \(PageSelection.format(p))" }
+            if p.count == pageCount, Set(p).count == pageCount { return "All \(pageCount) pages" }
             return "\(p.count) of \(pageCount) pages"
         }
     }

@@ -309,6 +309,11 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         #expect(FormLogic.buttonTitle(every, v, fileCount: 1, pageCount: 14) == "Split into 4 files")
         let merge = try tool("merge")
         #expect(FormLogic.buttonTitle(merge, OptionValues(), fileCount: 3, pageCount: nil) == "Merge 3 files")
+        let gif = try tool("to-bmp-gif")
+        var g = OptionValues(defaultsFor: gif)
+        #expect(FormLogic.buttonTitle(gif, g, fileCount: 1, pageCount: 1) == "Export 1 image" && FormLogic.buttonTitle(gif, g, fileCount: 1, pageCount: 3) == "Export 3 images")
+        g["format"] = .string("animated")
+        #expect(FormLogic.buttonTitle(gif, g, fileCount: 1, pageCount: 3) == "Export 1 image")
     }
     @Test func strength() {
         #expect(FormLogic.strength("1234") == .weak); #expect(FormLogic.strength("aaaaaaaaaaaaaaaaaaaa") == .weak)
@@ -545,6 +550,38 @@ private func tool(_ id: ToolID) throws -> Tool { try #require(Catalog.tool(id)) 
         #expect(session.problems["password"] != nil)
         session.form.values["password"] = .string("right")
         #expect(await session.filesForJob()?.first?.password == "right")
+    }
+    @Test func asksForThePasswordOnlyIfItIsNotKnown() async throws {
+        let locked = try Made.pdf(["Secret"], password: "right", name: "Locked", in: folder), free = try Made.pdf(["Open"], name: "Free", in: folder), t = try tool("unlock")
+        var known = locked
+        known.password = "right"
+        // A file that opens without a password can still need the owner's.
+        for (files, asks) in [([locked], true), ([known], false), ([known, free], true)] {
+            let session = ToolSession(tool: t, files: files)
+            await session.load()
+            #expect(session.hidden.contains("password") != asks && (session.tip != nil) == asks)
+        }
+    }
+    @Test func asksForPagesOnlyIfThereAreSeveral() async throws {
+        let long = try Made.pdf(["1", "2", "3"], name: "Long", in: folder), short = try Made.pdf(["1"], name: "Short", in: folder)
+        let text = ToolSession(tool: try tool("to-text"), files: [long, short])
+        await text.load()
+        text.form.values["pages"] = .string("2")
+        #expect(text.hidden.isEmpty && text.problem != nil)
+        // What was typed goes with the field, or the button would stay gray for good.
+        text.remove(at: 0)
+        #expect(text.hidden == ["pages"] && text.form.values.string("pages").isEmpty && text.problem == nil)
+        let poster = ToolSession(tool: try tool("poster"), files: [long])
+        await poster.load()
+        poster.form.values["page"] = .number(3)
+        #expect(poster.hidden.isEmpty && poster.problem == nil)
+        await poster.replace([short])
+        #expect(poster.hidden == ["page"] && poster.form.values.int("page") == 1 && poster.problem == nil)
+    }
+    @Test func tipsAreAboutTheseFiles() throws {
+        let t = try tool("from-office")
+        func tip(_ names: String...) -> String? { ToolSession(tool: t, files: names.map { InputFile(url: URL(fileURLWithPath: "/\($0)")) }).tip }
+        #expect(t.tip != nil && tip("Trip plan.odt") == nil && tip("Trip plan.odt", "Talk.key") == t.tip)
     }
     @Test func noticesDamage() async throws {
         let url = folder.url.appendingPathComponent("Broken.pdf")

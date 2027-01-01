@@ -109,7 +109,8 @@ struct OnPageEditor: View {
         }
     }
     @ViewBuilder private var bottom: some View {
-        if model.mode == .redact || model.mode == .editContent, let caution = tool.caution { NoteBox(text: caution) }
+        if let caution = tool.caution { NoteBox(text: caution) }
+        if let tip = tool.tip { TipBox(text: tip) }
         PrimaryButton(EditorWords.button(model.mode, action: tool.action, count: count)) { run() }
             .disabled(!canRun).accessibilityIdentifier("run")
     }

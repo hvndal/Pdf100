@@ -22,9 +22,7 @@ extension LayoutResult {
         for page in pages {
             if detail.pageBreaks, let p = previous, !blocks.isEmpty, let first = page.blocks.first, !first.continues {
                 let bottom = p.blocks.map(\.rect.maxY).max() ?? 0
-                var opens = false
-                if case .heading(1) = first.kind { opens = true }
-                if opens || bottom < 0.7 * p.height { blocks.append(.pageBreak); open = nil }
+                if opensChapter(page) || bottom < 0.7 * p.height { blocks.append(.pageBreak); open = nil }
             }
             for b in page.blocks {
                 switch b.kind {
@@ -43,6 +41,10 @@ extension LayoutResult {
                         case let .listItem(runs, ordered, level): blocks[o] = .listItem(composer.join(runs, composer.runs(b.lines)), ordered: ordered, level: level); continue
                         default: break
                         }
+                    }
+                    if detail.pageBreaks, let length = b.signatureLine, let size = b.lines.first?.size {
+                        // An underscore is about half as wide as the letters are tall.
+                        blocks.append(.paragraph([RichDocument.Run(String(repeating: "_", count: Int(length / (0.56 * size))), size: size)], alignment))
                     }
                     open = blocks.count
                     blocks.append(.paragraph(composer.runs(b.lines, keepsLines: b.keepsLines), alignment))
@@ -69,6 +71,15 @@ extension LayoutResult {
         // Columns came in from left to right.
         for n in blocks.indices { if case let .table(rows, header) = blocks[n], RichDocument.isRightToLeft(rows) { blocks[n] = .table(rows.map { $0.reversed() }, header: header) } }
         return RichDocument(title: title, author: author, language: language, blocks: blocks, images: used)
+    }
+
+    /// Whether a page starts with a title, or with one in large letters under a short line such as "Chapter 1".
+    private func opensChapter(_ page: LayoutPageResult) -> Bool {
+        for (n, b) in page.blocks.prefix(2).enumerated() {
+            if case let .heading(level) = b.kind { return n == 0 && level == 1 || b.lines.first?.size ?? 0 >= 1.8 * bodySize }
+            guard case .paragraph = b.kind, b.lines.count == 1 else { return false }
+        }
+        return false
     }
 
     /// Tables as plain cells, with parts on following pages joined. `page` is where each one starts.

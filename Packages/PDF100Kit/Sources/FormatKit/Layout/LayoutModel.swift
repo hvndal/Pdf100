@@ -182,6 +182,8 @@ public struct LayoutBlock: Sendable, Equatable {
     public var continues = false
     /// True if every line was ended on purpose, as in an address or a poem.
     public var keepsLines = false
+    /// How long the line to sign on is that is drawn right above this name, if there is one.
+    public var signatureLine: Double?
     public var text: String { lines.map(\.text).joined(separator: keepsLines ? "\n" : " ") }
 }
 

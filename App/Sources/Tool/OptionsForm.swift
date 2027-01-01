@@ -13,7 +13,7 @@ struct OptionsForm: View {
     /// Extra text on option cards, by option id and choice id.
     var trailing: [String: [String: String?]] = [:]
     let picks: URL
-    /// Options drawn somewhere else on the screen.
+    /// Options with nothing to choose for these files.
     var hidden: Set<String> = []
 
     private var specs: [OptionSpec] { FormLogic.visible(tool, state.values).filter { !hidden.contains($0.id) } }
@@ -52,7 +52,7 @@ struct OptionsForm: View {
                 .sensoryFeedback(.selection, trigger: state.values.bool(spec.id)).accessibilityIdentifier("option.\(spec.id)")
         case let .menu(choices): MenuRow(spec: spec, choices: choices, value: string(spec))
         case let .number(range, unit):
-            HStack(spacing: 8) { rowText(spec); Spacer(minLength: 4); NumberStepper(title: spec.title, range: range, unit: unit, value: number(spec)) }
+            HStack(spacing: 8) { rowText(spec); Spacer(minLength: 4); NumberStepper(title: spec.title, range: limits(spec, range), unit: unit, value: number(spec)) }
                 .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 8).frame(minHeight: 60)
         case .image:
             FilePickRow(title: spec.title, kinds: FileKind.images, allowsPhotos: true, folder: picks, current: state.values.file(spec.id)) { state.values[spec.id] = .file($0) }
@@ -60,6 +60,11 @@ struct OptionsForm: View {
             FilePickRow(title: spec.title, kinds: kinds, allowsPhotos: false, folder: picks, current: state.values.file(spec.id)) { state.values[spec.id] = .file($0) }
         default: EmptyView()
         }
+    }
+    /// A page number ends at the last page.
+    private func limits(_ spec: OptionSpec, _ range: ClosedRange<Double>) -> ClosedRange<Double> {
+        guard spec.id == "page", let pageCount else { return range }
+        return range.clamped(to: 1...Double(max(1, pageCount)))
     }
     private func rowText(_ spec: OptionSpec) -> some View {
         VStack(alignment: .leading, spacing: 2) {

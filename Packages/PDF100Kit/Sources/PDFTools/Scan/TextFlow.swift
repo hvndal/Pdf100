@@ -100,7 +100,7 @@ enum TextFlow {
         var index = [0]
         var previous = first
         for r in rows.dropFirst() {
-            if startsParagraph(r, after: previous, left, right, step, rightToLeft) { n += 1; index.append(r.middle - previous.middle > max(step * 1.4, r.height * 1.9) ? 1 : 0) }
+            if startsParagraph(r, after: previous, left, right, step, rightToLeft) { n += 1; index.append(r.middle - previous.middle > max(step * 1.25, r.height * 1.9) ? 1 : 0) }
             previous = r
         }
         for i in 1..<max(1, n + 1) where i < out.count { text += (index[i] == 1 ? "\n\n" : "\n") + out[i] }
@@ -109,7 +109,7 @@ enum TextFlow {
 
     private static func startsParagraph(_ r: Line, after p: Line, _ left: Double, _ right: Double, _ step: Double, _ rightToLeft: Bool) -> Bool {
         let h = max(r.height, p.height)
-        if r.middle - p.middle > max(step * 1.4, h * 1.9) { return true }
+        if r.middle - p.middle > max(step * 1.25, h * 1.9) { return true }
         if max(r.height, p.height) > min(r.height, p.height) * 1.4 { return true }
         if r.text.contains("\t") || p.text.contains("\t") { return true }
         if isListItem(r.text) { return true }

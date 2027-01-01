@@ -160,6 +160,7 @@ private struct MainTabs: View {
             ZoomSpace { content() }
                 .opacity(app.tab == t ? 1 : 0)
                 .allowsHitTesting(app.tab == t)
+                .accessibilityHidden(app.tab != t)
                 .animation(.easeInOut(duration: 0.2), value: app.tab)
         }
     }
@@ -171,8 +172,8 @@ private extension View {
     }
 }
 
-/// Keeps VoiceOver out of a tab nobody can see. `accessibilityHidden` stops at a navigation stack, so this tells the stack itself.
-private struct Silencer: UIViewRepresentable {
+/// Keeps VoiceOver out of a tab nobody can see. Tells the navigation stack itself, because that is a UIKit view of its own.
+struct Silencer: UIViewRepresentable {
     let isHidden: Bool
     func makeUIView(context: Context) -> Probe { let v = Probe(); v.isUserInteractionEnabled = false; return v }
     func updateUIView(_ view: Probe, context: Context) { view.isSilent = isHidden; view.apply() }

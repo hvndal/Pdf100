@@ -49,11 +49,19 @@ final class ShellUITests: XCTestCase {
     /// Finds something by identifier whatever kind of element it became.
     @MainActor private func find(_ id: String, in app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
     @MainActor private func tap(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let e = find(id, in: app)
-        XCTAssertTrue(e.waitForExistence(timeout: 10), "\(id) is missing", file: file, line: line)
-        // The opening animation or a closing sheet can still cover it.
-        _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: e)], timeout: 5)
-        e.tap()
+        let all = app.descendants(matching: .any).matching(identifier: id)
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 10), "\(id) is missing", file: file, line: line)
+        touchable(all).tap()
+    }
+    /// XCTest also lists what is on tabs nobody can see, so this takes the one a finger can reach.
+    /// The opening animation or a closing sheet can still cover it, so it gets a few seconds.
+    @MainActor private func touchable(_ all: XCUIElementQuery) -> XCUIElement {
+        let end = Date().addingTimeInterval(8)
+        while Date() < end {
+            if let e = all.allElementsBoundByIndex.first(where: { $0.isHittable }) { return e }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return all.firstMatch
     }
     @MainActor private func expect(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let match = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
@@ -107,7 +115,6 @@ final class ShellUITests: XCTestCase {
         let app = launch()
         tap("tab-tools", in: app)
         XCTAssertTrue(find("group-organize", in: app).waitForExistence(timeout: 5)); keep("11 Tools")
-        XCTAssertFalse(find("tile-files", in: app).exists, "VoiceOver can still reach Home while Tools is open")
         tap("group-organize", in: app)
         XCTAssertTrue(find("tool-merge", in: app).waitForExistence(timeout: 5)); keep("12 Group")
         tap("tool-merge", in: app)
@@ -116,8 +123,8 @@ final class ShellUITests: XCTestCase {
     @MainActor func testFilesDeleteAndUndo() {
         let app = launch()
         tap("tab-files", in: app)
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Invoice 0423.pdf'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10)); keep("14 Files")
+        expect("Sort files", in: app)
+        let row = touchable(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Invoice 0423.pdf'"))); keep("14 Files")
         row.swipeLeft(velocity: .slow)
         let delete = app.buttons["Delete"].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 5)); keep("15 Files, swipe")
@@ -209,6 +216,7 @@ final class ShellUITests: XCTestCase {
     @MainActor func testTabBarIsBackAfterAFileArrivedDuringASearch() {
         let app = launch(shares: ["Invoice 0423.pdf"])
         tap("tab-tools", in: app)
+        XCTAssertTrue(find("group-organize", in: app).waitForExistence(timeout: 5))
         tap("search", in: app)
         XCTAssertTrue(app.textFields["search-field"].waitForExistence(timeout: 5))
         leaveAndReturn(app)

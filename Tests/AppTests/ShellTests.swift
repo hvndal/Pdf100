@@ -201,7 +201,30 @@ import ToolModel
 
 #if canImport(PDFKit) && canImport(UIKit)
 import PDFKit
+import SwiftUI
 import UIKit
+
+@MainActor @Suite struct HiddenTabTests {
+    private struct OneTab: View {
+        let isHidden: Bool
+        var body: some View { NavigationStack { Text("Home").background(Silencer(isHidden: isHidden)) } }
+    }
+    /// UI tests list hidden things too, so this asks the navigation stack itself.
+    @Test func voiceOverSkipsATabNobodyCanSee() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = UIHostingController(rootView: OneTab(isHidden: false)), window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        func stack(in c: UIViewController) -> UINavigationController? { c as? UINavigationController ?? c.children.compactMap { stack(in: $0) }.first }
+        for hidden in [false, true, false] {
+            host.rootView = OneTab(isHidden: hidden)
+            var tries = 0
+            while stack(in: host)?.view.accessibilityElementsHidden != hidden, tries < 50 { try await Task.sleep(for: .milliseconds(100)); tries += 1 }
+            #expect(stack(in: host)?.view.accessibilityElementsHidden == hidden)
+        }
+    }
+}
 
 @MainActor @Suite struct LibraryTests {
     private func write(_ name: String, in folder: URL) throws -> URL { let url = folder.appending(path: name); try Data(name.utf8).write(to: url); return url }
@@ -221,10 +244,10 @@ import UIKit
     @Test func namesNeverHideAFileAndUndoFindsAFreeOne() async throws {
         let library = Library(), name = "LibraryTests-\(UUID().uuidString)"
         let url = try write("\(name).pdf", in: Library.folder)
-        try library.rename(LibraryItem(url: url, size: 1, date: Date()), to: ".\(name) b")
+        try library.rename(item(url), to: ".\(name) b")
         let renamed = Library.folder.appending(path: "\(name) b.pdf")
         #expect(FileManager.default.fileExists(atPath: renamed.path))
-        let gone = try library.delete(LibraryItem(url: renamed, size: 1, date: Date()))
+        let gone = try library.delete(item(renamed))
         #expect(!FileManager.default.fileExists(atPath: renamed.path))
         // Another file took the name in the meantime.
         _ = try write("\(name) b.pdf", in: Library.folder)

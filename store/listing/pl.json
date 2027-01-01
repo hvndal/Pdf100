@@ -1,0 +1,279 @@
+{
+ "pl": {
+  "name": "PDF 100: Skaner i konwerter",
+  "subtitle": "100 narzędzi: edytor i podpis",
+  "keywords": "dokumentów,zdjęć,scanner,reader,editor,converter,czytnik,kompresja,łączenie,formularze,jpg,word,ocr",
+  "promo": "Skanuj, podpisuj, edytuj, konwertuj, łącz i kompresuj. 100 narzędzi PDF w jednej aplikacji, a pliki zostają na Twoim iPhonie. Bez konta i bez wysyłania.",
+  "description": "100 narzędzi PDF w jednej aplikacji. Twoje pliki nigdy nie opuszczają iPhone’a.\n\nZeskanuj pismo z urzędu. Podpisz umowę najmu. Zrób ze zdjęć PDF, a z PDF-a plik Worda. Wyjmij jedną stronę, połącz dwa pliki, a zbyt duży zmniejsz. Wszystko dzieje się w samym telefonie, więc działa też w samolocie.\n\nDLACZEGO WŁAŚNIE TA?\n• Jedna aplikacja zamiast dziesięciu. Narzędzie, które przyda się za miesiąc, już tu jest.\n• Nic nie trafia do sieci. Bez konta, bez logowania, bez chmury.\n• Cała setka narzędzi działa od pierwszego dnia, z reklamami. Jedna płatność usuwa reklamy. Nie ma abonamentu.\n\nCO JEST W ŚRODKU\n• Porządkowanie (16): łączenie, dzielenie, zmiana kolejności, obracanie, wyjmowanie stron, porównywanie dwóch wersji\n• Układ i kolory (14): przycinanie, numery stron, nagłówki, broszury, plakaty, ciemne strony\n• Eksport (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, tekst, CSV\n• Tworzenie PDF (20): ze zdjęć, z Worda, Excela, PowerPointa, e-maili, stron internetowych i e-booków\n• Skan i OCR (8): skany, w których można szukać, prostowanie, czyszczenie, kopiowanie tekstu\n• Edycja i podpis (12): zmiana słów i obrazów, podpis, wypełnianie formularzy, pieczątki, zakreślanie\n• Ochrona (8): hasła, prawdziwe zaczernianie, usuwanie ukrytych danych, podpisy z certyfikatem\n• Optymalizacja (3): kompresja, naprawa, załączniki\n\nWARTO WIEDZIEĆ\n• Zaczernianie naprawdę usuwa tekst, a nie tylko go zakrywa.\n• Oryginał zawsze zostaje taki, jaki był. Każdy wynik to nowy plik.\n• Internet jest potrzebny tylko do reklam, jednorazowego zakupu i wczytania strony lub pliku z adresu WWW. Cała reszta działa bez niego.\n• Aplikacja działa na iPhonie, a jej ekrany są po angielsku.",
+  "groups": [
+   "Porządkowanie",
+   "Układ i kolory",
+   "Eksport",
+   "Tworzenie PDF",
+   "Skan i OCR",
+   "Edycja i podpis",
+   "Ochrona",
+   "Optymalizacja"
+  ],
+  "shots": {
+   "1": [
+    "100 narzędzi PDF, jedna aplikacja",
+    ""
+   ],
+   "2": [
+    "Jedna aplikacja zamiast dziesięciu",
+    "Skanuj, podpisuj, edytuj, konwertuj, łącz, kompresuj"
+   ],
+   "3": [
+    "Pliki zostają na Twoim iPhonie",
+    "Nic nie trafia do sieci. Bez konta."
+   ],
+   "4": [
+    "Podpisz umowę i od razu wyślij",
+    "Narysuj podpis i wstaw go we właściwe miejsce"
+   ],
+   "5": [
+    "Z krzywego zdjęcia czysty skan",
+    "Prostuje, rozjaśnia, odczytuje tekst"
+   ],
+   "6": [
+    "Zmień słowa w gotowym PDF-ie",
+    "Stuknij w wiersz i pisz"
+   ],
+   "7": [
+    "PDF do Worda, zdjęć lub e-booka",
+    "I 20 sposobów na powrót do PDF-a"
+   ],
+   "8": [
+    "Zaczernij tekst raz na zawsze",
+    "Tekst pod spodem naprawdę znika"
+   ],
+   "9": [
+    "Cała setka, poukładana",
+    ""
+   ],
+   "10": [
+    "Bez abonamentu",
+    "Jedna płatność usuwa reklamy"
+   ]
+  },
+  "search": "100 narzędzi PDF, jedna aplikacja",
+  "header": "Wszystko do Twoich plików PDF",
+  "why": "Poles type \"skaner dokumentow\", \"konwerter pdf\", \"edytor pdf\" and \"podpis pdf\" in their own language, so those lead, while the English \"pdf scanner\", \"pdf reader\" and \"pdf editor\" that the store suggests first sit in the keywords next to \"kompresja pdf\" and \"łączenie zdjęć\".",
+  "terms": [
+   [
+    "skaner dokumentow",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "konwerter pdf",
+    "name",
+    "suggested"
+   ],
+   [
+    "edytor pdf",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "podpis pdf",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "pdf scanner",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf reader",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "kompresja pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "łączenie zdjęć",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Podpisz PDF na iPhonie",
+    "Narysuj raz, używaj wiele razy",
+    "Narysuj podpis raz i wstawiaj go tam, gdzie trzeba. Podpisz umowę najmu, odeślij i gotowe. Wszystko dzieje się na Twoim iPhonie."
+   ],
+   "forms": [
+    "Wypełnij formularz PDF",
+    "Wpisz dane, zaznacz pola, gotowe",
+    "Wpisz dane w pola, zaznacz, co trzeba, i podpisz się na dole. Działa też z formularzami, które powstały tylko na papier."
+   ],
+   "photos": [
+    "Zrób ze zdjęć jeden PDF",
+    "Wybierz, ułóż, gotowe",
+    "Wybierz zdjęcia, ułóż je po kolei i zrób z nich jeden porządny PDF. JPG, PNG, HEIC, WebP i inne, wszystko na Twoim iPhonie."
+   ],
+   "scan": [
+    "Skanuj dokumenty iPhone’em",
+    "Równo, czysto, czytelnie",
+    "Przytrzymaj iPhone’a nad kartką. PDF 100 znajdzie krawędzie, wyprostuje stronę i usunie cienie. Nic nie trafia do sieci."
+   ],
+   "word": [
+    "Zamień PDF na Worda",
+    "Tekst i tabele do edycji",
+    "Przenieś tekst, nagłówki i tabele z PDF-a do pliku Worda, który możesz edytować. Dzieje się to na iPhonie, a nie na serwerze."
+   ],
+   "docx": [
+    "Zrób z Worda gotowy PDF",
+    "Do wysłania w kilka sekund",
+    "Zamień plik Worda, stary lub nowy, na PDF, który dobrze wygląda. Potem podpisz go, zabezpiecz hasłem albo zmniejsz w tej samej aplikacji."
+   ],
+   "compress": [
+    "Skompresuj zbyt duży PDF",
+    "Żeby przeszedł mailem",
+    "Plik jest za duży, żeby go wysłać? Wybierz, jak mały ma być, albo podaj dokładny limit. Rozmiar zobaczysz, zanim zapiszesz."
+   ],
+   "merge": [
+    "Połącz pliki PDF w jeden",
+    "Wiele plików, jeden PDF",
+    "Zbierz umowy, skany i zdjęcia w jeden PDF i przeciągnij je na właściwe miejsca. 100 narzędzi PDF w jednej aplikacji."
+   ],
+   "split": [
+    "Podziel PDF na części",
+    "Zostaw tylko potrzebne strony",
+    "Zapisz kilka stron, potnij długi plik na części albo podziel go według rozdziałów lub rozmiaru. Oryginał zostaje bez zmian."
+   ],
+   "edit": [
+    "Edytuj tekst w PDF-ie",
+    "Popraw literówkę, datę lub cenę",
+    "Stuknij w wiersz i pisz. Popraw literówkę, zmień datę albo podmień obraz w PDF-ie, który był już gotowy."
+   ],
+   "redact": [
+    "Zaczernij poufne dane",
+    "Usunięte, a nie tylko zakryte",
+    "Zaczernij nazwiska, numery i adresy. Tekst pod spodem naprawdę znika, więc nikt go już nie skopiuje."
+   ],
+   "lock": [
+    "Zabezpiecz PDF hasłem",
+    "Bez hasła nikt go nie otworzy",
+    "Zanim wyślesz pasek wypłaty, umowę albo wyniki badań, zabezpiecz je hasłem. Silne szyfrowanie, bezpośrednio na iPhonie."
+   ],
+   "unlock": [
+    "Usuń hasło z pliku PDF",
+    "Do plików, które możesz otworzyć",
+    "Wpisz hasło po raz ostatni i zapisz kopię, która otwiera się bez niego. Działa z plikami, do których znasz hasło."
+   ],
+   "copytext": [
+    "Skopiuj tekst ze zdjęcia",
+    "Listy, książki, paragony",
+    "Wyciągnij słowa ze zdjęcia lub skanu i wklej je, gdzie chcesz. Możesz też zrobić ze skanu dokument, w którym da się szukać. Działa bez internetu."
+   ],
+   "jpg": [
+    "Zamień strony PDF na JPG",
+    "JPG, PNG, HEIC lub WebP",
+    "Zapisz strony PDF jako obrazy, które opublikujesz, wyślesz albo zachowasz w Zdjęciach. Rozmiar i format wybierasz Ty."
+   ],
+   "ebook": [
+    "Czytaj PDF jak e-booka",
+    "Tekst dopasowany do ekranu",
+    "Zamień PDF na EPUB z tekstem, który dopasuje się do ekranu, albo zrób PDF z e-booka lub komiksu."
+   ],
+   "excel": [
+    "Zamień Excela na PDF",
+    "A tabele z PDF-a na CSV",
+    "Zrób z arkusza czytelny PDF albo wyciągnij tabele z PDF-a do pliku CSV, który otworzysz w swoim arkuszu."
+   ],
+   "slides": [
+    "Zamień prezentację na PDF",
+    "A PDF z powrotem na slajdy",
+    "Zrób z PowerPointa PDF, który każdy otworzy, albo zamień PDF na slajdy do następnego wystąpienia."
+   ],
+   "heic": [
+    "Zdjęcia z iPhone’a do PDF-a",
+    "Z HEIC w PDF, który otworzy każdy",
+    "Zdjęcia z iPhone’a nie wszędzie się otwierają. Zamień pliki HEIC na jeden PDF, który otworzy każdy, bez wysyłania ich komukolwiek."
+   ],
+   "study": [
+    "Zakreślaj i rób notatki",
+    "Zakreślenia, notatki, strzałki, rysunki",
+    "Zakreśl ważne zdanie, dopisz obok notatkę i poprowadź do niego strzałkę. Twoje notatki zostają w PDF-ie."
+   ],
+   "order": [
+    "Ułóż strony po kolei",
+    "Przeciągaj, obracaj, kopiuj, usuwaj",
+    "Przeciągnij strony na właściwe miejsca, obróć te, które leżą bokiem, i usuń te, których nie potrzebujesz."
+   ],
+   "mark": [
+    "Dodaj znak wodny do PDF-a",
+    "Twój tekst lub logo na każdej stronie",
+    "Umieść swoje nazwisko, napis POUFNE albo logo na każdej stronie. Wybierz rozmiar, kąt i to, jak mocno ma być widać znak."
+   ],
+   "crop": [
+    "Przytnij strony, zmień format",
+    "Bez białych marginesów, inny format papieru",
+    "Obetnij białe marginesy, zmień Letter na A4 albo dodaj miejsce na oprawę. Jedna strona lub wszystkie naraz."
+   ],
+   "print": [
+    "Wydrukuj PDF jako broszurę",
+    "Albo kilka stron na jednej kartce",
+    "Zrób z dowolnego PDF-a broszurę do złożenia i zszycia albo umieść kilka stron na jednej kartce. Przy okazji oszczędzasz papier."
+   ],
+   "compare": [
+    "Zobacz, co się zmieniło",
+    "Dwie wersje obok siebie",
+    "Otwórz dwie wersje umowy i sprawdź, które słowa dodano, zmieniono lub usunięto. Nic nie opuszcza Twojego iPhone’a."
+   ],
+   "repair": [
+    "Napraw uszkodzony PDF",
+    "Ratuje wszystko, co da się odczytać",
+    "PDF, który się nie otwiera, nie zawsze jest stracony. PDF 100 odbudowuje plik i zachowuje każdą stronę, którą da się jeszcze odczytać."
+   ],
+   "private": [
+    "Praca z plikami PDF bez chmury",
+    "Bez wysyłania, bez konta, offline",
+    "Ani jeden plik nie trafia do sieci, a konta nie potrzebujesz. Narzędzia działają na samym iPhonie. Internet jest im potrzebny tylko wtedy, gdy wpiszesz adres WWW."
+   ],
+   "markdown": [
+    "Zamień Markdown na PDF",
+    "A PDF z powrotem na Markdown",
+    "Zrób z notatek przejrzysty PDF albo zamień PDF na Markdown, razem z nagłówkami, listami i tabelami."
+   ],
+   "email": [
+    "Zapisz e-mail jako PDF",
+    "Z nadawcą, datą i załącznikami",
+    "Zachowaj ważną wiadomość jako PDF, z nadawcą, datą i załącznikami. Przyda się przy rachunkach, rezerwacjach i sporach."
+   ],
+   "cv": [
+    "Wyślij CV jako PDF",
+    "Przejrzyste, lekkie, gotowe do wysłania",
+    "Zrób ze swojego CV plik PDF, dołącz certyfikaty, zmniejsz go tak, żeby przyjął go formularz, i wyślij. Wszystko w jednej aplikacji."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "zdjęć",
+    "jpg"
+   ],
+   "word": [
+    "word"
+   ],
+   "compress": [
+    "kompresja"
+   ],
+   "merge": [
+    "łączenie"
+   ],
+   "forms": [
+    "formularze"
+   ],
+   "copytext": [
+    "ocr"
+   ]
+  }
+ }
+}

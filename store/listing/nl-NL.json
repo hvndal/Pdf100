@@ -1,0 +1,276 @@
+{
+ "nl-NL": {
+  "name": "PDF 100: Scanner & Maker",
+  "subtitle": "PDF bewerken: 100 tools in 1",
+  "keywords": "reader,editor,converter,samenvoegen,ondertekenen,documenten,scannen,foto,invullen,handtekening,jpg",
+  "promo": "Scannen, ondertekenen, bewerken, samenvoegen, omzetten: 100 PDF-tools in één app. Je bestanden blijven op je iPhone. Geen account, geen upload, geen abonnement.",
+  "description": "100 PDF-tools in één app. Je bestanden verlaten je iPhone nooit.\n\nScan een brief. Onderteken een huurcontract. Maak van foto's een PDF, of van een PDF een Word-bestand. Haal er een pagina uit, voeg twee bestanden samen, maak een groot bestand klein. Alles gebeurt op je iPhone zelf, dus het werkt ook in het vliegtuig.\n\nWAAROM DEZE APP?\n• Eén app in plaats van tien. De tool die je volgende maand nodig hebt, zit er al in.\n• Er wordt niets geüpload. Geen account, geen login, geen cloud.\n• Alle 100 tools werken vanaf de eerste dag, met advertenties. Met één betaling zijn de advertenties weg. Een abonnement is er niet.\n\nDIT ZIT ERIN\n• Ordenen (16): samenvoegen, splitsen, volgorde wijzigen, draaien, pagina's eruit halen, twee versies vergelijken\n• Opmaak en kleur (14): bijsnijden, paginanummers, kopteksten, boekjes, posters, donkere pagina's\n• Exporteren (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, tekst, CSV\n• PDF maken (20): van foto's, Word, Excel, PowerPoint, e-mails, webpagina's en e-books\n• Scannen en OCR (8): scans doorzoekbaar maken, rechtzetten, opschonen, tekst kopiëren\n• Bewerken, ondertekenen (12): woorden en afbeeldingen wijzigen, handtekening zetten, formulieren invullen, stempelen, markeren\n• Beveiligen (8): wachtwoorden, echt zwartlakken, verborgen gegevens wissen, ondertekenen met een certificaat\n• Optimaliseren (3): comprimeren, repareren, bijlagen\n\nGOED OM TE WETEN\n• Zwartgelakte tekst is echt verwijderd, niet alleen afgedekt.\n• Je origineel blijft altijd zoals het was. Elk resultaat is een nieuw bestand.\n• Je hebt maar voor drie dingen internet nodig: de advertenties, de eenmalige aankoop en wat je via een webadres ophaalt. Al het andere werkt offline.\n• De app werkt op de iPhone en is in het Engels.",
+  "groups": [
+   "Ordenen",
+   "Opmaak en kleur",
+   "Exporteren",
+   "PDF maken",
+   "Scannen en OCR",
+   "Bewerken, ondertekenen",
+   "Beveiligen",
+   "Optimaliseren"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF-tools in één app",
+    ""
+   ],
+   "2": [
+    "Eén app in plaats van tien",
+    "Scannen, ondertekenen, bewerken, omzetten, samenvoegen"
+   ],
+   "3": [
+    "Je bestanden blijven op je iPhone",
+    "Geen upload, geen account"
+   ],
+   "4": [
+    "Ondertekenen en versturen",
+    "Zet je handtekening precies op de lijn"
+   ],
+   "5": [
+    "Scheve foto, strakke pagina",
+    "Zet recht, maakt lichter, leest de tekst"
+   ],
+   "6": [
+    "Wijzig woorden in je PDF",
+    "Tik op een regel en typ"
+   ],
+   "7": [
+    "Van PDF naar Word, foto of e-book",
+    "En op 20 manieren terug naar PDF"
+   ],
+   "8": [
+    "Zwartgelakt is echt weg",
+    "De tekst eronder bestaat niet meer"
+   ],
+   "9": [
+    "Alle 100, netjes geordend",
+    ""
+   ],
+   "10": [
+    "Geen abonnement",
+    "Eén betaling en de advertenties zijn weg"
+   ]
+  },
+  "search": "100 PDF-tools in één app",
+  "header": "Wat je PDF ook nodig heeft",
+  "why": "The Netherlands suggests \"pdf scanner\" first and \"pdf maker\" ahead of editor and converter, so those two make the name, and the Dutch phrase people type for editing, \"pdf bewerken\", stands whole in the subtitle.",
+  "terms": [
+   [
+    "pdf scanner",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf maker",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf bewerken",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "pdf samenvoegen",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf ondertekenen",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "documenten scannen",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf invullen",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "foto naar pdf",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "PDF ondertekenen op je iPhone",
+    "Eén keer tekenen, steeds weer gebruiken",
+    "Teken je handtekening één keer en zet hem op de lijn. Huurcontract ondertekenen, terugsturen, klaar. Er wordt niets geüpload."
+   ],
+   "forms": [
+    "PDF-formulier invullen",
+    "Typen, aanvinken, klaar",
+    "Typ in de vakjes, vink aan wat klopt en zet onderaan je handtekening. Werkt ook bij formulieren die alleen voor papier bedoeld waren."
+   ],
+   "photos": [
+    "Foto's naar PDF omzetten",
+    "Kiezen, ordenen, klaar",
+    "Kies je foto's, zet ze in de goede volgorde en maak er één nette PDF van. JPG, PNG, HEIC, WebP en meer, gewoon op je iPhone."
+   ],
+   "scan": [
+    "Documenten scannen met je iPhone",
+    "Recht, schoon, goed leesbaar",
+    "Houd je iPhone boven het papier. PDF 100 vindt de randen, zet de pagina recht en haalt de schaduwen weg. Er wordt niets geüpload."
+   ],
+   "word": [
+    "PDF naar Word omzetten",
+    "Tekst en tabellen die je kunt bewerken",
+    "Haal tekst, koppen en tabellen uit een PDF en zet ze in een Word-bestand dat je kunt bewerken. Dat gebeurt op je iPhone, niet op een server."
+   ],
+   "docx": [
+    "Van Word een PDF maken",
+    "Binnen een paar tellen klaar",
+    "Maak van oude en nieuwe Word-bestanden een PDF die er verzorgd uitziet. Daarna kun je hem in dezelfde app ondertekenen, beveiligen of verkleinen."
+   ],
+   "compress": [
+    "PDF comprimeren",
+    "Klein genoeg om te mailen",
+    "Te groot om te versturen? Kies hoe klein de PDF moet worden of stel een vaste limiet in. Je ziet de grootte voordat je opslaat."
+   ],
+   "merge": [
+    "PDF's samenvoegen",
+    "Veel bestanden erin, één eruit",
+    "Voeg contracten, scans en foto's samen tot één PDF en sleep ze in de goede volgorde. 100 PDF-tools in één app."
+   ],
+   "split": [
+    "Een PDF splitsen",
+    "Alleen de pagina's die je nodig hebt",
+    "Bewaar een paar pagina's, knip een lang bestand in stukken of splits op hoofdstuk of grootte. Je origineel blijft zoals het was."
+   ],
+   "edit": [
+    "Tekst in een PDF bewerken",
+    "Een typfout, een datum, een prijs",
+    "Tik op een regel en typ. Verbeter een typfout, pas een datum aan of vervang een afbeelding in een PDF die eigenlijk al af was."
+   ],
+   "redact": [
+    "Privégegevens zwartlakken",
+    "Echt weg, niet alleen afgedekt",
+    "Lak namen, nummers en adressen zwart. De tekst eronder wordt echt verwijderd, dus niemand kan die er nog uit kopiëren."
+   ],
+   "lock": [
+    "PDF met wachtwoord beveiligen",
+    "Gaat alleen open met je wachtwoord",
+    "Beveilig een loonstrook, contract of medische brief met een wachtwoord voordat je die verstuurt. Sterke versleuteling, gewoon op je iPhone."
+   ],
+   "unlock": [
+    "Wachtwoord van PDF verwijderen",
+    "Voor bestanden die je al kunt openen",
+    "Typ het wachtwoord nog één keer en bewaar een kopie zonder beveiliging. Voor bestanden waarvan je het wachtwoord kent."
+   ],
+   "copytext": [
+    "Tekst uit een foto kopiëren",
+    "Brieven, boeken, bonnetjes",
+    "Haal de tekst uit een foto of scan en plak die waar je wilt. Of maak een hele scan doorzoekbaar. Het werkt offline."
+   ],
+   "jpg": [
+    "PDF naar JPG omzetten",
+    "Of naar PNG, HEIC of WebP",
+    "Bewaar PDF-pagina's als afbeeldingen om te delen, te versturen of bij je foto's te zetten. Grootte en formaat kies je zelf."
+   ],
+   "ebook": [
+    "Je PDF lezen als e-book",
+    "Tekst die op je scherm past",
+    "Maak van een PDF een EPUB met tekst die zich aanpast aan je scherm. Of maak van een e-book of stripboek een PDF."
+   ],
+   "excel": [
+    "Excel naar PDF omzetten",
+    "En PDF-tabellen naar CSV",
+    "Maak van je spreadsheet een nette PDF. Of haal de tabellen uit een PDF en zet ze in een CSV-bestand voor je spreadsheet."
+   ],
+   "slides": [
+    "PowerPoint naar PDF omzetten",
+    "En van een PDF weer dia's",
+    "Maak van je PowerPoint een PDF die iedereen kan openen. Of zet een PDF om in dia's voor je volgende presentatie."
+   ],
+   "heic": [
+    "HEIC-foto's naar PDF",
+    "iPhone-foto's die overal opengaan",
+    "iPhone-foto's gaan niet overal open. Maak van je HEIC-foto's één PDF die dat wel doet, zonder ze naar iemand te sturen."
+   ],
+   "study": [
+    "Markeer en noteer in je PDF",
+    "Markeringen, notities, pijlen, tekeningen",
+    "Markeer de zin die telt, schrijf er een notitie naast en teken er een pijl bij. Je notities blijven in de PDF staan."
+   ],
+   "order": [
+    "Pagina's in de goede volgorde",
+    "Slepen, draaien, kopiëren, wissen",
+    "Sleep de pagina's in de goede volgorde, draai wat op zijn kant staat en haal eruit wat je niet nodig hebt."
+   ],
+   "mark": [
+    "Zet een watermerk op je PDF",
+    "Jouw tekst of logo op elke pagina",
+    "Zet je naam, VERTROUWELIJK of je logo op elke pagina. Kies zelf de grootte, de hoek en hoe duidelijk het zichtbaar is."
+   ],
+   "crop": [
+    "PDF-pagina's bijsnijden",
+    "Witte randen weg, ander papierformaat",
+    "Snijd witte randen weg, maak van A4 het formaat Letter of laat ruimte om in te binden. Eén pagina of allemaal tegelijk."
+   ],
+   "print": [
+    "PDF printen als boekje",
+    "Of meerdere pagina's op één vel",
+    "Maak van elke PDF een boekje om te vouwen en te nieten, of zet meerdere pagina's op één vel. Scheelt ook nog papier."
+   ],
+   "compare": [
+    "Twee PDF's vergelijken",
+    "Beide versies naast elkaar",
+    "Open twee versies van een contract en zie welke woorden zijn toegevoegd, gewijzigd of geschrapt. Alles blijft op je iPhone."
+   ],
+   "repair": [
+    "Kapotte PDF repareren",
+    "Redt alles wat nog leesbaar is",
+    "Een PDF die niet opengaat, is niet altijd verloren. PDF 100 bouwt het bestand opnieuw op en bewaart elke pagina die nog leesbaar is."
+   ],
+   "private": [
+    "PDF-tools zonder cloud",
+    "Geen upload, geen account, offline",
+    "Er wordt niets geüpload en je hebt geen account nodig. De tools draaien op je iPhone zelf. Ze hebben alleen internet nodig als je iets via een webadres ophaalt."
+   ],
+   "markdown": [
+    "Markdown naar PDF omzetten",
+    "En van PDF terug naar Markdown",
+    "Maak van je notities een nette PDF, of maak van een PDF weer Markdown, met koppen, lijsten en tabellen."
+   ],
+   "email": [
+    "E-mail opslaan als PDF",
+    "Met afzender, datum en bijlagen",
+    "Bewaar een belangrijk bericht als PDF, met afzender, datum en bijlagen. Handig voor bonnen, boekingen en geschillen."
+   ],
+   "cv": [
+    "Verstuur je cv als PDF",
+    "Netjes, klein en klaar om te versturen",
+    "Maak van je cv een PDF, voeg je diploma's toe en maak het bestand klein genoeg voor je sollicitatie. Alles in één app."
+   ]
+  },
+  "page_keywords": {
+   "merge": [
+    "samenvoegen"
+   ],
+   "sign": [
+    "ondertekenen",
+    "handtekening"
+   ],
+   "photos": [
+    "foto"
+   ],
+   "forms": [
+    "invullen"
+   ],
+   "jpg": [
+    "jpg"
+   ]
+  }
+ }
+}

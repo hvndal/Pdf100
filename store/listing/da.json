@@ -1,0 +1,282 @@
+{
+ "da": {
+  "name": "PDF 100: Scanner & Editor",
+  "subtitle": "Konverter: 100 værktøjer i ét",
+  "keywords": "reader,converter,dokument,scan,billede,foto,underskrift,rediger,saml,komprimer,læser,udfyld,word,jpg",
+  "promo": "Scan, skriv under, rediger, saml og konverter. 100 PDF-værktøjer i én app, og dine filer forlader aldrig din iPhone. Ingen konto, intet abonnement.",
+  "description": "100 PDF-værktøjer i én app. Dine filer forlader aldrig din iPhone.\n\nScan et brev. Skriv under på en lejekontrakt. Lav dine billeder om til en PDF, eller en PDF om til Word. Tag en side ud, saml to filer, gør en stor fil lille. Det hele sker på selve telefonen, så det virker også på flyet.\n\nHVORFOR LIGE DEN HER?\n• Én app i stedet for ti. Det værktøj, du får brug for næste måned, er her allerede.\n• Ingenting bliver uploadet. Ingen konto, intet login, ingen sky.\n• Alle 100 værktøjer virker fra første dag, med reklamer. Én betaling fjerner reklamerne. Der er ikke noget abonnement.\n\nDET FÅR DU\n• Organiser (16): saml, del, skift rækkefølge, roter, tag sider ud, sammenlign to versioner\n• Layout og farver (14): beskæring, sidetal, sidehoveder, hæfter, plakater, mørke sider\n• Eksporter (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, tekst, CSV\n• Lav PDF (20): af billeder, Word, Excel, PowerPoint, mails, websider og e-bøger\n• Scan og OCR (8): gør scanninger søgbare, ret dem op, rens dem, kopier teksten\n• Rediger og underskriv (12): ret ord og billeder, skriv under, udfyld formularer, stempl, marker\n• Beskyt (8): adgangskoder, sort overstregning (teksten slettes), fjern skjulte data, signer med certifikat\n• Optimer (3): komprimer, reparer, vedhæftede filer\n\nGODT AT VIDE\n• Tekst, du streger over med sort, bliver slettet helt. Den bliver ikke bare dækket til.\n• Originalen forbliver, som den var. Hvert resultat er en ny fil.\n• Kun tre ting kræver internet: reklamerne, engangskøbet og det, du henter fra en webadresse. Alt andet virker offline.\n• Appen virker på iPhone og er på engelsk.",
+  "groups": [
+   "Organiser",
+   "Layout og farver",
+   "Eksporter",
+   "Lav PDF",
+   "Scan og OCR",
+   "Rediger og underskriv",
+   "Beskyt",
+   "Optimer"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF-værktøjer i én app",
+    ""
+   ],
+   "2": [
+    "Én app i stedet for ti",
+    "Scan, skriv under, rediger, konverter, saml"
+   ],
+   "3": [
+    "Dine filer bliver på din iPhone",
+    "Ingenting bliver uploadet. Ingen konto."
+   ],
+   "4": [
+    "Skriv under og send",
+    "Tegn din underskrift, og sæt den på linjen"
+   ],
+   "5": [
+    "Skævt foto ind, pæn side ud",
+    "Retter op, gør lysere, læser teksten"
+   ],
+   "6": [
+    "Ret ord i en færdig PDF",
+    "Tryk på en linje, og skriv"
+   ],
+   "7": [
+    "PDF til Word, billede eller e-bog",
+    "Og 20 veje tilbage til PDF"
+   ],
+   "8": [
+    "Streget over og helt væk",
+    "Teksten nedenunder findes ikke mere"
+   ],
+   "9": [
+    "Alle 100, pænt sorteret",
+    ""
+   ],
+   "10": [
+    "Intet abonnement",
+    "Én betaling fjerner reklamerne"
+   ]
+  },
+  "search": "100 PDF-værktøjer i én app",
+  "header": "Alt, hvad din PDF har brug for",
+  "why": "Denmark suggests \"pdf scanner\" first and puts \"pdf editor\" ahead of \"pdf converter\", so editor takes the second place in the name, and the keywords add the Danish words that are typed, \"underskrift\", \"scan dokument\" and \"billede til pdf\".",
+  "terms": [
+   [
+    "pdf scanner",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf editor",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf converter",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf reader",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "dokument scanner",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "scan dokument",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "billede til pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "underskrift",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Underskriv PDF på din iPhone",
+    "Tegn én gang, brug den igen",
+    "Tegn din underskrift én gang, og sæt den på linjen. Skriv under på lejekontrakten, send den tilbage, færdig. Ingenting bliver uploadet."
+   ],
+   "forms": [
+    "Udfyld en PDF-formular",
+    "Skriv, sæt kryds, færdig",
+    "Skriv i felterne, sæt kryds, og skriv under nederst. Virker også med formularer, der kun var lavet til papir."
+   ],
+   "photos": [
+    "Lav billeder om til PDF",
+    "Vælg, sorter, færdig",
+    "Vælg dine billeder, sæt dem i rækkefølge, og få én pæn PDF. JPG, PNG, HEIC, WebP og flere, alt sammen på din iPhone."
+   ],
+   "scan": [
+    "Scan dokumenter med din iPhone",
+    "Lige, ren og let at læse",
+    "Hold din iPhone over papiret. PDF 100 finder kanterne, retter siden op og fjerner skyggerne. Ingenting bliver uploadet."
+   ],
+   "word": [
+    "Lav PDF om til Word",
+    "Tekst og tabeller, du kan redigere",
+    "Få tekst, overskrifter og tabeller ud af en PDF og over i et Word-dokument, du kan redigere. Det sker på din iPhone, ikke på en server."
+   ],
+   "docx": [
+    "Lav Word om til PDF",
+    "Klar til at sende på få sekunder",
+    "Lav Word-filer, både gamle og nye, om til en pæn PDF. Skriv under på den, lås den, eller gør den mindre i samme app."
+   ],
+   "compress": [
+    "Komprimer en PDF",
+    "Lille nok til at sende på mail",
+    "For stor til at sende? Vælg, hvor lille filen skal være, eller sæt en fast grænse. Du ser størrelsen, før du gemmer."
+   ],
+   "merge": [
+    "Saml PDF-filer til én",
+    "Mange filer ind, én fil ud",
+    "Saml kontrakter, scanninger og billeder i én PDF, og træk dem på plads. 100 PDF-værktøjer i én app."
+   ],
+   "split": [
+    "Del en PDF op",
+    "Behold kun de sider, du skal bruge",
+    "Gem nogle få sider, klip en lang fil i flere dele, eller del den efter kapitel eller størrelse. Originalen forbliver, som den var."
+   ],
+   "edit": [
+    "Rediger tekst i en PDF",
+    "En tastefejl, en dato, en pris",
+    "Tryk på en linje, og skriv. Ret en tastefejl, skift en dato, eller udskift et billede i en PDF, der allerede var færdig."
+   ],
+   "redact": [
+    "Streg private oplysninger over",
+    "Slettet, ikke bare dækket til",
+    "Streg navne, numre og adresser over med sort. Teksten nedenunder bliver virkelig slettet, så ingen kan kopiere den ud igen."
+   ],
+   "lock": [
+    "Lås en PDF med adgangskode",
+    "Åbnes kun med din adgangskode",
+    "Beskyt en lønseddel, en kontrakt eller en lægeerklæring med en adgangskode, før du sender den. Stærk kryptering, direkte på din iPhone."
+   ],
+   "unlock": [
+    "Fjern adgangskoden fra en PDF",
+    "Til filer, du allerede kan åbne",
+    "Skriv adgangskoden en sidste gang, og gem en kopi uden adgangskode. Til filer, hvor du kender adgangskoden."
+   ],
+   "copytext": [
+    "Kopier tekst fra et billede",
+    "Breve, bøger, kvitteringer",
+    "Tag teksten ud af et billede eller en scanning, og sæt den ind, hvor du vil. Eller gør hele scanningen søgbar. Virker offline."
+   ],
+   "jpg": [
+    "Lav PDF om til JPG",
+    "Eller PNG, HEIC og WebP",
+    "Gem PDF-sider som billeder, du kan dele, sende eller have i appen Fotos. Du vælger selv størrelse og format."
+   ],
+   "ebook": [
+    "Læs en PDF som e-bog",
+    "Tekst, der passer til din skærm",
+    "Lav en PDF om til EPUB med tekst, der tilpasser sig skærmen, eller lav en e-bog eller en tegneserie om til PDF."
+   ],
+   "excel": [
+    "Lav Excel om til PDF",
+    "Og PDF-tabeller om til CSV",
+    "Lav dit regneark om til en pæn PDF, eller træk tabellerne ud af en PDF og over i en CSV-fil til dit regneark."
+   ],
+   "slides": [
+    "Lav PowerPoint om til PDF",
+    "Og en PDF om til slides",
+    "Lav en PowerPoint om til en PDF, som alle kan åbne, eller lav en PDF om til slides til dit næste oplæg."
+   ],
+   "heic": [
+    "Lav HEIC-billeder om til PDF",
+    "iPhone-billeder, som alle kan åbne",
+    "iPhone-billeder kan ikke åbnes overalt. Saml dine HEIC-billeder i én PDF, som alle kan åbne, uden at sende dem til nogen."
+   ],
+   "study": [
+    "Marker og skriv noter i din PDF",
+    "Markeringer, noter, pile, tegninger",
+    "Marker den linje, der er vigtig, skriv en note ved siden af, og tegn en pil til den. Dine noter bliver i PDF'en."
+   ],
+   "order": [
+    "Få styr på siderne i din PDF",
+    "Træk, drej, kopier, slet",
+    "Træk PDF-siderne på plads, drej dem, der vender forkert, og tag dem ud, du ikke skal bruge."
+   ],
+   "mark": [
+    "Sæt et vandmærke på din PDF",
+    "Din tekst eller dit logo på hver side",
+    "Sæt dit navn, FORTROLIGT eller dit logo på hver side. Vælg størrelsen, vinklen, og hvor tydeligt det skal være."
+   ],
+   "crop": [
+    "Beskær siderne i en PDF",
+    "Fjern hvide kanter, skift papirformat",
+    "Skær hvide kanter væk, lav A4 om til Letter, eller giv plads til indbinding. Én side eller dem alle på én gang."
+   ],
+   "print": [
+    "Print din PDF som hæfte",
+    "Eller flere sider på ét ark",
+    "Lav enhver PDF om til et hæfte, du kan folde og klipse, eller sæt flere sider på ét ark. Det sparer også papir."
+   ],
+   "compare": [
+    "Sammenlign to PDF'er",
+    "Begge versioner side om side",
+    "Åbn to versioner af en kontrakt, og se, hvilke ord der er kommet til, ændret eller fjernet. Intet forlader din iPhone."
+   ],
+   "repair": [
+    "Reparer en ødelagt PDF",
+    "Redder alt, der kan læses",
+    "En PDF, der ikke kan åbnes, er ikke altid tabt. PDF 100 bygger filen op igen og beholder hver side, der stadig kan læses."
+   ],
+   "private": [
+    "PDF-værktøjer uden skyen",
+    "Ingen upload, ingen konto, offline",
+    "Ingenting bliver uploadet, og du behøver ingen konto. Værktøjerne kører direkte på din iPhone. De skal kun bruge internet, når du henter noget fra en webadresse."
+   ],
+   "markdown": [
+    "Lav Markdown om til PDF",
+    "Og en PDF tilbage til Markdown",
+    "Lav dine noter om til en pæn PDF, eller lav en PDF om til Markdown med overskrifter, lister og tabeller."
+   ],
+   "email": [
+    "Gem en mail som PDF",
+    "Med afsender, dato og vedhæftede filer",
+    "Gem en vigtig mail som PDF, med afsender, dato og vedhæftede filer. Godt til kvitteringer, bookinger og tvister."
+   ],
+   "cv": [
+    "Send dit CV som PDF",
+    "Pænt, lille og klar til at sende",
+    "Lav dit CV om til PDF, læg eksamensbeviserne ved, og gør filen lille nok til ansøgningen. Alt i én app."
+   ]
+  },
+  "page_keywords": {
+   "sign": [
+    "underskrift"
+   ],
+   "merge": [
+    "saml"
+   ],
+   "compress": [
+    "komprimer"
+   ],
+   "photos": [
+    "billede",
+    "foto"
+   ],
+   "forms": [
+    "udfyld"
+   ],
+   "word": [
+    "word"
+   ],
+   "jpg": [
+    "jpg"
+   ]
+  }
+ }
+}

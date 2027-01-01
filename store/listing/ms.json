@@ -1,0 +1,278 @@
+{
+ "ms": {
+  "name": "PDF 100: Scanner & Editor",
+  "subtitle": "100 alat dalam 1: imbas, tukar",
+  "keywords": "converter,reader,borang,scan,document,edit,gambar,dokumen,pengimbas,tandatangan,gabung,word,mampat",
+  "promo": "Imbas dokumen, tandatangan, tukar gambar ke PDF, gabung dan mampatkan. 100 alat PDF dalam satu aplikasi, dan fail anda kekal dalam iPhone. Tanpa akaun.",
+  "description": "100 alat PDF dalam satu aplikasi. Fail anda tidak pernah keluar dari iPhone.\n\nImbas surat. Tandatangani perjanjian sewa. Tukar gambar kepada PDF, atau PDF kepada Word. Keluarkan satu halaman, gabungkan dua fail, kecilkan fail yang terlalu besar. Semuanya berlaku dalam telefon anda sendiri, jadi ia tetap berfungsi dalam kapal terbang.\n\nKENAPA APLIKASI INI?\n• Satu aplikasi, bukan sepuluh. Alat yang anda perlukan bulan depan sudah ada di sini.\n• Tiada apa-apa yang dimuat naik. Tiada akaun, tiada log masuk, tiada storan awan.\n• Semua 100 alat boleh digunakan sejak hari pertama, dengan iklan. Bayar sekali sahaja dan iklan hilang. Tiada langganan.\n\nAPA YANG ADA\n• Susun (16): gabung, pisah, ubah susunan, putar, ekstrak, bandingkan dua versi\n• Reka letak & warna (14): pangkas, nombor halaman, pengepala, buku kecil, poster, halaman gelap\n• Eksport (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, teks, CSV\n• Cipta PDF (20): gambar, Word, Excel, PowerPoint, e-mel, halaman web, e-buku\n• Imbas & OCR (8): cari teks dalam imbasan, luruskan, bersihkan, salin teksnya\n• Edit & tandatangan (12): tukar perkataan dan gambar, tandatangan, isi borang, letak cop, serlahkan teks\n• Lindungi (8): kata laluan, hitamkan teks secara kekal, buang data tersembunyi, tandatangan bersijil\n• Optimumkan (3): mampatkan, baiki, lampiran\n\nPERLU TAHU\n• Teks yang dihitamkan benar-benar dibuang, bukan sekadar ditutup.\n• Fail asal kekal seperti sedia ada. Setiap hasil ialah fail baharu.\n• Hanya tiga perkara memerlukan sambungan internet: iklan, bayaran sekali sahaja dan memuat turun halaman atau fail daripada alamat web. Yang lain semuanya boleh digunakan di luar talian.\n• Aplikasi ini berfungsi pada iPhone dan paparannya dalam bahasa Inggeris.",
+  "groups": [
+   "Susun",
+   "Reka letak & warna",
+   "Eksport",
+   "Cipta PDF",
+   "Imbas & OCR",
+   "Edit & tandatangan",
+   "Lindungi",
+   "Optimumkan"
+  ],
+  "shots": {
+   "1": [
+    "100 alat PDF dalam satu aplikasi",
+    ""
+   ],
+   "2": [
+    "Satu aplikasi, bukan sepuluh",
+    "Imbas, tandatangan, edit, tukar, gabung, mampatkan"
+   ],
+   "3": [
+    "Fail kekal dalam iPhone anda",
+    "Tiada muat naik. Tiada akaun."
+   ],
+   "4": [
+    "Tandatangan, terus hantar",
+    "Lukis tandatangan anda, letak di tempatnya"
+   ],
+   "5": [
+    "Gambar senget jadi halaman kemas",
+    "Diluruskan, dicerahkan, teksnya dibaca"
+   ],
+   "6": [
+    "Tukar perkataan dalam PDF",
+    "Ketik satu baris dan taip"
+   ],
+   "7": [
+    "PDF ke Word, gambar atau e-buku",
+    "Dan 20 cara kembali ke PDF"
+   ],
+   "8": [
+    "Hitamkan buat selamanya",
+    "Teks di bawahnya benar-benar hilang"
+   ],
+   "9": [
+    "Semua 100 alat, tersusun kemas",
+    ""
+   ],
+   "10": [
+    "Tiada langganan",
+    "Bayar sekali, iklan hilang"
+   ]
+  },
+  "search": "100 alat PDF dalam satu aplikasi",
+  "header": "Apa sahaja keperluan PDF anda",
+  "why": "Malaysia suggests mostly English (\"pdf scanner\", \"pdf editor\", \"pdf converter\"), so the name uses those words, with imbas, tukar, \"gambar ke pdf\" and \"dokumen pdf\" for Malay searches, where the Indonesian listing says kompres, ubah and tanda tangan.",
+  "terms": [
+   [
+    "pdf scanner",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf editor",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf converter",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf reader",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "scan document",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "gambar ke pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "dokumen pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "tandatangan pdf",
+    "keywords",
+    "unscored"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Tandatangani PDF di iPhone",
+    "Lukis sekali, guna berkali-kali",
+    "Lukis tandatangan anda sekali dan letak di atas garis. Tandatangani perjanjian sewa, hantar balik, siap. Semuanya dalam iPhone anda."
+   ],
+   "forms": [
+    "Isi borang PDF",
+    "Taip dalam kotak, tandakan, siap",
+    "Taip dalam kotak, tandakan yang berkenaan dan tandatangan di bawah. Boleh juga untuk borang yang asalnya hanya untuk kertas."
+   ],
+   "photos": [
+    "Tukar gambar ke PDF",
+    "Pilih, susun, siap",
+    "Pilih gambar, susun ikut urutan dan dapatkan satu PDF yang kemas. JPG, PNG, HEIC, WebP dan lain-lain, semuanya dalam iPhone anda."
+   ],
+   "scan": [
+    "Imbas dokumen dengan iPhone",
+    "Lurus, bersih, mudah dibaca",
+    "Halakan iPhone pada kertas. PDF 100 mencari tepinya, meluruskan halaman dan membuang bayang. Tiada apa-apa yang dimuat naik."
+   ],
+   "word": [
+    "Tukar PDF ke Word",
+    "Teks dan jadual yang boleh diedit",
+    "Pindahkan teks, tajuk dan jadual daripada PDF ke fail Word yang boleh anda edit. Kerjanya dibuat dalam iPhone anda, bukan di pelayan."
+   ],
+   "docx": [
+    "Tukar Word ke PDF",
+    "Sedia dihantar dalam beberapa saat",
+    "Tukar fail Word, lama atau baharu, kepada PDF yang kemas. Kemudian tandatangani, kunci atau kecilkan dalam aplikasi yang sama."
+   ],
+   "compress": [
+    "Mampatkan fail PDF",
+    "Cukup kecil untuk dihantar melalui e-mel",
+    "Terlalu besar untuk dihantar? Pilih sekecil mana yang anda mahu atau tetapkan had yang tepat. Saiznya dipaparkan sebelum anda simpan."
+   ],
+   "merge": [
+    "Gabungkan beberapa PDF",
+    "Banyak fail jadi satu",
+    "Satukan kontrak, imbasan dan gambar dalam satu PDF, kemudian seret ikut susunan yang betul. 100 alat PDF dalam satu aplikasi."
+   ],
+   "split": [
+    "Pisahkan PDF",
+    "Simpan halaman yang anda perlu sahaja",
+    "Simpan beberapa halaman, bahagikan fail yang panjang, atau pisahkan mengikut bab atau saiz. Fail asal kekal seperti sedia ada."
+   ],
+   "edit": [
+    "Edit teks dalam PDF",
+    "Salah taip, tarikh atau harga",
+    "Ketik satu baris dan taip. Betulkan salah taip, tukar tarikh atau ganti gambar dalam PDF yang sudah siap."
+   ],
+   "redact": [
+    "Hitamkan maklumat peribadi",
+    "Dibuang terus, bukan sekadar ditutup",
+    "Hitamkan nama, nombor dan alamat. Teks di bawahnya benar-benar dibuang, jadi tiada siapa boleh menyalinnya semula."
+   ],
+   "lock": [
+    "Kunci PDF dengan kata laluan",
+    "Hanya boleh dibuka dengan kata laluan anda",
+    "Lindungi slip gaji, kontrak atau surat perubatan dengan kata laluan sebelum dihantar. Penyulitan kukuh, terus dalam iPhone anda."
+   ],
+   "unlock": [
+    "Buang kata laluan PDF",
+    "Untuk fail yang memang boleh anda buka",
+    "Taip kata laluan buat kali terakhir dan simpan salinan yang dibuka tanpanya. Untuk fail yang anda tahu kata laluannya."
+   ],
+   "copytext": [
+    "Salin teks daripada gambar",
+    "Surat, buku, resit",
+    "Ambil perkataan daripada gambar atau imbasan dan tampal di mana-mana. Anda juga boleh mencari perkataan dalam seluruh imbasan. Tanpa internet."
+   ],
+   "jpg": [
+    "Tukar PDF ke JPG",
+    "Juga ke PNG, HEIC dan WebP",
+    "Simpan halaman PDF sebagai gambar untuk disiarkan, dihantar atau disimpan dalam Foto. Saiz dan formatnya anda pilih sendiri."
+   ],
+   "ebook": [
+    "Baca PDF sebagai e-buku",
+    "Teks ikut saiz skrin anda",
+    "Tukar PDF kepada EPUB dengan teks yang muat pada skrin anda, atau tukar e-buku dan komik kepada PDF."
+   ],
+   "excel": [
+    "Tukar Excel ke PDF",
+    "Dan jadual PDF ke CSV",
+    "Tukar hamparan kepada PDF yang kemas, atau keluarkan jadual daripada PDF ke fail CSV untuk hamparan anda."
+   ],
+   "slides": [
+    "Tukar slaid ke PDF",
+    "Dan PDF ke slaid",
+    "Tukar PowerPoint kepada PDF yang boleh dibuka sesiapa sahaja, atau tukar PDF kepada slaid untuk pembentangan anda yang seterusnya."
+   ],
+   "heic": [
+    "Gambar iPhone ke PDF",
+    "Daripada HEIC kepada PDF yang mudah dibuka",
+    "Gambar iPhone tidak boleh dibuka di semua peranti. Satukan gambar HEIC dalam PDF yang boleh dibuka, tanpa menghantarnya kepada sesiapa."
+   ],
+   "study": [
+    "Serlahkan dan catat nota",
+    "Serlahan, nota, anak panah, lukisan",
+    "Serlahkan baris yang penting, tulis nota di sebelahnya dan lukis anak panah. Nota anda kekal dalam PDF."
+   ],
+   "order": [
+    "Susun halaman PDF",
+    "Seret, putar, salin, padam",
+    "Seret halaman ke tempat yang betul, putar yang terbaring dan buang yang tidak diperlukan."
+   ],
+   "mark": [
+    "Letak tera air pada PDF",
+    "Teks atau logo anda pada setiap halaman",
+    "Letak nama anda, perkataan SULIT atau logo pada setiap halaman. Pilih saiz, sudut dan sejelas mana ia kelihatan."
+   ],
+   "crop": [
+    "Pangkas tepi halaman",
+    "Buang tepi putih, tukar saiz kertas",
+    "Buang tepi putih, tukar Letter ke A4 atau tambah ruang untuk penjilidan. Satu halaman atau semuanya sekali gus."
+   ],
+   "print": [
+    "Cetak sebagai buku kecil",
+    "Atau beberapa halaman pada sehelai kertas",
+    "Jadikan PDF buku kecil untuk dilipat dan dikokot, atau letak beberapa halaman pada satu helaian. Jimat kertas juga."
+   ],
+   "compare": [
+    "Lihat apa yang berubah",
+    "Dua versi, sebelah-menyebelah",
+    "Buka dua versi kontrak dan lihat perkataan yang ditambah, ditukar atau dibuang. Tiada apa-apa keluar dari iPhone anda."
+   ],
+   "repair": [
+    "Baiki PDF yang rosak",
+    "Selamatkan apa yang masih boleh dibaca",
+    "PDF yang tidak boleh dibuka tidak semestinya hilang. PDF 100 membina semula fail dan menyimpan setiap halaman yang masih boleh dibaca."
+   ],
+   "private": [
+    "PDF tanpa storan awan",
+    "Tiada muat naik, tiada akaun, luar talian",
+    "Tiada fail yang dimuat naik dan tiada akaun diperlukan. Semua alat berfungsi dalam iPhone anda sendiri. Ia hanya memerlukan internet apabila anda menaip alamat web."
+   ],
+   "markdown": [
+    "Tukar Markdown ke PDF",
+    "Dan PDF ke Markdown",
+    "Tukar nota anda kepada PDF yang kemas, atau tukar PDF kepada Markdown dengan tajuk, senarai dan jadualnya."
+   ],
+   "email": [
+    "Simpan e-mel sebagai PDF",
+    "Dengan penghantar, tarikh dan lampiran",
+    "Simpan mesej penting sebagai PDF, lengkap dengan penghantar, tarikh dan lampiran. Sesuai untuk resit, tempahan dan aduan."
+   ],
+   "cv": [
+    "Hantar resume dalam PDF",
+    "Kemas, ringan, sedia dihantar",
+    "Tukar resume kepada PDF, tambah sijil, kecilkan ikut had borang dan hantar. Semuanya dalam satu aplikasi."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "gambar"
+   ],
+   "sign": [
+    "tandatangan"
+   ],
+   "merge": [
+    "gabung"
+   ],
+   "word": [
+    "word"
+   ],
+   "compress": [
+    "mampat"
+   ],
+   "forms": [
+    "borang"
+   ]
+  }
+ }
+}

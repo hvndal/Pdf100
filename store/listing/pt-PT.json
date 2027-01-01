@@ -1,0 +1,279 @@
+{
+ "pt-PT": {
+  "name": "PDF 100: Digitalizar e Assinar",
+  "subtitle": "100 ferramentas numa só app",
+  "keywords": "scanner,converter,documentos,ficheiros,juntar,compressor,preencher,editar,foto,assinatura,imagem,ocr",
+  "promo": "Digitalize, assine, preencha, converta e junte ficheiros. 100 ferramentas de PDF numa só app, e nada sai do seu iPhone. Sem conta e sem subscrição.",
+  "description": "100 ferramentas de PDF numa só app. E os seus ficheiros nunca saem do iPhone.\n\nDigitalize uma carta. Assine um contrato de arrendamento. Passe fotografias para PDF, ou um PDF para Word. Retire uma página, junte dois ficheiros, torne mais leve um ficheiro pesado. Tudo é feito no próprio telemóvel, por isso também funciona no avião.\n\nPORQUÊ ESTA APP?\n• Uma app em vez de dez. A ferramenta de que vai precisar no próximo mês já cá está.\n• Nada é enviado para a Internet. Sem conta, sem registo, sem nuvem.\n• As 100 ferramentas funcionam desde o primeiro dia, com anúncios. Um único pagamento remove-os. Não há subscrição.\n\nO QUE ESTÁ INCLUÍDO\n• Organizar (16): juntar, dividir, reordenar, rodar, extrair, comparar duas versões\n• Paginação e cor (14): recortar, números de página, cabeçalhos, brochuras, cartazes, páginas escuras\n• Exportar (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, texto, CSV\n• Criar PDF (20): fotografias, Word, Excel, PowerPoint, e-mails, páginas Web, e-books\n• Digitalizar e OCR (8): pesquisar texto nas digitalizações, endireitá-las, limpá-las, copiar o texto\n• Editar e assinar (12): alterar palavras e imagens, assinar, preencher formulários, carimbar, realçar\n• Proteger (8): palavras-passe, rasura definitiva, remoção de dados ocultos, assinaturas com certificado\n• Otimizar (3): comprimir, reparar, anexos\n\nCONVÉM SABER\n• O texto rasurado é mesmo eliminado. Não fica apenas tapado.\n• O original fica sempre como estava. Cada resultado é um ficheiro novo.\n• Só três coisas precisam de ligação à Internet: os anúncios, o pagamento único e o que for buscar a um endereço Web. Tudo o resto funciona sem ligação.\n• A app funciona no iPhone e os ecrãs estão em inglês.",
+  "groups": [
+   "Organizar",
+   "Paginação e cor",
+   "Exportar",
+   "Criar PDF",
+   "Digitalizar e OCR",
+   "Editar e assinar",
+   "Proteger",
+   "Otimizar"
+  ],
+  "shots": {
+   "1": [
+    "100 ferramentas PDF numa só app",
+    ""
+   ],
+   "2": [
+    "Uma app em vez de dez",
+    "Digitalizar, assinar, editar, converter, juntar, comprimir"
+   ],
+   "3": [
+    "Os ficheiros ficam no iPhone",
+    "Nada é enviado. Não é preciso criar conta."
+   ],
+   "4": [
+    "Assinar, enviar, está feito",
+    "Desenhe a assinatura e ponha-a no sítio certo"
+   ],
+   "5": [
+    "Da foto torta à página limpa",
+    "Endireita, aclara e lê o texto"
+   ],
+   "6": [
+    "Altere palavras num PDF",
+    "Toque numa linha e escreva"
+   ],
+   "7": [
+    "PDF para Word, fotos ou e-book",
+    "E 20 formas de voltar ao PDF"
+   ],
+   "8": [
+    "O texto rasurado desaparece",
+    "Não fica só tapado, é mesmo eliminado"
+   ],
+   "9": [
+    "As 100, bem arrumadas",
+    ""
+   ],
+   "10": [
+    "Sem subscrição",
+    "Um único pagamento remove os anúncios"
+   ]
+  },
+  "search": "100 ferramentas PDF numa só app",
+  "header": "Tudo o que o seu PDF pede",
+  "why": "Portugal suggests \"digitalizar documentos pdf\" and \"assinar documentos pdf\" where Brazil types escanear, so those two verbs make the name, and \"assinatura digital\", \"imagem para pdf\" and \"ficheiros\" are in the keywords. \"pdf editor\", \"pdf reader\" and \"pdf maker\" are left to the English (U.K.) listing, which is searched in Portugal too.",
+  "terms": [
+   [
+    "digitalizar documentos pdf",
+    "name + keywords",
+    "suggested"
+   ],
+   [
+    "assinar documentos pdf",
+    "name + keywords",
+    "suggested"
+   ],
+   [
+    "assinatura digital",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "foto para pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "imagem para pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf compressor",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "juntar pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "preencher documentos",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Assine documentos PDF",
+    "Desenhe uma vez, use sempre que quiser",
+    "Desenhe a assinatura uma vez e ponha-a na linha. Assine o contrato de arrendamento, devolva-o e está feito. Tudo se passa no seu iPhone."
+   ],
+   "forms": [
+    "Preencha um formulário PDF",
+    "Escreva nos campos, assinale e pronto",
+    "Escreva nos campos, assinale o que se aplica e assine no fim. Também serve para formulários que só existiam em papel."
+   ],
+   "photos": [
+    "Passe fotos para PDF",
+    "Escolher, ordenar, já está",
+    "Escolha as fotografias, ponha-as por ordem e fique com um só PDF bem arrumado. JPG, PNG, HEIC, WebP e mais, tudo no iPhone."
+   ],
+   "scan": [
+    "Digitalize documentos",
+    "Direitos, limpos e fáceis de ler",
+    "Segure o iPhone por cima da folha. A PDF 100 deteta os limites, endireita a página e retira as sombras. Nada é enviado para a Internet."
+   ],
+   "word": [
+    "Passe um PDF para Word",
+    "Com texto e tabelas editáveis",
+    "Leve o texto, os títulos e as tabelas de um PDF para um ficheiro Word que pode editar. É feito no seu iPhone, não num servidor."
+   ],
+   "docx": [
+    "De Word para PDF",
+    "Pronto a enviar em segundos",
+    "Converta ficheiros Word, novos ou antigos, num PDF com bom aspeto. Depois assine-o, proteja-o ou torne-o mais leve na mesma app."
+   ],
+   "compress": [
+    "Comprima um PDF",
+    "Leve o suficiente para seguir por e-mail",
+    "É grande demais para enviar? Escolha até onde o quer reduzir ou indique um limite exato. Vê o tamanho antes de guardar."
+   ],
+   "merge": [
+    "Junte vários PDF",
+    "Muitos ficheiros, um só documento",
+    "Reúna contratos, digitalizações e fotografias num PDF e arraste tudo para a ordem certa. São 100 ferramentas de PDF numa só app."
+   ],
+   "split": [
+    "Separe um PDF",
+    "Fique só com as páginas de que precisa",
+    "Guarde algumas páginas, corte um ficheiro longo em partes ou divida-o por capítulos ou por tamanho. O original não muda."
+   ],
+   "edit": [
+    "Altere o texto de um PDF",
+    "Uma gralha, uma data ou um preço",
+    "Toque numa linha e escreva. Corrija uma gralha, mude uma data ou troque uma imagem num PDF que já estava concluído."
+   ],
+   "redact": [
+    "Rasure dados pessoais",
+    "Eliminados, não apenas tapados",
+    "Rasure nomes, números e moradas. O texto por baixo é mesmo eliminado, por isso ninguém o consegue copiar depois."
+   ],
+   "lock": [
+    "PDF com palavra-passe",
+    "Só abre com a sua palavra-passe",
+    "Proteja um recibo de vencimento, um contrato ou um relatório médico antes de o enviar. Encriptação forte, no próprio iPhone."
+   ],
+   "unlock": [
+    "Retire a palavra-passe",
+    "Para ficheiros que já consegue abrir",
+    "Escreva a palavra-passe uma última vez e guarde uma cópia que abre sem ela. Para ficheiros cuja palavra-passe conhece."
+   ],
+   "copytext": [
+    "Copie texto de uma foto",
+    "Cartas, livros, recibos",
+    "Retire as palavras de uma fotografia ou digitalização e cole-as onde quiser. Ou torne todo o documento pesquisável. Funciona sem Internet."
+   ],
+   "jpg": [
+    "Guarde um PDF em JPG",
+    "Também em PNG, HEIC ou WebP",
+    "Guarde as páginas de um PDF como imagens para publicar, enviar por mensagem ou ter nas Fotografias. O tamanho e o formato são à sua escolha."
+   ],
+   "ebook": [
+    "Leia um PDF como e-book",
+    "Texto ajustado ao ecrã",
+    "Converta um PDF num EPUB com o texto ajustado ao seu ecrã, ou passe um e-book ou uma banda desenhada para PDF."
+   ],
+   "excel": [
+    "De Excel para PDF",
+    "E das tabelas do PDF para CSV",
+    "Converta uma folha de cálculo num PDF limpo, ou retire as tabelas de um PDF para um ficheiro CSV que abre na folha de cálculo."
+   ],
+   "slides": [
+    "Apresentações em PDF",
+    "E de PDF para diapositivos",
+    "Converta um PowerPoint num PDF que qualquer pessoa abre, ou um PDF em diapositivos para a sua próxima apresentação."
+   ],
+   "heic": [
+    "Fotos do iPhone para PDF",
+    "De HEIC para um PDF que todos abrem",
+    "As fotografias do iPhone não abrem em todo o lado. Junte as imagens HEIC num PDF que abre, sem as enviar a ninguém."
+   ],
+   "study": [
+    "Realce e tome notas",
+    "Realces, notas, setas e desenhos",
+    "Realce a linha que interessa, escreva uma nota ao lado e aponte-lhe uma seta. As suas notas ficam guardadas no PDF."
+   ],
+   "order": [
+    "Ponha as páginas por ordem",
+    "Arrastar, rodar, copiar, eliminar",
+    "Arraste as páginas para o sítio certo, rode as que ficaram de lado e elimine as que não fazem falta."
+   ],
+   "mark": [
+    "Ponha uma marca de água",
+    "O seu texto ou logótipo em cada página",
+    "Ponha o seu nome, CONFIDENCIAL ou o logótipo em todas as páginas. Escolha o tamanho, o ângulo e a intensidade."
+   ],
+   "crop": [
+    "Recorte as páginas",
+    "Corte margens ou mude o tamanho do papel",
+    "Retire as margens brancas, passe de Carta para A4 ou deixe espaço para encadernar. Uma página ou todas de uma vez."
+   ],
+   "print": [
+    "Imprima uma brochura",
+    "Ou várias páginas por folha",
+    "Transforme qualquer PDF numa brochura para dobrar e agrafar, ou ponha várias páginas em cada folha. Também poupa papel."
+   ],
+   "compare": [
+    "Veja o que foi alterado",
+    "Duas versões, lado a lado",
+    "Abra duas versões de um contrato e veja que palavras foram acrescentadas, alteradas ou retiradas. Nada sai do iPhone."
+   ],
+   "repair": [
+    "Repare um PDF danificado",
+    "Recupera tudo o que ainda se consegue ler",
+    "Um PDF que não abre nem sempre está perdido. A PDF 100 reconstrói o ficheiro e mantém as páginas que ainda consegue ler."
+   ],
+   "private": [
+    "Os seus PDF fora da nuvem",
+    "Sem envios, sem conta, sem Internet",
+    "Nenhum ficheiro é enviado e não precisa de conta. As ferramentas funcionam no próprio iPhone. Só precisam de Internet para ir buscar algo a um endereço Web."
+   ],
+   "markdown": [
+    "De Markdown para PDF",
+    "E de volta, de PDF para Markdown",
+    "Converta os seus apontamentos num PDF limpo, ou um PDF em Markdown com títulos, listas e tabelas."
+   ],
+   "email": [
+    "Guarde um e-mail em PDF",
+    "Com remetente, data e anexos",
+    "Guarde uma mensagem importante em PDF, com remetente, data e anexos. Útil para recibos, reservas e reclamações."
+   ],
+   "cv": [
+    "Envie o seu CV em PDF",
+    "Limpo, leve e pronto a enviar",
+    "Passe o CV para PDF, junte os certificados, reduza-o ao que o formulário aceita e envie-o. Tudo na mesma app."
+   ]
+  },
+  "page_keywords": {
+   "sign": [
+    "assinatura"
+   ],
+   "photos": [
+    "foto",
+    "imagem"
+   ],
+   "merge": [
+    "juntar"
+   ],
+   "compress": [
+    "compressor"
+   ],
+   "forms": [
+    "preencher"
+   ],
+   "copytext": [
+    "ocr"
+   ]
+  }
+ }
+}

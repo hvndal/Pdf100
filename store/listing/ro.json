@@ -1,0 +1,277 @@
+{
+ "ro": {
+  "name": "PDF 100: Scanner și Convertor",
+  "subtitle": "100 de unelte într-o aplicație",
+  "keywords": "scanare,documente,semnare,editor,poze,editare,comprimare,completare,cititor,semnătură,scan,word,jpg",
+  "promo": "Scanează, semnează, editează, convertește, unește și comprimă. 100 de unelte PDF într-o aplicație, iar fișierele tale rămân pe iPhone. Fără cont.",
+  "description": "100 de unelte PDF într-o singură aplicație. Iar fișierele tale nu părăsesc niciodată iPhone-ul.\n\nScanează o scrisoare. Semnează un contract de închiriere. Transformă pozele în PDF sau un PDF în Word. Scoate o pagină, unește două fișiere, micșorează un document prea mare. Totul se petrece pe telefon, așa că merge și în avion.\n\nDE CE ACEASTĂ APLICAȚIE?\n• O aplicație în loc de zece. Unealta de care vei avea nevoie luna viitoare e deja aici.\n• Nimic nu se încarcă pe internet. Fără cont, fără autentificare, fără cloud.\n• Toate cele 100 de unelte merg din prima zi, cu reclame. O singură plată elimină reclamele. Nu există abonament.\n\nCE GĂSEȘTI ÎN APLICAȚIE\n• Organizare (16): unire, împărțire, reordonare, rotire, extragere, compararea a două versiuni\n• Aspect și culoare (14): decupare, numere de pagină, antete, broșuri, postere, pagini întunecate\n• Export (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, text, CSV\n• Creare PDF (20): poze, Word, Excel, PowerPoint, e-mailuri, pagini web, cărți electronice\n• Scanare și OCR (8): căutare în documentele scanate, îndreptare, curățare, copierea textului\n• Editare și semnare (12): schimbarea cuvintelor și a imaginilor, semnătură, formulare, ștampile, evidențiere\n• Protecție (8): parole, cenzurare reală, ștergerea datelor ascunse, semnături cu certificat\n• Optimizare (3): comprimare, reparare, atașamente\n\nBINE DE ȘTIUT\n• Textul cenzurat este șters cu adevărat, nu doar acoperit.\n• Originalul rămâne așa cum era. Fiecare rezultat este un fișier nou.\n• Doar trei lucruri au nevoie de internet: reclamele, plata unică și descărcarea unei pagini sau a unui fișier de la o adresă web. În rest, totul merge offline.\n• Aplicația funcționează pe iPhone, iar ecranele ei sunt în engleză.",
+  "groups": [
+   "Organizare",
+   "Aspect și culoare",
+   "Export",
+   "Creare PDF",
+   "Scanare și OCR",
+   "Editare și semnare",
+   "Protecție",
+   "Optimizare"
+  ],
+  "shots": {
+   "1": [
+    "100 de unelte PDF într-o aplicație",
+    ""
+   ],
+   "2": [
+    "O aplicație în loc de zece",
+    "Scanare, semnare, editare, conversie, unire, comprimare"
+   ],
+   "3": [
+    "Fișierele rămân pe iPhone",
+    "Nimic nu se încarcă. Fără cont."
+   ],
+   "4": [
+    "Semnezi și trimiți",
+    "Desenează semnătura și pune-o la locul ei"
+   ],
+   "5": [
+    "Poză strâmbă, pagină curată",
+    "Îndreaptă, luminează și citește textul"
+   ],
+   "6": [
+    "Schimbă cuvinte într-un PDF",
+    "Atinge un rând și scrie"
+   ],
+   "7": [
+    "Din PDF în Word, poze sau ebook",
+    "Și 20 de căi înapoi la PDF"
+   ],
+   "8": [
+    "Cenzurat pentru totdeauna",
+    "Textul de dedesubt chiar dispare"
+   ],
+   "9": [
+    "Toate cele 100, în ordine",
+    ""
+   ],
+   "10": [
+    "Fără abonament",
+    "O singură plată și scapi de reclame"
+   ]
+  },
+  "search": "100 de unelte PDF într-o aplicație",
+  "header": "Orice îi trebuie PDF-ului tău",
+  "why": "Romania suggests \"pdf scanner\", \"pdf converter\" and \"convertor pdf\", so the name joins the English and the Romanian word, and the keywords carry \"scanare documente\", \"semnare documente\", \"completare pdf\" and \"cititor pdf\". The English word \"converter\" is left to the English (U.K.) listing, which is searched in Romania too; \"word\" and \"jpg\" take its place.",
+  "terms": [
+   [
+    "pdf scanner",
+    "name",
+    "suggested"
+   ],
+   [
+    "convertor pdf",
+    "name",
+    "suggested"
+   ],
+   [
+    "scanare documente",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "semnare documente",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "editare documente",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "completare pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "comprimare pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "cititor pdf",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Semnează un PDF pe iPhone",
+    "Desenezi semnătura o singură dată",
+    "Desenează semnătura o dată și pune-o pe linie. Semnezi contractul de închiriere, îl trimiți înapoi și gata. Totul pe iPhone-ul tău."
+   ],
+   "forms": [
+    "Completează un formular PDF",
+    "Scrii în casete, bifezi, gata",
+    "Scrie în casete, bifează ce se potrivește și semnează jos. Merge și cu formulare făcute doar pentru hârtie."
+   ],
+   "photos": [
+    "Transformă pozele în PDF",
+    "Le alegi, le ordonezi și gata",
+    "Alege pozele, pune-le în ordine și ai un singur PDF, curat. JPG, PNG, HEIC, WebP și altele, totul pe iPhone."
+   ],
+   "scan": [
+    "Scanează documente",
+    "Drepte, curate, ușor de citit",
+    "Ține iPhone-ul deasupra foii. PDF 100 găsește marginile, îndreaptă pagina și elimină umbrele. Nimic nu se încarcă pe internet."
+   ],
+   "word": [
+    "Transformă un PDF în Word",
+    "Text și tabele pe care le poți edita",
+    "Scoate textul, titlurile și tabelele dintr-un PDF într-un fișier Word editabil. Se întâmplă pe iPhone, nu pe un server."
+   ],
+   "docx": [
+    "Din Word în PDF",
+    "Gata de trimis în câteva secunde",
+    "Transformă fișiere Word, noi sau vechi, într-un PDF care arată bine. Apoi îl semnezi, îl protejezi sau îl micșorezi în aceeași aplicație."
+   ],
+   "compress": [
+    "Comprimă un PDF",
+    "Destul de mic pentru e-mail",
+    "Prea mare de trimis? Alege cât de mult îl micșorezi sau pune o limită exactă. Vezi mărimea înainte să salvezi."
+   ],
+   "merge": [
+    "Unește mai multe PDF-uri",
+    "Multe fișiere devin unul singur",
+    "Pune contracte, scanări și poze într-un singur PDF și trage-le în ordinea potrivită. 100 de unelte PDF într-o aplicație."
+   ],
+   "split": [
+    "Împarte un PDF",
+    "Păstrezi doar paginile de care ai nevoie",
+    "Salvează câteva pagini, taie un fișier lung în părți sau împarte-l pe capitole ori după mărime. Originalul rămâne cum era."
+   ],
+   "edit": [
+    "Editează textul din PDF",
+    "O greșeală, data sau prețul",
+    "Atinge un rând și scrie. Corectează o greșeală, schimbă data sau înlocuiește o imagine într-un PDF deja terminat."
+   ],
+   "redact": [
+    "Cenzurează date personale",
+    "Șterse cu adevărat, nu doar acoperite",
+    "Acoperă cu negru nume, numere și adrese. Textul de dedesubt este șters cu adevărat, așa că nimeni nu îl mai poate copia."
+   ],
+   "lock": [
+    "Pune parolă la un PDF",
+    "Se deschide doar cu parola ta",
+    "Protejează cu parolă un fluturaș de salariu, un contract sau o scrisoare medicală înainte de a le trimite. Criptare puternică, chiar pe iPhone."
+   ],
+   "unlock": [
+    "Elimină parola unui PDF",
+    "Pentru fișiere pe care le poți deschide",
+    "Scrie parola pentru ultima dată și salvează o copie care se deschide fără ea. Doar pentru fișiere a căror parolă o știi."
+   ],
+   "copytext": [
+    "Copiază textul din poze",
+    "Scrisori, cărți, bonuri",
+    "Ia cuvintele dintr-o poză sau dintr-o scanare și lipește-le unde vrei. Poți și să cauți un cuvânt în tot documentul scanat. Merge offline."
+   ],
+   "jpg": [
+    "Salvează un PDF ca JPG",
+    "Sau ca PNG, HEIC ori WebP",
+    "Salvează paginile din PDF ca imagini pe care le postezi, le trimiți sau le păstrezi în Poze. Tu alegi mărimea și formatul."
+   ],
+   "ebook": [
+    "Citește un PDF ca ebook",
+    "Textul se adaptează la ecran",
+    "Transformă un PDF într-un EPUB cu textul potrivit pentru ecranul tău sau fă un PDF dintr-un ebook ori dintr-o bandă desenată."
+   ],
+   "excel": [
+    "Din Excel în PDF",
+    "Și tabele din PDF în CSV",
+    "Transformă o foaie de calcul într-un PDF curat sau scoate tabelele dintr-un PDF într-un fișier CSV pentru foaia ta de calcul."
+   ],
+   "slides": [
+    "Prezentări în PDF",
+    "Și un PDF în diapozitive",
+    "Transformă un PowerPoint într-un PDF pe care îl deschide oricine sau un PDF în diapozitive pentru următoarea ta prezentare."
+   ],
+   "heic": [
+    "Poze de pe iPhone în PDF",
+    "Din HEIC într-un PDF pentru toată lumea",
+    "Pozele de pe iPhone nu se deschid peste tot. Pune imaginile HEIC într-un PDF care se deschide, fără să le trimiți nimănui."
+   ],
+   "study": [
+    "Evidențiază și ia notițe",
+    "Marcaje, note, săgeți, desene",
+    "Evidențiază rândul important, scrie o notă lângă el și desenează o săgeată. Notițele tale rămân în PDF."
+   ],
+   "order": [
+    "Pune paginile în ordine",
+    "Tragi, rotești, copiezi, ștergi",
+    "Trage paginile la locul lor, rotește-le pe cele culcate și scoate-le pe cele de care nu ai nevoie."
+   ],
+   "mark": [
+    "Pune un filigran pe PDF",
+    "Textul sau logoul tău pe fiecare pagină",
+    "Pune-ți numele, CONFIDENȚIAL sau logoul pe toate paginile. Alege mărimea, unghiul și cât de tare se vede."
+   ],
+   "crop": [
+    "Decupează paginile",
+    "Fără margini albe, altă mărime de hârtie",
+    "Taie marginile albe, treci de la Letter la A4 sau lasă loc pentru îndosariere. O pagină sau toate odată."
+   ],
+   "print": [
+    "Tipărește ca broșură",
+    "Sau mai multe pagini pe o foaie",
+    "Fă din orice PDF o broșură de îndoit și capsat sau pune mai multe pagini pe o foaie. Economisești și hârtie."
+   ],
+   "compare": [
+    "Vezi ce s-a schimbat",
+    "Două versiuni, una lângă alta",
+    "Deschide două versiuni ale unui contract și vezi ce cuvinte au fost adăugate, schimbate sau scoase. Nimic nu pleacă de pe iPhone."
+   ],
+   "repair": [
+    "Repară un PDF stricat",
+    "Salvează tot ce se mai poate citi",
+    "Un PDF care nu se deschide nu e mereu pierdut. PDF 100 reface fișierul și păstrează fiecare pagină pe care o mai poate citi."
+   ],
+   "private": [
+    "PDF-urile tale, fără cloud",
+    "Nimic încărcat, fără cont, offline",
+    "Niciun fișier nu se încarcă pe internet și nu ai nevoie de cont. Uneltele merg chiar pe iPhone. Au nevoie de conexiune doar când scrii o adresă web."
+   ],
+   "markdown": [
+    "Din Markdown în PDF",
+    "Și din PDF în Markdown",
+    "Transformă-ți notițele într-un PDF curat sau un PDF în Markdown, cu titluri, liste și tabele."
+   ],
+   "email": [
+    "Salvează un e-mail ca PDF",
+    "Cu expeditor, dată și atașamente",
+    "Păstrează un mesaj important ca PDF, cu expeditor, dată și atașamente. Util pentru chitanțe, rezervări și reclamații."
+   ],
+   "cv": [
+    "Trimite CV-ul în PDF",
+    "Curat, mic și gata de trimis",
+    "Transformă-ți CV-ul în PDF, adaugă diplomele, micșorează-l cât cere formularul și trimite-l. Totul într-o singură aplicație."
+   ]
+  },
+  "page_keywords": {
+   "sign": [
+    "semnare",
+    "semnătură"
+   ],
+   "photos": [
+    "poze",
+    "jpg"
+   ],
+   "compress": [
+    "comprimare"
+   ],
+   "forms": [
+    "completare"
+   ],
+   "word": [
+    "word"
+   ]
+  }
+ }
+}

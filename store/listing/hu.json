@@ -1,0 +1,279 @@
+{
+ "hu": {
+  "name": "PDF 100: Scanner, szerkesztő",
+  "subtitle": "PDF-olvasó, 100 eszköz egyben",
+  "keywords": "converter,konvertáló,szkenner,dokumentum,aláírás,reader,editor,tömörítő,egyesítés,fotó,kép,epub,word",
+  "promo": "Szkennelés, aláírás, szerkesztés, összefűzés, átalakítás: 100 PDF-eszköz egy appban. A fájljaid az iPhone-on maradnak. Nincs fiók, nincs előfizetés.",
+  "description": "100 PDF-eszköz egyetlen appban. A fájljaid soha nem hagyják el az iPhone-odat.\n\nSzkennelj be egy levelet. Írd alá a bérleti szerződést. Készíts fotókból PDF-et vagy PDF-ből Word-dokumentumot. Vegyél ki egy oldalt, fűzz össze két fájlt, kicsinyítsd le a túl nagyot. Minden magán a telefonon történik, ezért repülőn is működik.\n\nMIÉRT ÉPP EZ?\n• Egy app tíz helyett. Ami jövő hónapban kell majd, az már most benne van.\n• Semmit nem tölt fel. Nincs fiók, nincs bejelentkezés, nincs felhő.\n• Mind a 100 eszköz az első naptól használható, hirdetésekkel. Egyetlen fizetés eltünteti a hirdetéseket. Előfizetés nincs.\n\nMI VAN BENNE?\n• Rendezés (16): összefűzés, szétválasztás, új sorrend, forgatás, oldalak kiemelése, két változat összevetése\n• Elrendezés és szín (14): vágás, oldalszámok, élőfejek, füzetek, poszterek, sötét oldalak\n• Exportálás (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, szöveg, CSV\n• PDF készítése (20): fotóból, Wordből, Excelből, PowerPointból, e-mailből, weboldalból, e-könyvből\n• Szkennelés és OCR (8): kereshető szöveg, kiegyenesítés, tisztítás, szöveg másolása\n• Szerkesztés, aláírás (12): szavak és képek cseréje, aláírás, űrlapok kitöltése, bélyegző, kiemelés\n• Védelem (8): jelszavak, végleges kitakarás, rejtett adatok törlése, tanúsítványos aláírás\n• Optimalizálás (3): tömörítés, javítás, mellékletek\n\nJÓ TUDNI\n• A kitakart szöveg tényleg törlődik, nem csak egy fekete csík kerül rá.\n• Az eredeti fájlod mindig érintetlen marad. Minden eredmény új fájl.\n• Internet csak három dologhoz kell: a hirdetésekhez, az egyszeri vásárláshoz és ahhoz, hogy egy webcímről betölts valamit. Minden más offline is működik.\n• A szövegfelismerés az angolt és több mint 20 másik nyelvet ismeri, a magyart még nem. A többi eszköz bármilyen nyelvű dokumentummal működik.\n• Az app iPhone-on működik, a felülete angol nyelvű.",
+  "groups": [
+   "Rendezés",
+   "Elrendezés és szín",
+   "Exportálás",
+   "PDF készítése",
+   "Szkennelés és OCR",
+   "Szerkesztés, aláírás",
+   "Védelem",
+   "Optimalizálás"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF-eszköz egy appban",
+    ""
+   ],
+   "2": [
+    "Egy app tíz helyett",
+    "Szkennel, aláír, szerkeszt, átalakít, összefűz"
+   ],
+   "3": [
+    "A fájljaid az iPhone-on maradnak",
+    "Semmit nem tölt fel. Fiók sem kell."
+   ],
+   "4": [
+    "Írd alá, és már küldheted",
+    "Rajzold meg az aláírásod, és tedd a vonalra"
+   ],
+   "5": [
+    "Ferde fotóból tiszta oldal",
+    "Egyenes, világos, árnyék nélkül"
+   ],
+   "6": [
+    "Írj át szavakat a kész PDF-ben",
+    "Koppints egy sorra, és gépelj"
+   ],
+   "7": [
+    "PDF-ből Word, fotó vagy e-könyv",
+    "És 20-féle módon vissza PDF-be"
+   ],
+   "8": [
+    "Kitakarva és végleg törölve",
+    "Az alatta lévő szöveg tényleg eltűnik"
+   ],
+   "9": [
+    "Mind a 100, rendszerezve",
+    ""
+   ],
+   "10": [
+    "Nincs előfizetés",
+    "Egyetlen fizetés, és eltűnnek a hirdetések"
+   ]
+  },
+  "search": "100 PDF-eszköz egy appban",
+  "header": "Minden, ami a PDF-edhez kell",
+  "why": "Hungary mixes English and Hungarian at the top, \"pdf scanner\" followed by \"pdf olvaso\" and \"pdf szerkesztő\", so scanner and szerkesztő make the name, olvasó goes into the subtitle and the Hungarian spelling szkenner into the keywords.",
+  "terms": [
+   [
+    "pdf scanner",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf szerkesztő",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf olvaso",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "pdf converter",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf konvertáló",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "dokumentum szkenner",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "aláírás",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "fotó szkenner",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "PDF aláírása iPhone-on",
+    "Rajzold meg egyszer, használd újra",
+    "Rajzold meg egyszer az aláírásod, és tedd a vonalra. Írd alá a bérleti szerződést, küldd vissza, és kész. Semmi nem kerül fel a netre."
+   ],
+   "forms": [
+    "PDF-űrlap kitöltése",
+    "Írd be, pipáld ki, kész",
+    "Írj a mezőkbe, jelöld be, ami rád vonatkozik, és írd alá a végén. Olyan űrlapokkal is működik, amelyeket csak papírra szántak."
+   ],
+   "photos": [
+    "Fotókból egyetlen PDF",
+    "Válaszd ki, rendezd, kész",
+    "Válaszd ki a képeket, tedd őket sorba, és egyetlen, rendezett PDF lesz belőlük. JPG, PNG, HEIC, WebP és más formátumok, mind az iPhone-odon."
+   ],
+   "scan": [
+    "Dokumentumok szkennelése",
+    "Egyenes, tiszta, jól olvasható",
+    "Tartsd az iPhone-t a lap fölé. A PDF 100 megtalálja a széleket, kiegyenesíti az oldalt és eltünteti az árnyékokat. Semmit nem tölt fel."
+   ],
+   "word": [
+    "PDF-ből Word-fájl",
+    "Szerkeszthető szöveg és táblázatok",
+    "Szöveg, címsorok és táblázatok a PDF-ből egy szerkeszthető Word-fájlba. Mindez az iPhone-odon történik, nem egy szerveren."
+   ],
+   "docx": [
+    "Word-fájlból PDF",
+    "Pár másodperc, és küldheted",
+    "Régi és új Word-fájlokból is kész, rendezett PDF lesz. Utána ugyanebben az appban aláírhatod, lezárhatod vagy tömörítheted."
+   ],
+   "compress": [
+    "PDF tömörítése",
+    "Elég kicsi az e-mailhez",
+    "Túl nagy a küldéshez? Válaszd ki, mekkora legyen, vagy adj meg pontos felső határt. Mentés előtt látod a méretét."
+   ],
+   "merge": [
+    "PDF-ek egyesítése",
+    "Sok fájl be, egy fájl ki",
+    "Fűzd össze a szerződéseket, szkenneléseket és fotókat egyetlen PDF-be, és húzd őket a jó sorrendbe. 100 PDF-eszköz egy appban."
+   ],
+   "split": [
+    "PDF szétválasztása",
+    "Csak a szükséges oldalak maradnak",
+    "Ments ki néhány oldalt, vágd részekre a hosszú fájlt, vagy oszd fel fejezetek vagy méret szerint. Az eredeti érintetlen marad."
+   ],
+   "edit": [
+    "Szöveg szerkesztése PDF-ben",
+    "Elírás, dátum vagy ár javítása",
+    "Koppints egy sorra, és gépelj. Javíts ki egy elírást, írj át egy dátumot, vagy cserélj ki egy képet egy már kész PDF-ben."
+   ],
+   "redact": [
+    "Személyes adatok kitakarása",
+    "Törölve, nem csak letakarva",
+    "Takard ki a neveket, számokat és címeket. Az alattuk lévő szöveg tényleg törlődik, így senki nem tudja kimásolni."
+   ],
+   "lock": [
+    "PDF védelme jelszóval",
+    "Csak a jelszavaddal nyílik meg",
+    "Védd jelszóval a bérpapírt, a szerződést vagy az orvosi leletet, mielőtt elküldöd. Erős titkosítás, közvetlenül az iPhone-odon."
+   ],
+   "unlock": [
+    "PDF jelszavának törlése",
+    "Olyan fájlhoz, amit meg tudsz nyitni",
+    "Írd be utoljára a jelszót, és ments egy másolatot, amely már jelszó nélkül nyílik meg. Olyan fájlokhoz, amelyeknek ismered a jelszavát."
+   ],
+   "copytext": [
+    "Szöveg másolása fotóról",
+    "Levelek, könyvek, blokkok",
+    "Másold ki a szöveget egy fotóból, vagy tedd kereshetővé a szkennelt oldalt, internet nélkül is. Az angolt és több mint 20 másik nyelvet ismeri, a magyart még nem."
+   ],
+   "jpg": [
+    "PDF-oldalakból JPG-képek",
+    "Vagy PNG, HEIC és WebP",
+    "Mentsd a PDF oldalait képként, hogy megoszthasd, elküldhesd vagy a Fotók appban tarthasd. A méretet és a formátumot te választod."
+   ],
+   "ebook": [
+    "Olvasd a PDF-et e-könyvként",
+    "A képernyődhöz igazodó szöveg",
+    "Készíts a PDF-ből EPUB-ot, amelynek szövege a képernyőhöz igazodik, vagy egy e-könyvből, képregényből PDF-et."
+   ],
+   "excel": [
+    "Excel-táblázatból PDF",
+    "PDF-táblázatból pedig CSV",
+    "Készíts a táblázatodból rendezett PDF-et, vagy mentsd ki a PDF táblázatait egy CSV-fájlba a táblázatkezelődhöz."
+   ],
+   "slides": [
+    "PowerPointból PDF",
+    "PDF-ből pedig újra prezentáció",
+    "Készíts a PowerPointból PDF-et, amelyet bárki meg tud nyitni, vagy a PDF-ből diasort a következő előadásodhoz."
+   ],
+   "heic": [
+    "HEIC-fotókból PDF",
+    "iPhone-fotók, amiket bárki megnyithat",
+    "Az iPhone-fotók nem nyílnak meg mindenhol. Készíts a HEIC-képekből egy PDF-et, amelyet bárki megnyithat, anélkül hogy bárkinek elküldenéd a fotókat."
+   ],
+   "study": [
+    "Jegyzetelj a PDF-ben",
+    "Kiemelés, jegyzet, nyíl, rajz",
+    "Emeld ki a fontos sort, írj mellé jegyzetet, és rajzolj hozzá nyilat. A jegyzeteid a PDF-ben maradnak."
+   ],
+   "order": [
+    "PDF-oldalak jó sorrendben",
+    "Húzd, forgasd, másold, töröld",
+    "Húzd az oldalakat a jó sorrendbe, forgasd el, ami oldalra dőlt, és vedd ki azokat, amelyek nem kellenek."
+   ],
+   "mark": [
+    "Vízjel a PDF minden oldalára",
+    "A saját szöveged vagy logód",
+    "Tedd a neved, a BIZALMAS feliratot vagy a logód minden oldalra. Te választod a méretét, a szögét és azt, hogy mennyire látsszon."
+   ],
+   "crop": [
+    "PDF-oldalak körbevágása",
+    "Fehér szélek le, más papírméret",
+    "Vágd le a fehér széleket, alakítsd az A4-et Letter méretűvé, vagy hagyj helyet a kötésnek. Egy oldalon vagy mindegyiken egyszerre."
+   ],
+   "print": [
+    "PDF nyomtatása füzetként",
+    "Vagy több oldal egy lapra",
+    "Bármelyik PDF-ből készíthetsz hajtogatható, tűzhető füzetet, vagy több oldalt tehetsz egy lapra. Papírt is spórolsz vele."
+   ],
+   "compare": [
+    "Két PDF összevetése",
+    "A két változat egymás mellett",
+    "Nyisd meg egy szerződés két változatát, és nézd meg, mely szavak kerültek bele, változtak meg vagy tűntek el. Semmi nem hagyja el az iPhone-odat."
+   ],
+   "repair": [
+    "Sérült PDF javítása",
+    "Mindent ment, ami még olvasható",
+    "Ha egy PDF nem nyílik meg, még nem biztos, hogy elveszett. A PDF 100 újraépíti a fájlt, és megtart minden oldalt, amelyet még el tud olvasni."
+   ],
+   "private": [
+    "PDF-eszközök felhő nélkül",
+    "Nincs feltöltés, nincs fiók, offline",
+    "Semmit nem tölt fel, és fiók sem kell. Az eszközök magán az iPhone-odon futnak. Internet csak akkor kell nekik, ha egy webcímről töltesz be valamit."
+   ],
+   "markdown": [
+    "Markdownból PDF",
+    "PDF-ből pedig újra Markdown",
+    "Készíts a jegyzeteidből rendezett PDF-et, vagy a PDF-ből Markdownt, címsorokkal, listákkal és táblázatokkal."
+   ],
+   "email": [
+    "E-mail mentése PDF-ként",
+    "Feladóval, dátummal, mellékletekkel",
+    "Őrizz meg egy fontos levelet PDF-ként, feladóval, dátummal és mellékletekkel. Jól jön blokkokhoz, foglalásokhoz és vitás ügyekhez."
+   ],
+   "cv": [
+    "Önéletrajz küldése PDF-ben",
+    "Rendezett, kicsi, küldésre kész",
+    "Készíts az önéletrajzodból PDF-et, tedd mellé a bizonyítványokat, és tömörítsd akkorára, amekkorát a jelentkezéshez kérnek. Mindezt egy appban."
+   ]
+  },
+  "page_keywords": {
+   "sign": [
+    "aláírás"
+   ],
+   "compress": [
+    "tömörítő"
+   ],
+   "merge": [
+    "egyesítés"
+   ],
+   "photos": [
+    "fotó",
+    "kép"
+   ],
+   "ebook": [
+    "epub"
+   ],
+   "word": [
+    "word"
+   ]
+  }
+ }
+}

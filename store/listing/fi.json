@@ -1,0 +1,281 @@
+{
+ "fi": {
+  "name": "PDF 100: Reader & Scanner",
+  "subtitle": "Muokkaus: 100 työkalua yhdessä",
+  "keywords": "editor,converter,maker,skanneri,skannaus,lukija,allekirjoitus,kuva,yhdistä,scan,word,jpg,ocr,heic",
+  "promo": "Skannaa, allekirjoita, muokkaa, yhdistä ja muunna. 100 PDF-työkalua yhdessä sovelluksessa, ja tiedostot pysyvät iPhonessasi. Ei käyttäjätiliä, ei tilausta.",
+  "description": "100 PDF-työkalua yhdessä sovelluksessa. Tiedostosi eivät koskaan poistu iPhonestasi.\n\nSkannaa kirje. Allekirjoita vuokrasopimus. Tee kuvista PDF tai PDF:stä Word-tiedosto. Irrota sivu, yhdistä kaksi tiedostoa, pienennä iso tiedosto. Kaikki tapahtuu puhelimessa, joten se toimii myös lentokoneessa.\n\nMIKSI JUURI TÄMÄ?\n• Yksi sovellus kymmenen sijaan. Työkalu, jota tarvitset ensi kuussa, on jo täällä.\n• Mitään ei lähetetä verkkoon. Ei käyttäjätiliä, ei kirjautumista, ei pilveä.\n• Kaikki 100 työkalua ovat käytössäsi ensimmäisestä päivästä alkaen, mainosten kanssa. Yksi maksu poistaa mainokset. Tilausta ei ole.\n\nMITÄ SAAT\n• Järjestä (16): yhdistä, jaa, vaihda järjestystä, kierrä, poimi sivuja, vertaa kahta versiota\n• Asettelu ja värit (14): rajaus, sivunumerot, ylätunnisteet, vihkot, julisteet, tummat sivut\n• Vie (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, teksti, CSV\n• Luo PDF (20): kuvista, Wordista, Excelistä, PowerPointista, sähköposteista, verkkosivuista ja e-kirjoista\n• Skannaus ja OCR (8): tee skannauksista haettavia, suorista ja siisti ne, kopioi teksti\n• Muokkaa, allekirjoita (12): vaihda sanoja ja kuvia, allekirjoita, täytä lomakkeita, leimaa, korosta\n• Suojaa (8): salasanat, aito mustaus, piilotietojen poisto, allekirjoitus varmenteella\n• Optimoi (3): pakkaus, korjaus, liitteet\n\nHYVÄ TIETÄÄ\n• Mustattu teksti poistuu oikeasti. Sitä ei vain peitetä.\n• Alkuperäinen säilyy aina ennallaan. Jokainen tulos on uusi tiedosto.\n• Vain kolme asiaa tarvitsee verkkoyhteyden: mainokset, kertaosto ja sivun tai tiedoston haku verkko-osoitteesta. Kaikki muu toimii ilman verkkoa.\n• Tekstintunnistus lukee englantia ja yli 20 muuta kieltä, mutta ei vielä suomea. Muut työkalut toimivat kaikenkielisillä tiedostoilla.\n• Sovellus toimii iPhonessa, ja se on englanninkielinen.",
+  "groups": [
+   "Järjestä",
+   "Asettelu ja värit",
+   "Vie",
+   "Luo PDF",
+   "Skannaus ja OCR",
+   "Muokkaa, allekirjoita",
+   "Suojaa",
+   "Optimoi"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF-työkalua, yksi sovellus",
+    ""
+   ],
+   "2": [
+    "Yksi sovellus kymmenen sijaan",
+    "Skannaa, allekirjoita, muokkaa, muunna, yhdistä"
+   ],
+   "3": [
+    "Tiedostot pysyvät iPhonessasi",
+    "Mitään ei lähetetä. Ei käyttäjätiliä."
+   ],
+   "4": [
+    "Allekirjoita ja lähetä",
+    "Piirrä allekirjoitus ja aseta se viivalle"
+   ],
+   "5": [
+    "Vinosta kuvasta siisti sivu",
+    "Suoristaa, kirkastaa, poistaa varjot"
+   ],
+   "6": [
+    "Vaihda sanoja valmiissa PDF:ssä",
+    "Napauta riviä ja kirjoita"
+   ],
+   "7": [
+    "PDF:stä Word, kuva tai e-kirja",
+    "Ja takaisin PDF:ksi 20 tavalla"
+   ],
+   "8": [
+    "Mustattu on poistettu",
+    "Alla ollut teksti on oikeasti poissa"
+   ],
+   "9": [
+    "Kaikki 100 järjestyksessä",
+    ""
+   ],
+   "10": [
+    "Ei tilausta",
+    "Yksi maksu poistaa mainokset"
+   ]
+  },
+  "search": "100 PDF-työkalua, yksi sovellus",
+  "header": "Kaikki, mitä PDF tarvitsee",
+  "why": "Finland is the one Nordic store that suggests \"pdf reader\" before \"pdf scanner\", so reader leads the name, and the Finnish words people do type, \"skannaus\", \"skanneri\", \"pdf-lukija\" and \"allekirjoitus\", fill the keywords.",
+  "terms": [
+   [
+    "pdf reader",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf scanner",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf editor",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf maker",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf-lukija",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "skannaus",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "skanneri",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "allekirjoitus",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Allekirjoita PDF iPhonella",
+    "Piirrä kerran, käytä uudelleen",
+    "Piirrä allekirjoituksesi kerran ja aseta se viivalle. Allekirjoita vuokrasopimus, lähetä se takaisin, valmis. Mitään ei lähetetä palvelimelle."
+   ],
+   "forms": [
+    "Täytä PDF-lomake",
+    "Kirjoita, rastita, valmis",
+    "Kirjoita kenttiin, rastita sopivat kohdat ja allekirjoita lopuksi. Toimii myös lomakkeilla, jotka oli tarkoitettu vain paperille."
+   ],
+   "photos": [
+    "Tee kuvista yksi PDF",
+    "Valitse, järjestä, valmis",
+    "Valitse kuvat, laita ne järjestykseen, niin saat yhden siistin PDF:n. JPG, PNG, HEIC, WebP ja muita, kaikki iPhonessasi."
+   ],
+   "scan": [
+    "Skannaa paperit iPhonella",
+    "Suora, siisti ja helppo lukea",
+    "Pidä iPhonea paperin yllä. PDF 100 löytää reunat, suoristaa sivun ja poistaa varjot. Mitään ei lähetetä palvelimelle."
+   ],
+   "word": [
+    "Muuta PDF Wordiksi",
+    "Tekstiä ja taulukoita, joita voi muokata",
+    "Poimi PDF:n teksti, otsikot ja taulukot Word-tiedostoon, jota voit muokata. Kaikki tapahtuu iPhonessasi, ei palvelimella."
+   ],
+   "docx": [
+    "Tee Wordista PDF",
+    "Valmis lähetettäväksi sekunneissa",
+    "Tee vanhoista ja uusista Word-tiedostoista viimeistellyn näköinen PDF. Sitten voit allekirjoittaa, lukita tai pienentää sen samassa sovelluksessa."
+   ],
+   "compress": [
+    "Pienennä PDF-tiedosto",
+    "Tarpeeksi pieni sähköpostiin",
+    "Liian iso lähetettäväksi? Valitse, kuinka pieni tiedostosta tulee, tai aseta tarkka yläraja. Näet koon ennen tallennusta."
+   ],
+   "merge": [
+    "Yhdistä PDF-tiedostot",
+    "Monta tiedostoa sisään, yksi ulos",
+    "Yhdistä sopimukset, skannaukset ja kuvat yhdeksi PDF:ksi ja vedä ne oikeaan järjestykseen. 100 PDF-työkalua yhdessä sovelluksessa."
+   ],
+   "split": [
+    "Jaa PDF osiin",
+    "Säilytä vain tarvitsemasi sivut",
+    "Tallenna muutama sivu, leikkaa pitkä tiedosto osiin tai jaa se lukujen tai koon mukaan. Alkuperäinen säilyy ennallaan."
+   ],
+   "edit": [
+    "Muokkaa PDF:n tekstiä",
+    "Kirjoitusvirhe, päivämäärä tai hinta",
+    "Napauta riviä ja kirjoita. Korjaa kirjoitusvirhe, muuta päivämäärä tai vaihda kuva PDF:ssä, joka oli jo valmis."
+   ],
+   "redact": [
+    "Mustaa yksityiset tiedot",
+    "Poistettu, ei vain peitetty",
+    "Mustaa nimet, numerot ja osoitteet. Alla oleva teksti poistetaan oikeasti, joten kukaan ei voi enää kopioida sitä."
+   ],
+   "lock": [
+    "Suojaa PDF salasanalla",
+    "Aukeaa vain salasanallasi",
+    "Suojaa palkkalaskelma, sopimus tai lääkärinlausunto salasanalla ennen lähettämistä. Vahva salaus suoraan iPhonessasi."
+   ],
+   "unlock": [
+    "Poista PDF:n salasana",
+    "Tiedostoille, jotka voit jo avata",
+    "Kirjoita salasana viimeisen kerran ja tallenna kopio, joka aukeaa ilman sitä. Tiedostoille, joiden salasanan tiedät."
+   ],
+   "copytext": [
+    "Kopioi teksti kuvasta",
+    "Kirjeet, kirjat, kuitit",
+    "Kopioi teksti kuvasta tai skannauksesta, tai tee koko skannauksesta haettava. Toimii ilman verkkoa. Lukee englantia ja yli 20 muuta kieltä, mutta ei vielä suomea."
+   ],
+   "jpg": [
+    "Muuta PDF JPG-kuviksi",
+    "Tai PNG, HEIC tai WebP",
+    "Tallenna PDF-sivut kuvina, joita voit julkaista, lähettää tai pitää Kuvat-sovelluksessa. Valitset itse koon ja tiedostomuodon."
+   ],
+   "ebook": [
+    "Lue PDF e-kirjana",
+    "Teksti mukautuu näyttöösi",
+    "Tee PDF:stä EPUB, jonka teksti mukautuu näyttöön, tai muuta e-kirja tai sarjakuva PDF:ksi."
+   ],
+   "excel": [
+    "Tee Excelistä PDF",
+    "Ja PDF:n taulukoista CSV",
+    "Tee laskentataulukosta siisti PDF tai poimi PDF:n taulukot CSV-tiedostoon taulukkolaskentaa varten."
+   ],
+   "slides": [
+    "Tee PowerPointista PDF",
+    "Ja PDF:stä taas diat",
+    "Tee PowerPointista PDF, jonka kuka tahansa voi avata, tai muuta PDF dioiksi seuraavaa esitystäsi varten."
+   ],
+   "heic": [
+    "Muuta HEIC-kuvat PDF:ksi",
+    "iPhone-kuvat, jotka kaikki voivat avata",
+    "iPhonen kuvat eivät aukea kaikkialla. Tee HEIC-kuvista yksi PDF, jonka kaikki voivat avata, lähettämättä kuvia kenellekään."
+   ],
+   "study": [
+    "Korosta ja tee muistiinpanoja",
+    "Korostuksia, nuolia, piirroksia",
+    "Korosta tärkeä rivi, kirjoita muistiinpano viereen ja piirrä siihen nuoli. Muistiinpanosi pysyvät PDF:ssä."
+   ],
+   "order": [
+    "Sivut oikeaan järjestykseen",
+    "Vedä, kierrä, kopioi, poista",
+    "Vedä PDF:n sivut oikeaan järjestykseen, käännä kyljellään olevat oikein päin ja poista ne, joita et tarvitse."
+   ],
+   "mark": [
+    "Lisää vesileima PDF:ään",
+    "Oma teksti tai logo joka sivulle",
+    "Lisää nimesi, LUOTTAMUKSELLINEN tai logosi joka sivulle. Valitse koko, kulma ja se, kuinka vahvasti leima näkyy."
+   ],
+   "crop": [
+    "Rajaa PDF:n sivut",
+    "Reunat pois, paperikoko vaihtoon",
+    "Leikkaa valkoiset reunat pois, vaihda A4 Letter-kokoon tai lisää tilaa sidontaa varten. Yksi sivu tai kaikki kerralla."
+   ],
+   "print": [
+    "Tulosta PDF vihkona",
+    "Tai monta sivua samalle arkille",
+    "Tee mistä tahansa PDF:stä vihko, jonka voit taittaa ja nitoa, tai sijoita monta sivua samalle arkille. Säästää myös paperia."
+   ],
+   "compare": [
+    "Vertaa kahta PDF:ää",
+    "Molemmat versiot vierekkäin",
+    "Avaa sopimuksesta kaksi versiota ja katso, mitä sanoja on lisätty, muutettu tai poistettu. Mikään ei poistu iPhonestasi."
+   ],
+   "repair": [
+    "Korjaa rikkinäinen PDF",
+    "Pelastaa kaiken, minkä voi lukea",
+    "PDF, joka ei aukea, ei ole aina menetetty. PDF 100 rakentaa tiedoston uudelleen ja säilyttää jokaisen sivun, jonka se pystyy lukemaan."
+   ],
+   "private": [
+    "PDF-työkalut ilman pilveä",
+    "Ei tiliä, ei palvelinta, toimii ilman nettiä",
+    "Mitään ei lähetetä palvelimelle, etkä tarvitse käyttäjätiliä. Työkalut toimivat suoraan iPhonessasi. Ne tarvitsevat nettiä vain, kun haet jotain verkko-osoitteesta."
+   ],
+   "markdown": [
+    "Muuta Markdown PDF:ksi",
+    "Ja PDF takaisin Markdowniksi",
+    "Tee muistiinpanoistasi siisti PDF tai muuta PDF Markdowniksi otsikoineen, luetteloineen ja taulukoineen."
+   ],
+   "email": [
+    "Tallenna sähköposti PDF:nä",
+    "Lähettäjä, päiväys ja liitteet mukana",
+    "Säilytä tärkeä viesti PDF:nä lähettäjineen, päiväyksineen ja liitteineen. Kätevä kuitteja, varauksia ja riitatilanteita varten."
+   ],
+   "cv": [
+    "Lähetä CV PDF:nä",
+    "Siisti, pieni ja valmis lähetettäväksi",
+    "Tee CV:stäsi PDF, liitä mukaan todistukset ja pienennä tiedosto hakemukseen sopivaksi. Kaikki yhdessä sovelluksessa."
+   ]
+  },
+  "page_keywords": {
+   "sign": [
+    "allekirjoitus"
+   ],
+   "photos": [
+    "kuva"
+   ],
+   "merge": [
+    "yhdistä"
+   ],
+   "word": [
+    "word"
+   ],
+   "jpg": [
+    "jpg"
+   ],
+   "copytext": [
+    "ocr"
+   ],
+   "heic": [
+    "heic"
+   ]
+  }
+ }
+}

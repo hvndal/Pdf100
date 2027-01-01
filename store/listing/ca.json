@@ -1,0 +1,279 @@
+{
+ "ca": {
+  "name": "PDF 100: Escanejar i Signar",
+  "subtitle": "100 eines en 1: editar i unir",
+  "keywords": "fotos,document,fitxer,imatge,omplir,combinar,digitalitzar,converter,reader,creator,compressor,heic",
+  "promo": "Escaneja, signa, edita, converteix i uneix. 100 eines de PDF en una sola app, i els teus fitxers no surten de l’iPhone. Sense compte i sense pujar res.",
+  "description": "100 eines de PDF en una sola app. I els teus fitxers no surten mai de l’iPhone.\n\nEscaneja una carta. Signa un contracte de lloguer. Converteix fotos en PDF, o un PDF en Word. Treu una pàgina, ajunta dos fitxers, alleugereix el que pesa massa. Tot es fa al telèfon mateix, així que també funciona dalt d’un avió.\n\nPER QUÈ AQUESTA?\n• Una app en lloc de deu. L’eina que necessitaràs el mes que ve ja és aquí.\n• No es puja res. Sense compte, sense registre, sense núvol.\n• Les 100 eines funcionen des del primer dia, amb anuncis. Un sol pagament els treu. No hi ha subscripció.\n\nQUÈ HI TROBARÀS\n• Organitzar (16): unir, dividir, reordenar, girar, extreure, comparar dues versions\n• Disseny i color (14): retallar, números de pàgina, capçaleres, fullets, pòsters, pàgines fosques\n• Exportar (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, text, CSV\n• Crear PDF (20): fotos, Word, Excel, PowerPoint, correus, pàgines web, ebooks\n• Escanejar i OCR (8): cercar text en els documents escanejats, redreçar-los, netejar-los, copiar-ne el text\n• Editar i signar (12): canviar paraules i imatges, signar, omplir formularis, posar segells, ressaltar\n• Protegir (8): contrasenyes, censura real, eliminació de dades ocultes, signatures amb certificat\n• Optimitzar (3): comprimir, reparar, fitxers adjunts\n\nCONVÉ SABER\n• El text censurat s’elimina de debò. No queda només tapat.\n• L’original es queda com estava. Cada resultat és un fitxer nou.\n• Només tres coses necessiten connexió: els anuncis, el pagament únic i el que baixis d’una adreça web. La resta funciona sense connexió.\n• El reconeixement de text llegeix l’anglès i més de 20 altres idiomes, però el català encara no. Les altres eines van bé amb documents en qualsevol idioma.\n• L’app funciona a l’iPhone i les pantalles són en anglès.",
+  "groups": [
+   "Organitzar",
+   "Disseny i color",
+   "Exportar",
+   "Crear PDF",
+   "Escanejar i OCR",
+   "Editar i signar",
+   "Protegir",
+   "Optimitzar"
+  ],
+  "shots": {
+   "1": [
+    "100 eines de PDF en una sola app",
+    ""
+   ],
+   "2": [
+    "Una app en lloc de deu",
+    "Escaneja, signa, edita, converteix, uneix, comprimeix"
+   ],
+   "3": [
+    "Tot es queda al teu iPhone",
+    "No es puja res. Sense compte."
+   ],
+   "4": [
+    "Signa i envia",
+    "Dibuixa la signatura i posa-la al seu lloc"
+   ],
+   "5": [
+    "Foto torta, pàgina neta",
+    "Redreça, aclareix i treu les ombres"
+   ],
+   "6": [
+    "Canvia paraules d’un PDF",
+    "Toca una línia i escriu"
+   ],
+   "7": [
+    "De PDF a Word, fotos o ebook",
+    "I 20 maneres de tornar a PDF"
+   ],
+   "8": [
+    "Censura que esborra de debò",
+    "El text de sota desapareix del tot"
+   ],
+   "9": [
+    "Les 100, ben endreçades",
+    ""
+   ],
+   "10": [
+    "Sense subscripció",
+    "Un sol pagament treu els anuncis"
+   ]
+  },
+  "search": "100 eines de PDF en una sola app",
+  "header": "Tot el que demana el teu PDF",
+  "why": "Spain's suggestions show no Catalan words, so the wording is plain Catalan, but editar, unir, combinar and fotos are spelled the same in Spanish and match \"editar pdf\", \"combinar pdf\" and \"fotos a pdf\", and the English words typed in Spain (\"pdf converter\", \"pdf reader\", \"pdf compressor\") fill what es-ES leaves out.",
+  "terms": [
+   [
+    "editar pdf",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "combinar pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "fotos a pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf converter",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf reader",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf compressor",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "escanejar document",
+    "name + keywords",
+    "unscored"
+   ],
+   [
+    "signar document",
+    "name + keywords",
+    "unscored"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Signa un PDF a l’iPhone",
+    "Dibuixa la signatura una sola vegada",
+    "Dibuixa la teva signatura un cop i posa-la a la línia. Signes el contracte de lloguer, el retornes i ja està. Tot passa al teu iPhone."
+   ],
+   "forms": [
+    "Omple un formulari PDF",
+    "Escriu a les caselles, marca i ja està",
+    "Escriu a les caselles, marca el que calgui i signa a baix. També va bé per a formularis pensats només per al paper."
+   ],
+   "photos": [
+    "Converteix fotos en PDF",
+    "Tria-les, ordena-les i llest",
+    "Tria les imatges, posa-les en ordre i tindràs un únic PDF ben endreçat. JPG, PNG, HEIC, WebP i més, sense sortir de l’iPhone."
+   ],
+   "scan": [
+    "Escaneja documents",
+    "Rectes, nets i fàcils de llegir",
+    "Enfoca el full amb l’iPhone. PDF 100 troba les vores, redreça la pàgina i treu les ombres. No es puja res."
+   ],
+   "word": [
+    "Passa un PDF a Word",
+    "Amb text i taules que pots editar",
+    "Treu el text, els títols i les taules d’un PDF i porta’ls a un fitxer de Word editable. Es fa al teu iPhone, no en un servidor."
+   ],
+   "docx": [
+    "De Word a PDF",
+    "A punt per enviar en uns segons",
+    "Converteix fitxers de Word, nous o antics, en un PDF ben presentat. Després signa’l, protegeix-lo o redueix-lo a la mateixa app."
+   ],
+   "compress": [
+    "Comprimeix un PDF",
+    "Perquè càpiga en un correu",
+    "Pesa massa per enviar-lo? Tria fins on el vols reduir o posa-hi un límit exacte. Veus la mida abans de desar."
+   ],
+   "merge": [
+    "Combina diversos PDF",
+    "De molts fitxers, només un",
+    "Ajunta contractes, pàgines escanejades i fotos en un sol PDF i arrossega-ho tot per posar-ho en ordre. 100 eines de PDF en una app."
+   ],
+   "split": [
+    "Divideix un PDF",
+    "Queda’t només les pàgines que vulguis",
+    "Desa unes quantes pàgines, talla un fitxer llarg en parts o separa’l per capítols o per mida. L’original no canvia."
+   ],
+   "edit": [
+    "Edita el text d’un PDF",
+    "Una errada, una data o un preu",
+    "Toca una línia i escriu. Corregeix una errada, canvia una data o substitueix una imatge en un PDF que ja estava acabat."
+   ],
+   "redact": [
+    "Censura dades privades",
+    "S’esborren, no només es tapen",
+    "Censura noms, números i adreces. El text de sota s’elimina de debò, de manera que ningú no el pot copiar després."
+   ],
+   "lock": [
+    "Posa contrasenya a un PDF",
+    "Només s’obre amb la teva contrasenya",
+    "Protegeix una nòmina, un contracte o un informe mèdic abans d’enviar-lo. Xifratge fort, a l’iPhone mateix."
+   ],
+   "unlock": [
+    "Treu la contrasenya d’un PDF",
+    "Per a fitxers que ja pots obrir",
+    "Escriu la contrasenya per última vegada i desa una còpia que s’obre sense. Només per a fitxers dels quals saps la contrasenya."
+   ],
+   "copytext": [
+    "Copia el text d’una foto",
+    "Cartes, llibres, tiquets",
+    "Treu les paraules d’una foto o d’un document escanejat i enganxa-les on vulguis, sense connexió. Reconeix l’anglès i més de 20 altres idiomes, però el català encara no."
+   ],
+   "jpg": [
+    "Passa un PDF a JPG",
+    "També a PNG, HEIC i WebP",
+    "Desa les pàgines d’un PDF com a imatges per publicar-les, enviar-les o tenir-les a Fotos. Tu tries la mida i el format."
+   ],
+   "ebook": [
+    "Llegeix un PDF com a ebook",
+    "El text s’adapta a la teva pantalla",
+    "Converteix un PDF en un EPUB amb el text a la mida de la pantalla, o passa un ebook o un còmic a PDF."
+   ],
+   "excel": [
+    "D’Excel a PDF",
+    "I les taules d’un PDF a CSV",
+    "Converteix un full de càlcul en un PDF net, o treu les taules d’un PDF a un fitxer CSV per al teu full de càlcul."
+   ],
+   "slides": [
+    "Presentacions en PDF",
+    "I un PDF en diapositives",
+    "Converteix un PowerPoint en un PDF que tothom pot obrir, o un PDF en diapositives per a la teva pròxima xerrada."
+   ],
+   "heic": [
+    "Fotos de l’iPhone a PDF",
+    "De HEIC a un PDF que tothom obre",
+    "Les fotos de l’iPhone no s’obren a tot arreu. Passa les imatges HEIC a un PDF que sí que s’obre, sense enviar-les a ningú."
+   ],
+   "study": [
+    "Ressalta i pren notes",
+    "Marques, notes, fletxes i dibuixos",
+    "Ressalta la línia que importa, escriu una nota al costat i assenyala-la amb una fletxa. Les notes es queden al PDF."
+   ],
+   "order": [
+    "Ordena les pàgines",
+    "Arrossega, gira, copia, elimina",
+    "Arrossega les pàgines fins al seu lloc, gira les que han quedat de costat i treu les que no necessites."
+   ],
+   "mark": [
+    "Posa una marca d’aigua",
+    "El teu text o logo a cada pàgina",
+    "Posa el teu nom, CONFIDENCIAL o el teu logo a totes les pàgines. Tria la mida, l’angle i la intensitat."
+   ],
+   "crop": [
+    "Retalla les pàgines",
+    "Treu vores blanques o canvia el paper",
+    "Treu les vores blanques, passa de carta a A4 o deixa marge per enquadernar. Una pàgina o totes alhora."
+   ],
+   "print": [
+    "Imprimeix un fullet",
+    "O diverses pàgines en un full",
+    "Converteix un PDF en un fullet per plegar i grapar, o posa diverses pàgines en un sol full. Així també estalvies paper."
+   ],
+   "compare": [
+    "Mira què ha canviat",
+    "Dues versions, l’una al costat de l’altra",
+    "Obre dues versions d’un contracte i mira quines paraules s’han afegit, canviat o tret. Res no surt del teu iPhone."
+   ],
+   "repair": [
+    "Repara un PDF malmès",
+    "Salva tot el que encara es pot llegir",
+    "Un PDF que no s’obre no sempre està perdut. PDF 100 refà el fitxer i conserva cada pàgina que encara pot llegir."
+   ],
+   "private": [
+    "Els teus PDF, sense núvol",
+    "No es puja res. Sense compte ni connexió",
+    "No es puja cap fitxer i no cal cap compte. Les eines funcionen a l’iPhone mateix. Només necessiten internet si escrius una adreça web."
+   ],
+   "markdown": [
+    "De Markdown a PDF",
+    "I també de PDF a Markdown",
+    "Converteix les teves notes en un PDF net, o un PDF en Markdown amb els títols, les llistes i les taules."
+   ],
+   "email": [
+    "Desa un correu en PDF",
+    "Amb remitent, data i fitxers adjunts",
+    "Guarda un missatge important en PDF, amb remitent, data i fitxers adjunts. Útil per a rebuts, reserves i reclamacions."
+   ],
+   "cv": [
+    "Envia el currículum en PDF",
+    "Net, lleuger i a punt per enviar",
+    "Passa el currículum a PDF, afegeix-hi els certificats, ajusta’l a la mida que demana el formulari i envia’l. Tot a la mateixa app."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "fotos",
+    "imatge"
+   ],
+   "forms": [
+    "omplir"
+   ],
+   "merge": [
+    "combinar"
+   ],
+   "compress": [
+    "compressor"
+   ],
+   "heic": [
+    "heic"
+   ],
+   "scan": [
+    "digitalitzar"
+   ]
+  }
+ }
+}

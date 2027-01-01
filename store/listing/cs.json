@@ -1,0 +1,282 @@
+{
+ "cs": {
+  "name": "PDF 100: Skener a editor",
+  "subtitle": "100 nástrojů: čtečka i podpis",
+  "keywords": "scanner,reader,dokumentů,skenování,fotek,jpg,word,elektronický,formuláře,spojit,zmenšit,převod,ocr",
+  "promo": "Skenujte, podepisujte, upravujte, převádějte a spojujte. 100 PDF nástrojů v jedné aplikaci a soubory zůstanou ve vašem iPhonu. Bez účtu a bez nahrávání.",
+  "description": "100 PDF nástrojů v jedné aplikaci. Vaše soubory nikdy neopustí iPhone.\n\nNaskenujte dopis z úřadu. Podepište nájemní smlouvu. Udělejte z fotek PDF, nebo z PDF dokument ve Wordu. Vyjměte jednu stránku, spojte dva soubory, zmenšete ten příliš velký. Všechno se odehrává přímo v telefonu, takže to funguje i v letadle.\n\nPROČ ZROVNA TAHLE?\n• Jedna aplikace místo deseti. Nástroj, který budete potřebovat za měsíc, už tu je.\n• Nic se nikam nenahrává. Žádný účet, žádné přihlašování, žádný cloud.\n• Všech 100 nástrojů funguje od prvního dne, s reklamami. Jedna platba reklamy odstraní. Žádné předplatné.\n\nCO JE UVNITŘ\n• Uspořádání (16): sloučení, rozdělení, změna pořadí, otáčení, vyjmutí stránek, porovnání dvou verzí\n• Vzhled a barvy (14): ořez, čísla stránek, záhlaví, brožury, plakáty, tmavé stránky\n• Export (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, text, CSV\n• Tvorba PDF (20): z fotek, Wordu, Excelu, PowerPointu, e-mailů, webových stránek i e-knih\n• Skenování a OCR (8): skeny, ve kterých se dá hledat, narovnání, vyčištění, kopírování textu\n• Úpravy a podpis (12): změna slov a obrázků, podpis, vyplňování formulářů, razítka, zvýraznění\n• Ochrana (8): hesla, skutečné začernění, odstranění skrytých údajů, podpisy s certifikátem\n• Optimalizace (3): komprese, oprava, přílohy\n\nDOBRÉ VĚDĚT\n• Začernění text opravdu odstraní, nejen zakryje.\n• Originál zůstane vždy tak, jak byl. Každý výsledek je nový soubor.\n• Připojení potřebují jen reklamy, jednorázový nákup a načtení stránky nebo souboru z webové adresy. Všechno ostatní funguje offline.\n• Aplikace funguje na iPhonu a její obrazovky jsou v angličtině.",
+  "groups": [
+   "Uspořádání",
+   "Vzhled a barvy",
+   "Export",
+   "Tvorba PDF",
+   "Skenování a OCR",
+   "Úpravy a podpis",
+   "Ochrana",
+   "Optimalizace"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF nástrojů v jedné aplikaci",
+    ""
+   ],
+   "2": [
+    "Jedna aplikace místo deseti",
+    "Skenujte, podepisujte, upravujte, převádějte, spojujte"
+   ],
+   "3": [
+    "Soubory zůstanou ve vašem iPhonu",
+    "Nic se nikam nenahrává. Bez účtu."
+   ],
+   "4": [
+    "Podepište smlouvu a pošlete ji",
+    "Nakreslete podpis a umístěte ho na řádek"
+   ],
+   "5": [
+    "Z křivé fotky čistý sken",
+    "Narovná, zesvětlí, přečte text"
+   ],
+   "6": [
+    "Přepište slova v hotovém PDF",
+    "Klepněte na řádek a pište"
+   ],
+   "7": [
+    "PDF do Wordu, fotek i e-knihy",
+    "A 20 cest zpátky do PDF"
+   ],
+   "8": [
+    "Začerněte to jednou provždy",
+    "Text pod tím opravdu zmizí"
+   ],
+   "9": [
+    "Celá stovka, pěkně seřazená",
+    ""
+   ],
+   "10": [
+    "Žádné předplatné",
+    "Jedna platba odstraní reklamy"
+   ]
+  },
+  "search": "100 PDF nástrojů v jedné aplikaci",
+  "header": "Vše, co vaše PDF potřebuje",
+  "why": "Czechs type \"pdf skener\", \"pdf editor\", \"skener dokumentu\", \"podpis pdf\" and \"elektronicky podpis\", so skener and editor share the name, the reader and signature go in the subtitle and the keywords add \"formuláře\" and \"spojit\", while the Slovak name carries the whole phrase \"skener dokumentov\".",
+  "terms": [
+   [
+    "pdf skener",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf editor",
+    "name",
+    "suggested"
+   ],
+   [
+    "podpis pdf",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "skener dokumentu",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "elektronicky podpis",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "skener fotek",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf scanner",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "zmenšit pdf",
+    "keywords",
+    "unscored"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Podepište PDF na iPhonu",
+    "Nakreslíte jednou, použijete znovu",
+    "Nakreslete podpis jednou a umístěte ho na řádek. Podepište pracovní smlouvu, pošlete ji zpátky a je hotovo. Všechno proběhne přímo v iPhonu."
+   ],
+   "forms": [
+    "Vyplňte formulář v PDF",
+    "Vepsat, zaškrtnout, hotovo",
+    "Pište přímo do políček, zaškrtněte, co platí, a dole se podepište. Poradí si i s formuláři, které vznikly jen pro papír."
+   ],
+   "photos": [
+    "Spojte fotky do jednoho PDF",
+    "Vyberte, seřaďte, hotovo",
+    "Vyberte fotky, seřaďte je a máte jedno úhledné PDF. JPG, PNG, HEIC, WebP a další, všechno přímo v iPhonu."
+   ],
+   "scan": [
+    "Skenujte dokumenty iPhonem",
+    "Rovně, čistě, čitelně",
+    "Podržte iPhone nad stránkou. PDF 100 najde okraje, narovná list a odstraní stíny. Nic se nikam nenahrává."
+   ],
+   "word": [
+    "Převeďte PDF do Wordu",
+    "Text a tabulky k úpravám",
+    "Dostaňte text, nadpisy a tabulky z PDF do souboru Word, který můžete upravovat. Děje se to v iPhonu, ne na serveru."
+   ],
+   "docx": [
+    "Udělejte z Wordu PDF",
+    "Za pár sekund k odeslání",
+    "Udělejte ze souboru Word, starého i nového, PDF, které dobře vypadá. Ve stejné aplikaci ho pak podepíšete, zamknete nebo zmenšíte."
+   ],
+   "compress": [
+    "Zmenšete příliš velké PDF",
+    "Aby prošlo e-mailem",
+    "Nejde poslat, protože je moc velké? Zvolte, jak malé má být, nebo zadejte přesný limit. Velikost uvidíte ještě před uložením."
+   ],
+   "merge": [
+    "Spojte víc PDF do jednoho",
+    "Víc souborů dovnitř, jeden ven",
+    "Spojte smlouvy, skeny a fotky do jednoho PDF a přetáhněte je do správného pořadí. 100 PDF nástrojů v jedné aplikaci."
+   ],
+   "split": [
+    "Rozdělte PDF na části",
+    "Nechte si jen stránky, které chcete",
+    "Uložte si pár stránek, rozstříhejte dlouhý soubor na části nebo ho rozdělte podle kapitol či velikosti. Originál zůstane beze změny."
+   ],
+   "edit": [
+    "Upravte text v PDF",
+    "Opravte překlep, datum nebo cenu",
+    "Klepněte na řádek a pište. Opravte překlep, změňte datum nebo vyměňte obrázek v PDF, které už bylo hotové."
+   ],
+   "redact": [
+    "Začerněte soukromé údaje",
+    "Odstraněné, ne jen zakryté",
+    "Začerněte jména, čísla a adresy. Text pod tím opravdu zmizí, takže ho už nikdo nezkopíruje."
+   ],
+   "lock": [
+    "Zamkněte PDF heslem",
+    "Otevře se jen s heslem",
+    "Než pošlete výplatní pásku, smlouvu nebo lékařskou zprávu, zamkněte je heslem. Silné šifrování přímo v iPhonu."
+   ],
+   "unlock": [
+    "Odstraňte heslo z PDF",
+    "Pro soubory, které můžete otevřít",
+    "Zadejte heslo naposledy a uložte kopii, která se otevře bez něj. Pro soubory, ke kterým heslo znáte."
+   ],
+   "copytext": [
+    "Zkopírujte text z fotky",
+    "Dopisy, knihy, účtenky",
+    "Vytáhněte slova z fotky nebo skenu a vložte je kamkoli. Nebo zařiďte, aby se dalo hledat v celém skenu. Funguje i bez internetu."
+   ],
+   "jpg": [
+    "Převeďte stránky PDF na JPG",
+    "JPG, PNG, HEIC nebo WebP",
+    "Uložte stránky PDF jako obrázky, které zveřejníte, pošlete nebo si necháte ve Fotkách. Velikost i formát si zvolíte sami."
+   ],
+   "ebook": [
+    "Čtěte PDF jako e-knihu",
+    "Text, který sedí na displej",
+    "Převeďte PDF do EPUB s textem, který se přizpůsobí displeji, nebo udělejte PDF z e-knihy či komiksu."
+   ],
+   "excel": [
+    "Převeďte Excel do PDF",
+    "A tabulky z PDF do CSV",
+    "Udělejte z tabulky přehledné PDF, nebo vytáhněte tabulky z PDF do souboru CSV pro svůj tabulkový program."
+   ],
+   "slides": [
+    "Převeďte prezentaci do PDF",
+    "A PDF zpátky na snímky",
+    "Udělejte z PowerPointu PDF, které otevře každý, nebo převeďte PDF na snímky pro další přednášku."
+   ],
+   "heic": [
+    "Fotky z iPhonu do PDF",
+    "Z HEIC do PDF, které otevře každý",
+    "Fotky z iPhonu se neotevřou všude. Převeďte obrázky HEIC do jednoho PDF, které otevře každý, aniž byste je někomu posílali."
+   ],
+   "study": [
+    "Zvýrazňujte a pište poznámky",
+    "Zvýraznění, poznámky, šipky, kresby",
+    "Zvýrazněte důležitý řádek, připište k němu poznámku a nakreslete šipku. Vaše poznámky zůstanou v PDF."
+   ],
+   "order": [
+    "Seřaďte stránky v PDF",
+    "Přetáhnout, otočit, kopírovat, smazat",
+    "Přetáhněte stránky do správného pořadí, otočte ty, které leží na boku, a vyhoďte ty, které nepotřebujete."
+   ],
+   "mark": [
+    "Přidejte do PDF vodoznak",
+    "Váš text nebo logo na každé stránce",
+    "Dejte na každou stránku své jméno, slovo DŮVĚRNÉ nebo logo. Zvolte velikost, úhel i to, jak výrazný má vodoznak být."
+   ],
+   "crop": [
+    "Ořízněte stránky PDF",
+    "Bez bílých okrajů, jiný formát papíru",
+    "Odřízněte bílé okraje, změňte formát Letter na A4 nebo přidejte místo na vazbu. Jednu stránku, nebo všechny najednou."
+   ],
+   "print": [
+    "Vytiskněte PDF jako brožuru",
+    "Nebo víc stránek na jeden list",
+    "Udělejte z PDF brožuru na složení a sešití, nebo dejte víc stránek na jeden list. Ušetříte i papír."
+   ],
+   "compare": [
+    "Podívejte se, co se změnilo",
+    "Dvě verze vedle sebe",
+    "Otevřete dvě verze smlouvy a uvidíte, která slova přibyla, změnila se nebo zmizela. Z iPhonu nic neodchází."
+   ],
+   "repair": [
+    "Opravte poškozené PDF",
+    "Zachrání vše, co jde přečíst",
+    "PDF, které nejde otevřít, nemusí být ztracené. PDF 100 soubor znovu sestaví a zachová každou stránku, kterou ještě dokáže přečíst."
+   ],
+   "private": [
+    "Práce s PDF bez cloudu",
+    "Bez nahrávání, bez účtu, offline",
+    "Nic se nikam nenahrává a účet nepotřebujete. Nástroje běží přímo ve vašem iPhonu. Připojení potřebují, jen když zadáte webovou adresu."
+   ],
+   "markdown": [
+    "Převeďte Markdown do PDF",
+    "A PDF zpátky do Markdownu",
+    "Udělejte z poznámek přehledné PDF, nebo převeďte PDF do Markdownu i s nadpisy, seznamy a tabulkami."
+   ],
+   "email": [
+    "Uložte e-mail jako PDF",
+    "S odesílatelem, datem a přílohami",
+    "Uchovejte důležitou zprávu jako PDF, s odesílatelem, datem a přílohami. Hodí se u účtenek, rezervací a sporů."
+   ],
+   "cv": [
+    "Pošlete životopis v PDF",
+    "Přehledný, malý a připravený k odeslání",
+    "Udělejte ze životopisu PDF, přidejte certifikáty, zmenšete ho, aby ho formulář přijal, a pošlete. Všechno v jedné aplikaci."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "fotek",
+    "jpg"
+   ],
+   "word": [
+    "word"
+   ],
+   "forms": [
+    "formuláře"
+   ],
+   "merge": [
+    "spojit"
+   ],
+   "compress": [
+    "zmenšit"
+   ],
+   "sign": [
+    "elektronický"
+   ],
+   "copytext": [
+    "ocr"
+   ]
+  }
+ }
+}

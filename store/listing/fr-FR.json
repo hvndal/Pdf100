@@ -1,0 +1,280 @@
+{
+ "fr-FR": {
+  "name": "PDF 100: Scanner et Modifier",
+  "subtitle": "100 outils en 1 : lire, signer",
+  "keywords": "convertir,convertisseur,document,photo,image,fusionner,compresser,remplir,word,jpg,signature,editor",
+  "promo": "Scannez, signez, modifiez, convertissez, fusionnez. 100 outils PDF en une seule app, et vos fichiers ne quittent jamais votre iPhone. Sans compte ni abonnement.",
+  "description": "100 outils PDF en une seule app. Et vos fichiers ne quittent jamais votre iPhone.\n\nScannez un courrier. Signez un bail. Transformez vos photos en PDF, ou un PDF en Word. Retirez une page, réunissez deux fichiers, allégez un document trop lourd. Tout se passe sur le téléphone, même en avion.\n\nPOURQUOI CELLE-CI ?\n• Une app au lieu de dix. L’outil dont vous aurez besoin le mois prochain est déjà là.\n• Rien n’est mis en ligne. Pas de compte, pas d’inscription, pas de cloud.\n• Les 100 outils fonctionnent dès le premier jour, avec des publicités. Un seul paiement les supprime. Il n’y a pas d’abonnement.\n\nCE QU’ELLE CONTIENT\n• Organiser (16) : fusionner, diviser, réordonner, pivoter, extraire, comparer deux versions\n• Mise en page, couleur (14) : rogner, numéroter les pages, en-têtes, livrets, affiches, pages sombres\n• Exporter (19) : Word, PowerPoint, JPG, PNG, HEIC, EPUB, texte, CSV\n• Créer un PDF (20) : photos, Word, Excel, PowerPoint, e-mails, pages web, ebooks\n• Scan et OCR (8) : chercher un mot dans vos scans, les redresser, les nettoyer, copier le texte\n• Modifier et signer (12) : changer des mots et des images, signer, remplir des formulaires, tamponner, surligner\n• Protéger (8) : mots de passe, vrai caviardage, suppression des données cachées, signatures par certificat\n• Optimiser (3) : compresser, réparer, pièces jointes\n\nBON À SAVOIR\n• Le caviardage efface vraiment le texte. Il ne se contente pas de le masquer.\n• Votre original reste intact. Chaque résultat est un nouveau fichier.\n• Trois choses seulement demandent une connexion : les publicités, le paiement unique et le chargement d’une page ou d’un fichier depuis une adresse web. Tout le reste fonctionne hors ligne.\n• L’app fonctionne sur iPhone et ses écrans sont en anglais.",
+  "groups": [
+   "Organiser",
+   "Mise en page, couleur",
+   "Exporter",
+   "Créer un PDF",
+   "Scan et OCR",
+   "Modifier et signer",
+   "Protéger",
+   "Optimiser"
+  ],
+  "shots": {
+   "1": [
+    "100 outils PDF en une seule app",
+    ""
+   ],
+   "2": [
+    "Une app au lieu de dix",
+    "Scanner, signer, modifier, convertir, fusionner, alléger"
+   ],
+   "3": [
+    "Tout reste sur votre iPhone",
+    "Rien n’est mis en ligne. Aucun compte à créer."
+   ],
+   "4": [
+    "Signez, envoyez, c’est réglé",
+    "Tracez votre signature et posez-la sur la ligne"
+   ],
+   "5": [
+    "Photo de travers, page nette",
+    "Redresse, éclaircit et reconnaît le texte"
+   ],
+   "6": [
+    "Changez les mots d’un PDF",
+    "Touchez une ligne et écrivez"
+   ],
+   "7": [
+    "PDF en Word, photos ou ebook",
+    "Et 20 façons de revenir au PDF"
+   ],
+   "8": [
+    "Caviardez pour de bon",
+    "Le texte en dessous a vraiment disparu"
+   ],
+   "9": [
+    "Les 100, bien rangés",
+    ""
+   ],
+   "10": [
+    "Sans abonnement",
+    "Un seul paiement supprime les publicités"
+   ]
+  },
+  "search": "100 outils PDF en une seule app",
+  "header": "Tout ce qu’il faut à vos PDF",
+  "why": "France suggests \"scanner pdf\", \"modifier pdf\" and \"signer document\", so scanner and modifier make the name and signer the subtitle, while fr-CA uses numériser, combiner and courriel instead.",
+  "terms": [
+   [
+    "scanner pdf",
+    "name",
+    "suggested"
+   ],
+   [
+    "modifier pdf",
+    "name",
+    "suggested"
+   ],
+   [
+    "signer document",
+    "subtitle + keywords",
+    "suggested"
+   ],
+   [
+    "convertisseur pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "photo en pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "fusionner pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "remplir document",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "jpg en pdf",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Signez un PDF sur iPhone",
+    "Tracez votre signature une seule fois",
+    "Tracez votre signature une fois et posez-la sur la ligne. Le bail est signé, renvoyé, c’est réglé. Tout se passe sur votre iPhone."
+   ],
+   "forms": [
+    "Remplissez un formulaire PDF",
+    "Écrivez dans les cases, cochez, c’est fait",
+    "Écrivez dans les cases, cochez ce qu’il faut, signez en bas. Ça marche aussi avec les formulaires prévus pour le papier."
+   ],
+   "photos": [
+    "Mettez vos photos en PDF",
+    "Choisissez, classez, c’est prêt",
+    "Choisissez vos images, mettez-les dans l’ordre et obtenez un seul PDF bien net. JPG, PNG, HEIC, WebP et d’autres, sans quitter l’iPhone."
+   ],
+   "scan": [
+    "Scannez vos documents",
+    "Droits, propres, faciles à lire",
+    "Tenez l’iPhone au-dessus de la feuille. PDF 100 repère les bords, redresse la page et efface les ombres. Rien n’est mis en ligne."
+   ],
+   "word": [
+    "Convertissez un PDF en Word",
+    "Texte et tableaux modifiables",
+    "Récupérez le texte, les titres et les tableaux d’un PDF dans un fichier Word modifiable. Tout se fait sur votre iPhone, pas sur un serveur."
+   ],
+   "docx": [
+    "Passez de Word à PDF",
+    "Prêt à envoyer en quelques secondes",
+    "Transformez vos fichiers Word, récents ou anciens, en un PDF soigné. Ensuite, signez-le, verrouillez-le ou allégez-le dans la même app."
+   ],
+   "compress": [
+    "Compressez un PDF",
+    "Assez léger pour un e-mail",
+    "Trop lourd à envoyer ? Choisissez jusqu’où le réduire, ou fixez une limite précise. Vous voyez la taille avant d’enregistrer."
+   ],
+   "merge": [
+    "Fusionnez vos PDF",
+    "Plusieurs fichiers, un seul PDF",
+    "Réunissez contrats, scans et photos dans un seul PDF, puis glissez-les dans le bon ordre. 100 outils PDF en une seule app."
+   ],
+   "split": [
+    "Découpez un PDF",
+    "Gardez seulement les pages utiles",
+    "Enregistrez quelques pages, coupez un long fichier en parties ou divisez-le par chapitre ou par taille. L’original reste intact."
+   ],
+   "edit": [
+    "Modifiez le texte d’un PDF",
+    "Une coquille, une date ou un prix",
+    "Touchez une ligne et écrivez. Corrigez une coquille, changez une date ou remplacez une image dans un PDF déjà terminé."
+   ],
+   "redact": [
+    "Caviardez un PDF",
+    "Supprimé, pas seulement masqué",
+    "Noircissez les noms, les numéros et les adresses. Le texte en dessous est vraiment supprimé, personne ne pourra le copier."
+   ],
+   "lock": [
+    "Un mot de passe pour vos PDF",
+    "Sans lui, le fichier ne s’ouvre pas",
+    "Protégez un bulletin de salaire, un contrat ou un courrier médical par mot de passe avant de l’envoyer. Chiffrement fort, sur votre iPhone."
+   ],
+   "unlock": [
+    "Retirez le mot de passe",
+    "Pour les PDF que vous pouvez déjà ouvrir",
+    "Saisissez le mot de passe une dernière fois et enregistrez une copie qui s’ouvre sans lui. Seulement si vous connaissez ce mot de passe."
+   ],
+   "copytext": [
+    "Copiez le texte d’une photo",
+    "Courriers, livres, tickets de caisse",
+    "Récupérez les mots d’une photo ou d’un scan et collez-les où vous voulez. Vous pouvez aussi chercher un mot dans tout un scan. Même hors ligne."
+   ],
+   "jpg": [
+    "Passez un PDF en JPG",
+    "Et aussi en PNG, HEIC et WebP",
+    "Enregistrez les pages d’un PDF en images à publier, à envoyer ou à garder dans Photos. Vous choisissez la taille et le format."
+   ],
+   "ebook": [
+    "Lisez un PDF en ebook",
+    "Le texte s’adapte à votre écran",
+    "Transformez un PDF en EPUB dont le texte s’adapte à votre écran, ou faites un PDF d’un ebook ou d’une BD."
+   ],
+   "excel": [
+    "Passez d’Excel à PDF",
+    "Et les tableaux d’un PDF en CSV",
+    "Transformez une feuille de calcul en un PDF propre, ou récupérez les tableaux d’un PDF dans un fichier CSV pour votre tableur."
+   ],
+   "slides": [
+    "Vos présentations en PDF",
+    "Et un PDF en diapositives",
+    "Convertissez un PowerPoint en un PDF que tout le monde peut ouvrir, ou un PDF en diapositives pour votre prochain exposé."
+   ],
+   "heic": [
+    "Photos d’iPhone en PDF",
+    "Du HEIC à un PDF que tout le monde ouvre",
+    "Les photos d’iPhone ne s’ouvrent pas partout. Réunissez vos images HEIC dans un PDF qui, lui, s’ouvre, sans les envoyer à personne."
+   ],
+   "study": [
+    "Surlignez et annotez",
+    "Repères, notes, flèches, dessins",
+    "Surlignez la ligne qui compte, écrivez une note à côté et tracez une flèche vers elle. Vos notes restent dans le PDF."
+   ],
+   "order": [
+    "Remettez les pages en ordre",
+    "Glissez, tournez, copiez, supprimez",
+    "Glissez les pages dans le bon ordre, remettez à l’endroit celles qui sont couchées et retirez celles qui ne servent pas."
+   ],
+   "mark": [
+    "Ajoutez un filigrane",
+    "Votre texte ou logo sur chaque page",
+    "Mettez votre nom, CONFIDENTIEL ou votre logo sur toutes les pages. Choisissez la taille, l’angle et l’intensité."
+   ],
+   "crop": [
+    "Rognez les pages",
+    "Bords blancs en moins, format au choix",
+    "Coupez les bords blancs, passez du format Letter au A4 ou ajoutez une marge pour la reliure. Une page ou toutes à la fois."
+   ],
+   "print": [
+    "Imprimez en livret",
+    "Ou plusieurs pages par feuille",
+    "Transformez un PDF en livret à plier et à agrafer, ou placez plusieurs pages sur une feuille. Vous économisez aussi du papier."
+   ],
+   "compare": [
+    "Voyez ce qui a changé",
+    "Deux versions, côte à côte",
+    "Ouvrez deux versions d’un contrat et voyez quels mots ont été ajoutés, modifiés ou retirés. Rien ne quitte votre iPhone."
+   ],
+   "repair": [
+    "Réparez un PDF abîmé",
+    "Sauve tout ce qui est encore lisible",
+    "Un PDF qui ne s’ouvre pas n’est pas toujours perdu. PDF 100 reconstruit le fichier et garde chaque page encore lisible."
+   ],
+   "private": [
+    "Vos PDF sans le cloud",
+    "Aucun envoi, aucun compte, hors ligne",
+    "Aucun fichier mis en ligne, aucun compte à créer. Les outils tournent sur l’iPhone lui-même. Ils n’ont besoin d’Internet que si vous saisissez une adresse web."
+   ],
+   "markdown": [
+    "Passez de Markdown à PDF",
+    "Et d’un PDF à Markdown",
+    "Transformez vos notes en un PDF propre, ou un PDF en Markdown avec ses titres, ses listes et ses tableaux."
+   ],
+   "email": [
+    "Gardez un e-mail en PDF",
+    "Avec expéditeur, date et pièces jointes",
+    "Enregistrez un message important en PDF, avec l’expéditeur, la date et les pièces jointes. Utile pour un reçu, une réservation ou un litige."
+   ],
+   "cv": [
+    "Envoyez votre CV en PDF",
+    "Propre, léger, prêt à partir",
+    "Passez votre CV en PDF, ajoutez vos diplômes, adaptez le poids au formulaire et envoyez-le. Tout dans la même app."
+   ]
+  },
+  "page_keywords": {
+   "sign": [
+    "signature"
+   ],
+   "photos": [
+    "photo",
+    "image",
+    "jpg"
+   ],
+   "merge": [
+    "fusionner"
+   ],
+   "compress": [
+    "compresser"
+   ],
+   "forms": [
+    "remplir"
+   ],
+   "word": [
+    "word"
+   ]
+  }
+ }
+}

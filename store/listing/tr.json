@@ -1,0 +1,281 @@
+{
+ "tr": {
+  "name": "PDF 100: Dönüştürücü, Tarayıcı",
+  "subtitle": "100'ü 1 arada PDF düzenleyici",
+  "keywords": "okuyucu,oluşturma,birleştirme,belge,tarama,çevirme,fotoğraf,imza,sıkıştırma,bölme,scanner,word,jpg",
+  "promo": "Dönüştürün, tarayın, düzenleyin, imzalayın, birleştirin. 100 PDF aracı tek uygulamada, dosyalarınız da hep iPhone'unuzda. Hesap yok, abonelik yok.",
+  "description": "100 PDF aracı tek uygulamada. Dosyalarınız iPhone'unuzdan hiç çıkmaz.\n\nFotoğraflarınızı PDF'ye, PDF'yi Word'e dönüştürün. Bir mektubu tarayın. Kira sözleşmesini imzalayın. Bir sayfayı çıkarın, iki dosyayı birleştirin, büyük bir dosyayı küçültün. Her şey telefonun kendisinde olup biter, bu yüzden uçakta bile çalışır.\n\nNEDEN BU UYGULAMA?\n• On uygulama yerine bir tane. Gelecek ay lazım olacak araç şimdiden burada.\n• Hiçbir şey internete yüklenmez. Hesap yok, giriş yok, bulut yok.\n• 100 aracın hepsi ilk günden itibaren reklamlı olarak kullanılabilir. Tek bir ödeme reklamları kaldırır. Abonelik yok.\n\nİÇİNDE NELER VAR?\n• Sayfa işlemleri (16): birleştirme, bölme, sıralama, döndürme, sayfa çıkarma, iki sürümü karşılaştırma\n• Düzen ve renk (14): kırpma, sayfa numarası, üst bilgi, kitapçık, poster, koyu sayfalar\n• Dışa aktar (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, metin, CSV\n• PDF oluştur (20): fotoğraf, Word, Excel, PowerPoint, e-posta, web sayfası ve e-kitaptan\n• Tarama ve OCR (8): taramayı aranabilir yapma, eğriliği düzeltme, temizleme, metni kopyalama\n• Düzenle ve imzala (12): kelime ve resim değiştirme, imza, form doldurma, kaşe, vurgulama\n• Koru (8): şifre, gerçek karartma, gizli verileri silme, sertifikalı imza\n• İyileştir (3): sıkıştırma, onarma, ekler\n\nBİLMENİZDE FAYDA VAR\n• Karartılan metin gerçekten silinir. Üstü örtülüp bırakılmaz.\n• Orijinal dosyanız hep olduğu gibi kalır. Her sonuç yeni bir dosyadır.\n• İnternet yalnızca üç şey için gerekir: reklamlar, tek seferlik satın alma ve bir web adresinden sayfa ya da dosya almak. Geri kalan her şey internetsiz çalışır.\n• Uygulama iPhone'da çalışır, arayüzü İngilizcedir.",
+  "groups": [
+   "Sayfa işlemleri",
+   "Düzen ve renk",
+   "Dışa aktar",
+   "PDF oluştur",
+   "Tarama ve OCR",
+   "Düzenle ve imzala",
+   "Koru",
+   "İyileştir"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF aracı tek uygulamada",
+    ""
+   ],
+   "2": [
+    "On uygulama yerine bir tane",
+    "Dönüştürme, tarama, imza, düzenleme, birleştirme"
+   ],
+   "3": [
+    "Dosyalarınız iPhone'da kalır",
+    "Hiçbir şey yüklenmez. Hesap gerekmez."
+   ],
+   "4": [
+    "İmzalayın, gönderin",
+    "İmzanızı çizin, çizginin üstüne koyun"
+   ],
+   "5": [
+    "Eğri fotoğraftan temiz sayfa",
+    "Düzeltir, aydınlatır, metni okur"
+   ],
+   "6": [
+    "Hazır PDF'de kelime değiştirin",
+    "Satıra dokunun ve yazın"
+   ],
+   "7": [
+    "PDF'den Word, fotoğraf, e-kitap",
+    "Ve PDF'ye dönmenin 20 yolu"
+   ],
+   "8": [
+    "Karartılan gerçekten silinir",
+    "Altındaki metinden iz kalmaz"
+   ],
+   "9": [
+    "100 aracın hepsi, derli toplu",
+    ""
+   ],
+   "10": [
+    "Abonelik yok",
+    "Tek ödeme reklamları kaldırır"
+   ]
+  },
+  "search": "100 PDF aracı tek uygulamada",
+  "header": "PDF'nize ne gerekiyorsa",
+  "why": "Turkey types Turkish and asks for \"pdf dönüştürücü\" before anything else, so converting leads the name ahead of \"pdf tarayıcı\", \"pdf düzenleyici\" stands whole in the subtitle, and \"belge tarama\", \"pdf birleştirme\" and \"fotoğraf pdf çevirme\" come from the keywords.",
+  "terms": [
+   [
+    "pdf dönüştürücü",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf tarayıcı",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf düzenleyici",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "pdf oluşturma",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf okuyucu",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf birleştirme",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "belge tarama",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "fotoğraf pdf çevirme",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "PDF'yi iPhone'da imzalayın",
+    "Bir kez çizin, tekrar kullanın",
+    "İmzanızı bir kez çizin, çizginin üstüne koyun. Kira sözleşmesini imzalayıp geri gönderin, bu kadar. Hiçbir şey internete yüklenmez."
+   ],
+   "forms": [
+    "PDF formu doldurun",
+    "Yazın, işaretleyin, bitti",
+    "Kutulara yazın, size uyanları işaretleyin, altını imzalayın. Yalnızca kâğıt için hazırlanmış formlarda da işe yarar."
+   ],
+   "photos": [
+    "Fotoğrafları PDF yapın",
+    "Seçin, sıralayın, hazır",
+    "Fotoğraflarınızı seçin, sıraya koyun, tek bir düzenli PDF'de toplayın. JPG, PNG, HEIC, WebP ve dahası, hepsi iPhone'unuzda."
+   ],
+   "scan": [
+    "iPhone ile belge tarama",
+    "Düz, temiz, okunaklı",
+    "iPhone'unuzu kâğıdın üzerinde tutun. PDF 100 kenarları bulur, sayfayı düzeltir, gölgeleri siler. Hiçbir şey internete yüklenmez."
+   ],
+   "word": [
+    "PDF'yi Word'e dönüştürün",
+    "Düzenlenebilir metin ve tablolar",
+    "PDF'deki metni, başlıkları ve tabloları düzenleyebileceğiniz bir Word dosyasına aktarın. İşlem sunucuda değil, iPhone'unuzda yapılır."
+   ],
+   "docx": [
+    "Word'ü PDF'ye çevirin",
+    "Saniyeler içinde göndermeye hazır",
+    "Eski ya da yeni Word dosyalarını derli toplu bir PDF'ye çevirin. Sonra aynı uygulamada imzalayın, kilitleyin veya küçültün."
+   ],
+   "compress": [
+    "PDF sıkıştırma ve küçültme",
+    "E-postayla gidecek kadar küçük",
+    "Göndermek için fazla mı büyük? Ne kadar küçüleceğini seçin veya kesin bir sınır koyun. Kaydetmeden önce boyutu görürsünüz."
+   ],
+   "merge": [
+    "PDF birleştirme",
+    "Çok dosya girer, tek dosya çıkar",
+    "Sözleşmeleri, taramaları ve fotoğrafları tek PDF'de birleştirin, sürükleyip doğru sıraya koyun. 100 PDF aracı tek uygulamada."
+   ],
+   "split": [
+    "PDF bölme ve ayırma",
+    "Yalnızca gereken sayfalar kalsın",
+    "Birkaç sayfayı kaydedin, uzun dosyayı parçalara ayırın ya da bölüme veya boyuta göre bölün. Orijinal dosyanız olduğu gibi kalır."
+   ],
+   "edit": [
+    "PDF'deki yazıyı düzenleyin",
+    "Yazım hatası, tarih veya fiyat",
+    "Satıra dokunun ve yazın. Çoktan bitmiş bir PDF'de yazım hatasını düzeltin, tarihi güncelleyin veya bir resmi değiştirin."
+   ],
+   "redact": [
+    "Özel bilgileri karartın",
+    "Silinir, yalnızca üstü örtülmez",
+    "Adları, numaraları ve adresleri karartın. Alttaki metin gerçekten silinir, kimse kopyalayıp geri alamaz."
+   ],
+   "lock": [
+    "PDF'ye şifre koyun",
+    "Yalnızca sizin şifrenizle açılır",
+    "Maaş bordrosunu, sözleşmeyi veya doktor raporunu göndermeden önce şifreyle koruyun. Güçlü şifreleme, doğrudan iPhone'unuzda."
+   ],
+   "unlock": [
+    "PDF şifresini kaldırın",
+    "Zaten açabildiğiniz dosyalar için",
+    "Şifreyi son bir kez yazın ve şifresiz açılan bir kopya kaydedin. Şifresini bildiğiniz dosyalar içindir."
+   ],
+   "copytext": [
+    "Fotoğraftan metin kopyalayın",
+    "Mektuplar, kitaplar, fişler",
+    "Fotoğraftaki veya taramadaki yazıyı alın, istediğiniz yere yapıştırın. Ya da tüm taramayı aranabilir yapın. İnternetsiz çalışır."
+   ],
+   "jpg": [
+    "PDF'yi JPG'ye dönüştürün",
+    "Ya da PNG, HEIC veya WebP'ye",
+    "PDF sayfalarını paylaşmak, göndermek ya da Fotoğraflar'da saklamak için resim olarak kaydedin. Boyutu ve biçimi siz seçin."
+   ],
+   "ebook": [
+    "PDF'yi e-kitap gibi okuyun",
+    "Ekranınıza uyan metin",
+    "PDF'yi, metni ekrana uyum sağlayan bir EPUB'a dönüştürün ya da bir e-kitabı veya çizgi romanı PDF yapın."
+   ],
+   "excel": [
+    "Excel'i PDF'ye dönüştürün",
+    "PDF tablolarını da CSV'ye",
+    "Hesap tablonuzu temiz bir PDF'ye dönüştürün ya da PDF'deki tabloları tablo programınız için bir CSV dosyasına alın."
+   ],
+   "slides": [
+    "PowerPoint'i PDF yapın",
+    "PDF'yi de yeniden slayta çevirin",
+    "PowerPoint sunumunu herkesin açabileceği bir PDF'ye ya da bir PDF'yi bir sonraki sunumunuz için slaytlara dönüştürün."
+   ],
+   "heic": [
+    "HEIC fotoğrafları PDF yapın",
+    "iPhone fotoğraflarını herkes açabilsin",
+    "iPhone fotoğrafları her yerde açılmaz. HEIC resimlerini herkesin açabileceği tek bir PDF'ye dönüştürün, üstelik kimseye göndermeden."
+   ],
+   "study": [
+    "PDF'yi işaretleyin, not alın",
+    "Vurgu, not, ok, çizim",
+    "Önemli satırı vurgulayın, yanına not yazın, bir okla işaret edin. Notlarınız PDF'nin içinde kalır."
+   ],
+   "order": [
+    "PDF sayfalarını sıralayın",
+    "Taşıma, döndürme, kopyalama, silme",
+    "Sayfaları sürükleyip doğru sıraya koyun, yan duranları döndürün, gerekmeyenleri çıkarın."
+   ],
+   "mark": [
+    "PDF'ye filigran ekleyin",
+    "Her sayfada yazınız veya logonuz",
+    "Adınızı, GİZLİ yazısını veya logonuzu her sayfaya koyun. Boyutunu, açısını ve ne kadar belirgin olacağını siz seçin."
+   ],
+   "crop": [
+    "PDF sayfalarını kırpın",
+    "Beyaz kenarları kesin, boyutu değiştirin",
+    "Beyaz kenarları kesin, A4'ü Letter yapın veya cilt için pay bırakın. Tek sayfada ya da hepsinde birden."
+   ],
+   "print": [
+    "PDF'yi kitapçık olarak yazdırın",
+    "Ya da bir kâğıda birkaç sayfa",
+    "Her PDF'yi katlayıp zımbalayacağınız bir kitapçığa dönüştürün ya da bir kâğıda birkaç sayfa sığdırın. Kâğıttan da tasarruf edersiniz."
+   ],
+   "compare": [
+    "İki PDF'yi karşılaştırın",
+    "İki sürüm yan yana",
+    "Bir sözleşmenin iki sürümünü açın, hangi kelimelerin eklendiğini, değiştiğini veya çıkarıldığını görün. Hiçbir şey iPhone'unuzdan çıkmaz."
+   ],
+   "repair": [
+    "Bozuk PDF'yi onarın",
+    "Okunabilen her şeyi kurtarır",
+    "Açılmayan bir PDF her zaman kaybolmuş sayılmaz. PDF 100 dosyayı yeniden oluşturur ve hâlâ okuyabildiği her sayfayı korur."
+   ],
+   "private": [
+    "Bulut kullanmayan PDF araçları",
+    "Yükleme yok, hesap yok, çevrimdışı",
+    "Hiçbir şey internete yüklenmez, hesap da gerekmez. Araçlar iPhone'unuzun kendisinde çalışır, internete yalnızca bir web adresinden bir şey alırken ihtiyaç duyar."
+   ],
+   "markdown": [
+    "Markdown'ı PDF'ye dönüştürün",
+    "PDF'yi de yeniden Markdown'a",
+    "Notlarınızdan temiz bir PDF yapın ya da bir PDF'yi başlıkları, listeleri ve tablolarıyla Markdown'a dönüştürün."
+   ],
+   "email": [
+    "E-postayı PDF olarak saklayın",
+    "Gönderen, tarih ve eklerle birlikte",
+    "Önemli bir e-postayı gönderen, tarih ve ekleriyle birlikte PDF olarak saklayın. Fişler, rezervasyonlar ve anlaşmazlıklar için işe yarar."
+   ],
+   "cv": [
+    "CV'nizi PDF olarak gönderin",
+    "Düzenli, küçük, göndermeye hazır",
+    "CV'nizi PDF yapın, sertifikalarınızı ekleyin, başvuru formunun istediği boyuta küçültün. Hepsi tek uygulamada."
+   ]
+  },
+  "page_keywords": {
+   "merge": [
+    "birleştirme"
+   ],
+   "split": [
+    "bölme"
+   ],
+   "photos": [
+    "fotoğraf"
+   ],
+   "sign": [
+    "imza"
+   ],
+   "compress": [
+    "sıkıştırma"
+   ],
+   "word": [
+    "word"
+   ],
+   "jpg": [
+    "jpg"
+   ]
+  }
+ }
+}

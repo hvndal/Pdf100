@@ -26,7 +26,11 @@ const faces = k => k === 'naskh' ? ['noto-naskh-arabic', 'noto-sans-arabic', 'No
 const rtl = l => ['ar-SA', 'he', 'ur-PK'].includes(l)
 const css = f => `<link rel=stylesheet href="${pathToFileURL(need.resolve('@fontsource/' + f))}">`
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-const img = n => pathToFileURL(`${screens}/${n}`)
+// Where a line may end. Never inside a word with a hyphen (E-Book), never right after the number 100, and in Chinese, which has no spaces, only between words and best after a comma.
+const words = new Intl.Segmenter('zh', { granularity: 'word' }), chinese = s => /[\u4e00-\u9fff]/.test(s) && !/[\u3040-\u30ff\uac00-\ud7af]/.test(s)
+const lines = s => !chinese(s) ? esc(s).replace(/(^|\s)100 (?=\S)/, '$1100\u00a0').replace(/(\S)-(?=\S)/g, '$1-\u2060')
+  : s.split(/(?<=[，,。])/).map(part => `<span style="display:inline-block">${[...words.segment(part)].map(w => (/^[，。、,：！？]/.test(w.segment) ? '' : '<wbr>') + esc(w.segment)).join('').replace(/^<wbr>/, '')}</span>`).join('<wbr>')
+const img = n => pathToFileURL([`${screens}/${n.replace(/\.\w+$/, '.webp')}`, `${screens}/${n}`].find(f => fs.existsSync(f)) ?? `${screens}/${n}`)
 const phone = (n, style) => `<div class=phone style="${style}"><img src="${img(n)}"></div>`
 const icon = fs.readFileSync(here + '/../../brand/pdf100-logo.svg', 'utf8')
 
@@ -40,8 +44,8 @@ ${css('noto-serif-display/600.css')}${css('noto-serif-display/700.css')}${css('n
  --display:"Noto Serif Display"${f ? `,"${f[2]}"` : ''},serif;--text:"Noto Sans"${f ? `,"${f[3]}"` : ''},sans-serif}
 html,body{width:${size[0]}px;height:${size[1]}px;overflow:hidden}
 body{position:relative;background:var(--paper);color:var(--ink);font-family:var(--text)}
-.head{font-family:var(--display);font-weight:600;line-height:var(--lead);letter-spacing:${k ? '0' : '-.018em'};text-wrap:balance;overflow-wrap:normal;word-break:${loc === 'ko' ? 'keep-all' : loc === 'ja' ? 'auto-phrase' : 'normal'}}
-.small{font-weight:500;line-height:1.42;text-wrap:balance;${loc === 'ko' ? 'word-break:keep-all' : loc === 'ja' ? 'word-break:auto-phrase' : ''}}
+.head{font-family:var(--display);font-weight:600;line-height:var(--lead);letter-spacing:${k ? '0' : '-.018em'};text-wrap:balance;overflow-wrap:normal;word-break:${loc === 'ko' ? 'keep-all' : loc === 'ja' ? 'auto-phrase' : loc.startsWith('zh') ? 'keep-all' : 'normal'}}
+.small{font-weight:500;line-height:1.42;text-wrap:balance;${loc === 'ko' ? 'word-break:keep-all' : loc === 'ja' ? 'word-break:auto-phrase' : loc.startsWith('zh') ? 'word-break:keep-all' : ''}}
 .digit{position:absolute;font-family:"Noto Serif Display";font-weight:700;line-height:1;color:var(--red);direction:ltr;white-space:nowrap}
 .phone{position:absolute;direction:ltr;background:#101012;border-radius:128px;padding:20px;box-shadow:0 0 0 3px #47474b,0 50px 110px rgba(27,26,28,.24)}
 .phone img{display:block;width:100%;border-radius:108px}
@@ -59,8 +63,8 @@ window.fit=()=>{const g=document.querySelector('[data-sign]');if(g){const c=docu
  while(!ok()&&z>min)z-=2;if(!ok())document.title+=' OVERFLOW '+e.textContent}}
 </script></html>`
 }
-const head = (t, max, height, rows = 4, style = '', min = 84) => `<div class=head data-max=${max} data-min=${min} data-height=${height} data-rows=${rows} style="${style}">${esc(t)}</div>`
-const small = (t, size = 54, style = '') => t ? `<div class=small style="font-size:${size}px;${style}">${esc(t)}</div>` : ''
+const head = (t, max, height, rows = 4, style = '', min = 84) => `<div class=head data-max=${max} data-min=${min} data-height=${height} data-rows=${rows} style="${style}">${lines(t)}</div>`
+const small = (t, size = 54, style = '') => t ? `<div class=small style="font-size:${size}px;${style}">${lines(t)}</div>` : ''
 
 // 1 to 3 stand side by side in search results and read as a giant 100. Right-to-left stores show the first picture on the right, so there the digits swap.
 const trio = (loc, m, n) => {
@@ -77,10 +81,10 @@ const draw = {
 ${phone('sign.png', 'width:1130px;left:95px;top:980px')}`, [1320, 2868]),
   // A crooked photo and what the app makes of it.
   5: (l, m) => page(l, `<div style="position:absolute;inset:0;background:#E9E3D6"></div>
-<img src="${img('letter-before.jpg')}" style="position:absolute;width:1120px;left:-120px;top:930px;transform:rotate(-9deg);box-shadow:0 30px 80px rgba(60,45,20,.35)">
+<img src="${img('letter-before.jpg')}" style="position:absolute;width:1120px;left:-120px;top:1010px;transform:rotate(-9deg);box-shadow:0 30px 80px rgba(60,45,20,.35)">
 <div class=block style="top:150px">${head(m.shots[5][0], 190, 640, 3)}${small(m.shots[5][1], 56, 'color:#5d5546')}</div>
-${phone('clean.png', 'width:920px;left:450px;top:1330px')}`, [1320, 2868]),
-  6: (l, m) => page(l, `${phone('edit.png', 'width:1130px;left:95px;top:-560px')}
+${phone('clean.png', 'width:920px;left:450px;top:1380px')}`, [1320, 2868]),
+  6: (l, m) => page(l, `${phone('edit.png', 'width:1130px;left:95px;top:-470px')}
 <div style="position:absolute;inset-inline:0;top:1960px;bottom:0;background:var(--paper)"></div>
 <div class=block style="top:2060px">${head(m.shots[6][0], 186, 560, 3)}${small(m.shots[6][1], 56, 'color:var(--soft)')}</div>`, [1320, 2868]),
   // File kinds need no translation.
@@ -105,8 +109,8 @@ ${phone('redact.png', 'width:1130px;left:95px;top:960px;box-shadow:0 0 0 3px #5a
 ${phone('home.png', 'width:900px;left:-190px;top:560px;transform:rotate(-8deg)')}${phone('sign.png', 'width:900px;left:3130px;top:560px;transform:rotate(8deg)')}`, [3840, 2560])
   },
   header: (l, m) => page(l, `<div style="position:absolute;inset:0;background:var(--blush)"></div>
-<div style="position:absolute;left:1097px;width:1646px;top:493px;height:661px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">${head(m.header, 236, 640, 2, 'width:1646px')}</div>
-${phone('home.png', 'width:620px;left:-60px;top:330px;transform:rotate(-8deg)')}${phone('clean.png', 'width:620px;left:520px;top:760px;transform:rotate(5deg)')}${phone('redact.png', 'width:620px;left:2720px;top:760px;transform:rotate(-5deg)')}${phone('sign.png', 'width:620px;left:3290px;top:330px;transform:rotate(8deg)')}`, [3840, 1646]),
+<div style="position:absolute;left:1097px;width:1646px;top:493px;height:661px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">${head(m.header, 236, 640, 2, 'width:1440px')}</div>
+${phone('home.png', 'width:620px;left:-150px;top:330px;transform:rotate(-8deg)')}${phone('clean.png', 'width:620px;left:425px;top:760px;transform:rotate(5deg)')}${phone('redact.png', 'width:620px;left:2795px;top:760px;transform:rotate(-5deg)')}${phone('sign.png', 'width:620px;left:3370px;top:330px;transform:rotate(8deg)')}`, [3840, 1646]),
 }
 // The custom pages: one giant sign that says what the page is about, its headline, and the real screen.
 const sand = ['#EFE9DC', '#C2183C', '#1B1A1C', '#5d5546'], blush = ['#FCEDF0', '#C2183C', '#1B1A1C', '#6b4a53'], paper = ['#FBFAF8', '#C2183C', '#1B1A1C', '#6F6C72'], dark = ['#1B1A1C', '#E2405F', '#FBFAF8', '#B9B4BC'], red = ['#C2183C', '#F3B4C1', '#FBFAF8', '#F6C6D0']

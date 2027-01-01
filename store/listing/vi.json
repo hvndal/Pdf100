@@ -1,0 +1,281 @@
+{
+ "vi": {
+  "name": "PDF 100: Scan & Sửa Tài Liệu",
+  "subtitle": "100 công cụ trong một ứng dụng",
+  "keywords": "máy quét,ảnh sang,chuyển đổi,gộp file,nén,chữ ký,điền,đọc,văn bản,word,excel,scanner,reader,editor",
+  "promo": "Scan tài liệu, ký, sửa, chuyển ảnh sang PDF, gộp và nén file. 100 công cụ PDF trong một ứng dụng, file không rời khỏi iPhone. Không cần tài khoản.",
+  "description": "100 công cụ PDF trong một ứng dụng. File của bạn không bao giờ rời khỏi iPhone.\n\nScan một lá thư. Ký hợp đồng thuê nhà. Chuyển ảnh sang PDF, hoặc PDF sang Word. Tách một trang, gộp hai file, nén một file quá nặng. Mọi thứ diễn ra ngay trên điện thoại, nên đi máy bay vẫn dùng được.\n\nVÌ SAO CHỌN ỨNG DỤNG NÀY?\n• Một ứng dụng thay cho mười. Công cụ bạn cần vào tháng sau đã có sẵn ở đây.\n• Không tải gì lên mạng. Không tài khoản, không đăng nhập, không đám mây.\n• Cả 100 công cụ dùng được ngay từ ngày đầu, có quảng cáo. Trả tiền một lần là hết quảng cáo. Không thu phí định kỳ.\n\nBÊN TRONG CÓ GÌ\n• Sắp xếp (16): gộp, tách, đổi thứ tự, xoay, trích trang, so sánh hai phiên bản\n• Bố cục và màu sắc (14): cắt lề, đánh số trang, đầu trang, sách gấp, áp phích, trang nền tối\n• Xuất file (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, văn bản, CSV\n• Tạo PDF (20): ảnh, Word, Excel, PowerPoint, email, trang web, ebook\n• Scan và OCR (8): tìm chữ trong bản scan, chỉnh thẳng, làm sạch, sao chép chữ\n• Sửa và ký (12): đổi chữ và ảnh, ký tên, điền biểu mẫu, đóng dấu, tô sáng\n• Bảo vệ (8): mật khẩu, bôi đen xóa hẳn chữ, xóa dữ liệu ẩn, chữ ký bằng chứng thư số\n• Tối ưu (3): nén, sửa file lỗi, tệp đính kèm\n\nNÊN BIẾT\n• Phần bị bôi đen được xóa thật, không chỉ che đi.\n• File gốc luôn giữ nguyên. Mỗi kết quả là một file mới.\n• Chỉ ba việc cần có mạng: hiện quảng cáo, thanh toán một lần và tải trang hoặc file từ một địa chỉ web. Mọi thứ còn lại đều dùng được khi không có mạng.\n• Ứng dụng chạy trên iPhone và giao diện bằng tiếng Anh.",
+  "groups": [
+   "Sắp xếp",
+   "Bố cục và màu sắc",
+   "Xuất file",
+   "Tạo PDF",
+   "Scan và OCR",
+   "Sửa và ký",
+   "Bảo vệ",
+   "Tối ưu"
+  ],
+  "shots": {
+   "1": [
+    "100 công cụ PDF trong một ứng dụng",
+    ""
+   ],
+   "2": [
+    "Một ứng dụng thay cho mười",
+    "Scan, ký, sửa, chuyển đổi, gộp, nén"
+   ],
+   "3": [
+    "File luôn nằm trên iPhone",
+    "Không tải gì lên mạng. Không cần tài khoản."
+   ],
+   "4": [
+    "Ký xong, gửi luôn",
+    "Vẽ chữ ký rồi đặt vào đúng chỗ"
+   ],
+   "5": [
+    "Ảnh chụp lệch thành trang đẹp",
+    "Chỉnh thẳng, làm sáng, nhận dạng chữ"
+   ],
+   "6": [
+    "Sửa chữ ngay trong file PDF",
+    "Chạm vào một dòng rồi gõ"
+   ],
+   "7": [
+    "PDF sang Word, ảnh hoặc ebook",
+    "Và 20 cách chuyển ngược về PDF"
+   ],
+   "8": [
+    "Bôi đen là xóa hẳn",
+    "Chữ bên dưới thật sự biến mất"
+   ],
+   "9": [
+    "Đủ 100 công cụ, xếp gọn gàng",
+    ""
+   ],
+   "10": [
+    "Không thu phí định kỳ",
+    "Trả tiền một lần là hết quảng cáo"
+   ]
+  },
+  "search": "100 công cụ PDF trong một ứng dụng",
+  "header": "PDF của bạn cần gì cũng có",
+  "why": "Vietnam suggests \"scan pdf\", \"scan tài liệu\" and \"sửa file\" beside \"pdf scanner\", so scan stays in English in the name with sửa tài liệu, and the keywords build \"chuyển ảnh sang pdf\", \"gộp file pdf\" and \"máy quét pdf\".",
+  "terms": [
+   [
+    "scan tài liệu",
+    "name",
+    "suggested"
+   ],
+   [
+    "scan pdf",
+    "name",
+    "suggested"
+   ],
+   [
+    "sửa file",
+    "name + keywords",
+    "suggested"
+   ],
+   [
+    "chuyển ảnh sang pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "gộp file pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "nén pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "máy quét pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf scanner",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Thêm chữ ký vào PDF",
+    "Vẽ chữ ký một lần, dùng mãi",
+    "Vẽ chữ ký một lần rồi đặt vào đúng dòng. Ký hợp đồng thuê nhà, gửi lại là xong. Mọi thứ diễn ra ngay trên iPhone."
+   ],
+   "forms": [
+    "Điền biểu mẫu PDF",
+    "Gõ vào ô, đánh dấu, thế là xong",
+    "Gõ vào từng ô, đánh dấu mục phù hợp rồi ký ở cuối. Dùng được cả với biểu mẫu vốn chỉ để in ra giấy."
+   ],
+   "photos": [
+    "Chuyển ảnh sang PDF",
+    "Chọn ảnh, xếp thứ tự, xong",
+    "Chọn ảnh, xếp theo thứ tự và có ngay một file PDF gọn gàng. JPG, PNG, HEIC, WebP và nhiều loại khác, ngay trên iPhone."
+   ],
+   "scan": [
+    "Scan tài liệu bằng iPhone",
+    "Thẳng, sạch, dễ đọc",
+    "Hướng iPhone vào tờ giấy. PDF 100 tự tìm mép giấy, chỉnh thẳng trang và xóa bóng. Không có gì bị tải lên mạng."
+   ],
+   "word": [
+    "Chuyển PDF sang Word",
+    "Chữ và bảng đều sửa được",
+    "Đưa chữ, tiêu đề và bảng từ PDF sang file Word để bạn sửa tiếp. Làm ngay trên iPhone, không qua máy chủ nào."
+   ],
+   "docx": [
+    "Chuyển Word sang PDF",
+    "Sẵn sàng gửi sau vài giây",
+    "Chuyển file Word cũ hay mới thành PDF gọn đẹp. Sau đó ký, đặt mật khẩu hoặc nén ngay trong cùng ứng dụng."
+   ],
+   "compress": [
+    "Nén file PDF",
+    "Đủ nhẹ để gửi qua email",
+    "File quá nặng, không gửi được? Chọn mức nén hoặc đặt một giới hạn chính xác. Bạn thấy dung lượng trước khi lưu."
+   ],
+   "merge": [
+    "Gộp nhiều file PDF",
+    "Nhiều file vào, một file ra",
+    "Gộp hợp đồng, bản scan và ảnh thành một file PDF rồi kéo cho đúng thứ tự. 100 công cụ PDF trong một ứng dụng."
+   ],
+   "split": [
+    "Tách file PDF",
+    "Chỉ giữ những trang bạn cần",
+    "Lưu vài trang, cắt file dài thành nhiều phần, hoặc tách theo chương hay theo dung lượng. File gốc vẫn giữ nguyên."
+   ],
+   "edit": [
+    "Sửa chữ trong file PDF",
+    "Một lỗi gõ, ngày tháng hay giá tiền",
+    "Chạm vào một dòng rồi gõ. Sửa lỗi chính tả, đổi ngày hoặc thay ảnh trong một file PDF đã hoàn chỉnh."
+   ],
+   "redact": [
+    "Bôi đen thông tin riêng",
+    "Xóa hẳn, không chỉ che đi",
+    "Bôi đen tên, số điện thoại và địa chỉ. Chữ bên dưới bị xóa thật, nên không ai có thể sao chép lại."
+   ],
+   "lock": [
+    "Đặt mật khẩu cho PDF",
+    "Chỉ mở được bằng mật khẩu của bạn",
+    "Đặt mật khẩu cho bảng lương, hợp đồng hay giấy khám bệnh trước khi gửi. Mã hóa mạnh, ngay trên iPhone của bạn."
+   ],
+   "unlock": [
+    "Gỡ mật khẩu file PDF",
+    "Cho những file bạn vốn mở được",
+    "Nhập mật khẩu lần cuối rồi lưu một bản không cần mật khẩu nữa. Chỉ dùng cho file mà bạn biết mật khẩu."
+   ],
+   "copytext": [
+    "Lấy chữ từ ảnh",
+    "Thư từ, sách, hóa đơn",
+    "Lấy chữ trong ảnh hoặc bản scan rồi dán vào bất cứ đâu. Bạn cũng có thể tìm chữ trong cả bản scan. Không cần mạng."
+   ],
+   "jpg": [
+    "Chuyển PDF sang JPG",
+    "Hoặc PNG, HEIC, WebP",
+    "Lưu trang PDF thành ảnh để đăng, gửi tin nhắn hoặc cất trong Ảnh. Bạn tự chọn kích thước và định dạng."
+   ],
+   "ebook": [
+    "Đọc PDF như ebook",
+    "Chữ tự vừa với màn hình",
+    "Chuyển PDF thành EPUB có chữ tự vừa với màn hình, hoặc chuyển ebook và truyện tranh thành PDF."
+   ],
+   "excel": [
+    "Chuyển Excel sang PDF",
+    "Và bảng trong PDF sang CSV",
+    "Chuyển bảng tính thành file PDF gọn gàng, hoặc lấy bảng trong PDF ra file CSV để dùng tiếp trong bảng tính."
+   ],
+   "slides": [
+    "Chuyển slide sang PDF",
+    "Và PDF thành slide",
+    "Chuyển PowerPoint thành PDF ai cũng mở được, hoặc biến PDF thành slide cho buổi thuyết trình sắp tới."
+   ],
+   "heic": [
+    "Ảnh iPhone thành PDF",
+    "HEIC vào, PDF ai cũng mở được",
+    "Ảnh iPhone không phải máy nào cũng mở được. Gom ảnh HEIC vào một file PDF dễ mở, không phải gửi cho ai."
+   ],
+   "study": [
+    "Tô sáng và ghi chú",
+    "Đánh dấu, ghi chú, mũi tên, hình vẽ",
+    "Tô sáng dòng quan trọng, viết ghi chú bên cạnh và vẽ mũi tên chỉ vào. Ghi chú của bạn nằm luôn trong file PDF."
+   ],
+   "order": [
+    "Sắp xếp trang PDF",
+    "Kéo, xoay, sao chép, xóa",
+    "Kéo trang về đúng thứ tự, xoay những trang nằm ngang và bỏ những trang bạn không cần."
+   ],
+   "mark": [
+    "Đóng dấu mờ lên PDF",
+    "Chữ hoặc logo của bạn trên mọi trang",
+    "Đặt tên bạn, chữ MẬT hoặc logo lên mọi trang. Tự chọn cỡ, góc nghiêng và độ đậm nhạt."
+   ],
+   "crop": [
+    "Cắt lề trang PDF",
+    "Bỏ viền trắng, đổi khổ giấy",
+    "Cắt viền trắng, đổi Letter sang A4 hoặc chừa chỗ để đóng gáy. Một trang hoặc tất cả cùng lúc."
+   ],
+   "print": [
+    "In PDF thành sách gấp",
+    "Hoặc nhiều trang trên một tờ",
+    "Biến file PDF thành sách gấp để in, gập và dập ghim, hoặc xếp nhiều trang lên một tờ. Lại còn tiết kiệm giấy."
+   ],
+   "compare": [
+    "Xem có gì thay đổi",
+    "Hai phiên bản, đặt cạnh nhau",
+    "Mở hai phiên bản của một hợp đồng và xem chữ nào được thêm, sửa hay bỏ đi. Không gì rời khỏi iPhone của bạn."
+   ],
+   "repair": [
+    "Sửa file PDF bị lỗi",
+    "Cứu lại mọi thứ còn đọc được",
+    "File PDF không mở được chưa chắc đã mất. PDF 100 dựng lại file và giữ mọi trang còn đọc được."
+   ],
+   "private": [
+    "Xử lý PDF không cần mạng",
+    "Không tải lên, không tài khoản",
+    "Không file nào bị tải lên mạng, cũng không cần tài khoản. Các công cụ chạy ngay trên iPhone, chỉ cần internet khi bạn nhập một địa chỉ web."
+   ],
+   "markdown": [
+    "Chuyển Markdown sang PDF",
+    "Và PDF sang Markdown",
+    "Chuyển ghi chú thành file PDF gọn gàng, hoặc chuyển PDF sang Markdown kèm tiêu đề, danh sách và bảng."
+   ],
+   "email": [
+    "Lưu email thành PDF",
+    "Kèm người gửi, ngày và tệp đính kèm",
+    "Lưu một email quan trọng thành PDF, kèm người gửi, ngày và tệp đính kèm. Tiện cho hóa đơn, đặt chỗ và khiếu nại."
+   ],
+   "cv": [
+    "Gửi CV dạng PDF",
+    "Gọn, nhẹ và sẵn sàng gửi đi",
+    "Chuyển CV thành PDF, thêm bằng cấp, nén vừa mức biểu mẫu yêu cầu rồi gửi. Tất cả trong một ứng dụng."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "ảnh sang"
+   ],
+   "merge": [
+    "gộp file"
+   ],
+   "compress": [
+    "nén"
+   ],
+   "sign": [
+    "chữ ký"
+   ],
+   "forms": [
+    "điền"
+   ],
+   "word": [
+    "word"
+   ],
+   "excel": [
+    "excel"
+   ]
+  }
+ }
+}

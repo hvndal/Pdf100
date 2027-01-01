@@ -1,0 +1,279 @@
+{
+ "sl-SI": {
+  "name": "PDF 100: Skener in pretvornik",
+  "subtitle": "100 orodij: urejanje in podpis",
+  "keywords": "scanner,reader,converter,editor,scan,document,word,slike,jpg,bralnik,združi,stisni,obrazec,besedilo",
+  "promo": "Skenirajte, podpišite, uredite, pretvorite in združite. 100 orodij za PDF v eni aplikaciji, datoteke pa ostanejo na vašem iPhonu. Brez računa.",
+  "description": "100 orodij za PDF v eni aplikaciji. Vaše datoteke nikoli ne zapustijo iPhona.\n\nSkenirajte dopis. Podpišite najemno pogodbo. Iz fotografij naredite PDF, iz PDF-ja pa dokument za Word. Izvlecite eno stran, združite dve datoteki, zmanjšajte preveliko. Vse poteka v samem telefonu, zato deluje tudi na letalu.\n\nZAKAJ PRAV TA?\n• Ena aplikacija namesto desetih. Orodje, ki ga boste potrebovali čez mesec dni, je že tukaj.\n• Nič se ne naloži na splet. Brez računa, brez prijave, brez oblaka.\n• Vseh 100 orodij deluje od prvega dne, z oglasi. Eno plačilo odstrani oglase. Naročnine ni.\n\nKAJ JE NOTRI\n• Organizacija (16): združevanje, razdelitev, vrstni red, obračanje, izvlečenje strani, primerjava dveh različic\n• Postavitev in barve (14): obrezovanje, številke strani, glave, knjižice, plakati, temne strani\n• Izvoz (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, besedilo, CSV\n• Ustvarjanje PDF-jev (20): iz fotografij, Worda, Excela, PowerPointa, e-pošte, spletnih strani in e-knjig\n• Skeniranje in OCR (8): iskanje po skenih, poravnava, čiščenje, kopiranje besedila\n• Urejanje in podpis (12): menjava besed in slik, podpis, izpolnjevanje obrazcev, žigi, označevanje\n• Zaščita (8): gesla, pravo črnjenje besedila, odstranjevanje skritih podatkov, podpisi z digitalnim potrdilom\n• Optimizacija (3): stiskanje, popravilo, priloge\n\nDOBRO JE VEDETI\n• Počrnjeno besedilo je zares odstranjeno, ne le prekrito.\n• Izvirnik vedno ostane tak, kot je bil. Vsak rezultat je nova datoteka.\n• Povezavo potrebujejo le oglasi, enkratni nakup in nalaganje strani ali datoteke s spletnega naslova. Vse drugo deluje brez interneta.\n• Prepoznavanje besedila deluje za angleščino in več kot 20 drugih jezikov, za slovenščino še ne. Vse drugo deluje z dokumenti v katerem koli jeziku.\n• Aplikacija je za iPhone, njeni zasloni pa so v angleščini.",
+  "groups": [
+   "Organizacija",
+   "Postavitev in barve",
+   "Izvoz",
+   "Ustvarjanje PDF-jev",
+   "Skeniranje in OCR",
+   "Urejanje in podpis",
+   "Zaščita",
+   "Optimizacija"
+  ],
+  "shots": {
+   "1": [
+    "100 orodij za PDF v eni aplikaciji",
+    ""
+   ],
+   "2": [
+    "Ena aplikacija namesto desetih",
+    "Skenirajte, podpišite, uredite, pretvorite, združite"
+   ],
+   "3": [
+    "Datoteke ostanejo na vašem iPhonu",
+    "Nič se ne naloži na splet. Brez računa."
+   ],
+   "4": [
+    "Podpišite pogodbo in jo pošljite",
+    "Narišite podpis in ga postavite na črto"
+   ],
+   "5": [
+    "Iz krive fotografije čist sken",
+    "Poravna, posvetli, odstrani sence"
+   ],
+   "6": [
+    "Popravite besede kar v PDF-ju",
+    "Tapnite vrstico in pišite"
+   ],
+   "7": [
+    "PDF v Word, slike ali e-knjigo",
+    "In 20 poti nazaj v PDF"
+   ],
+   "8": [
+    "Počrnite besedilo za vedno",
+    "Kar je spodaj, zares izgine"
+   ],
+   "9": [
+    "Vseh 100, lepo razvrščenih",
+    ""
+   ],
+   "10": [
+    "Brez naročnine",
+    "Eno plačilo odstrani oglase"
+   ]
+  },
+  "search": "100 orodij za PDF v eni aplikaciji",
+  "header": "Vse, kar potrebuje vaš PDF",
+  "why": "Slovenians type \"pdf scanner\", \"pdf reader\" and \"pdf converter\" in English next to \"pdf skener\" and \"podpis\", so the name pairs skener with converter, where the Croatian listing leads with \"skener dokumenata\" and uses other local words.",
+  "terms": [
+   [
+    "pdf skener",
+    "name",
+    "suggested"
+   ],
+   [
+    "podpis",
+    "subtitle",
+    "suggested"
+   ],
+   [
+    "pdf scanner",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf reader",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf converter",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "scan document",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "word document",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "združi pdf",
+    "keywords",
+    "unscored"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Podpišite PDF na iPhonu",
+    "Narišite enkrat, uporabite večkrat",
+    "Podpis narišite enkrat in ga postavite na črto. Podpišite najemno pogodbo, jo pošljite nazaj in končano. Vse poteka na vašem iPhonu."
+   ],
+   "forms": [
+    "Izpolnite obrazec PDF",
+    "Vpišite, odkljukajte, končano",
+    "Pišite v polja, odkljukajte, kar velja, in se spodaj podpišite. Deluje tudi z obrazci, ki so bili narejeni le za papir."
+   ],
+   "photos": [
+    "Združite slike v en PDF",
+    "Izberite, razvrstite, končano",
+    "Izberite slike, jih razvrstite in dobite en urejen PDF. JPG, PNG, HEIC, WebP in drugi, vse na vašem iPhonu."
+   ],
+   "scan": [
+    "Skenirajte dokument z iPhonom",
+    "Ravno, čisto, berljivo",
+    "Držite iPhone nad listom. PDF 100 najde robove, poravna stran in odstrani sence. Nič se ne naloži na splet."
+   ],
+   "word": [
+    "Pretvorite PDF v Word",
+    "Besedilo in tabele za urejanje",
+    "Prenesite besedilo, naslove in tabele iz PDF-ja v Wordovo datoteko, ki jo lahko urejate. Vse se zgodi na iPhonu, ne na strežniku."
+   ],
+   "docx": [
+    "Pretvorite Word v PDF",
+    "Za pošiljanje v nekaj sekundah",
+    "Wordovo datoteko, staro ali novo, spremenite v lepo urejen PDF. Nato ga v isti aplikaciji podpišite, zaklenite ali zmanjšajte."
+   ],
+   "compress": [
+    "Stisnite prevelik PDF",
+    "Da ga lahko pošljete po e-pošti",
+    "Je prevelik za pošiljanje? Izberite, kako majhen naj bo, ali določite natančno mejo. Velikost vidite, še preden shranite."
+   ],
+   "merge": [
+    "Združite datoteke PDF v eno",
+    "Več datotek noter, ena ven",
+    "Pogodbe, skene in slike združite v en PDF in jih povlecite v pravi vrstni red. 100 orodij za PDF v eni aplikaciji."
+   ],
+   "split": [
+    "Razdelite PDF na dele",
+    "Obdržite le potrebne strani",
+    "Shranite nekaj strani, razrežite dolgo datoteko na dele ali jo razdelite po poglavjih ali velikosti. Izvirnik ostane nespremenjen."
+   ],
+   "edit": [
+    "Uredite besedilo v PDF-ju",
+    "Popravite napako, datum ali ceno",
+    "Tapnite vrstico in pišite. Popravite tipkarsko napako, spremenite datum ali zamenjajte sliko v PDF-ju, ki je bil že končan."
+   ],
+   "redact": [
+    "Počrnite zasebne podatke",
+    "Odstranjeno, ne le prekrito",
+    "Počrnite imena, številke in naslove. Besedilo spodaj je zares odstranjeno, zato ga nihče več ne more kopirati."
+   ],
+   "lock": [
+    "Zaklenite PDF z geslom",
+    "Brez gesla ga nihče ne odpre",
+    "Preden pošljete plačilno listo, pogodbo ali zdravniški izvid, datoteko zaklenite z geslom. Močno šifriranje kar na vašem iPhonu."
+   ],
+   "unlock": [
+    "Odstranite geslo iz PDF-ja",
+    "Za datoteke, ki jih lahko odprete",
+    "Geslo vpišite še zadnjič in shranite kopijo, ki se odpre brez njega. Za datoteke, katerih geslo poznate."
+   ],
+   "copytext": [
+    "Kopirajte besedilo s slike",
+    "Angleščina in več kot 20 drugih jezikov",
+    "Kopirajte besede s fotografije ali poskrbite, da bo mogoče iskati po skenu. Bere angleščino in več kot 20 drugih jezikov, slovenščine še ne. Deluje brez interneta."
+   ],
+   "jpg": [
+    "Pretvorite PDF v slike JPG",
+    "JPG, PNG, HEIC ali WebP",
+    "Strani PDF-ja shranite kot slike, ki jih objavite, pošljete ali obdržite med fotografijami. Velikost in format izberete sami."
+   ],
+   "ebook": [
+    "Berite PDF kot e-knjigo",
+    "Besedilo, ki se prilega zaslonu",
+    "Pretvorite PDF v EPUB z besedilom, ki se prilagodi zaslonu, ali pa iz e-knjige oziroma stripa naredite PDF."
+   ],
+   "excel": [
+    "Pretvorite Excel v PDF",
+    "In tabele iz PDF-ja v CSV",
+    "Iz preglednice naredite urejen PDF ali pa tabele iz PDF-ja prenesite v datoteko CSV za svojo preglednico."
+   ],
+   "slides": [
+    "Pretvorite prosojnice v PDF",
+    "In PDF nazaj v prosojnice",
+    "PowerPoint spremenite v PDF, ki ga lahko odpre vsak, ali pa PDF v prosojnice za naslednjo predstavitev."
+   ],
+   "heic": [
+    "Slike z iPhona v PDF",
+    "Iz HEIC v PDF, ki ga odpre vsak",
+    "Slike z iPhona se ne odprejo povsod. Slike HEIC pretvorite v en PDF, ki ga odpre vsak, ne da bi jih komu pošiljali."
+   ],
+   "study": [
+    "Označujte in pišite opombe",
+    "Oznake, opombe, puščice, risbe",
+    "Označite pomembno vrstico, ob njej zapišite opombo in narišite puščico. Vaši zapiski ostanejo v PDF-ju."
+   ],
+   "order": [
+    "Uredite vrstni red strani",
+    "Povlecite, obrnite, kopirajte, izbrišite",
+    "Strani povlecite v pravi vrstni red, obrnite tiste, ki ležijo postrani, in odstranite tiste, ki jih ne potrebujete."
+   ],
+   "mark": [
+    "Dodajte vodni žig v PDF",
+    "Vaše besedilo ali logotip na vsaki strani",
+    "Na vsako stran postavite svoje ime, napis ZAUPNO ali logotip. Izberite velikost, kot in to, kako izrazit naj bo žig."
+   ],
+   "crop": [
+    "Obrežite strani PDF-ja",
+    "Brez belih robov, drug format papirja",
+    "Odrežite bele robove, spremenite Letter v A4 ali dodajte prostor za vezavo. Eno stran ali vse naenkrat."
+   ],
+   "print": [
+    "Natisnite PDF kot knjižico",
+    "Ali več strani na en list",
+    "Iz katerega koli PDF-ja naredite knjižico za prepogibanje in spenjanje ali postavite več strani na en list. Prihranite tudi papir."
+   ],
+   "compare": [
+    "Poglejte, kaj je drugače",
+    "Dve različici, ena ob drugi",
+    "Odprite dve različici pogodbe in preverite, katere besede so dodane, spremenjene ali odstranjene. Nič ne zapusti vašega iPhona."
+   ],
+   "repair": [
+    "Popravite poškodovan PDF",
+    "Reši vse, kar se da prebrati",
+    "PDF, ki se ne odpre, ni vedno izgubljen. PDF 100 datoteko znova sestavi in ohrani vsako stran, ki jo še lahko prebere."
+   ],
+   "private": [
+    "Delo s PDF-ji brez oblaka",
+    "Brez nalaganja, računa in interneta",
+    "Nobena datoteka ne gre na splet in računa ne potrebujete. Orodja delujejo kar na vašem iPhonu. Povezavo potrebujejo le, ko vpišete spletni naslov."
+   ],
+   "markdown": [
+    "Pretvorite Markdown v PDF",
+    "In PDF nazaj v Markdown",
+    "Iz zapiskov naredite urejen PDF ali pa PDF pretvorite v Markdown z naslovi, seznami in tabelami."
+   ],
+   "email": [
+    "E-pošto shranite kot PDF",
+    "S pošiljateljem, datumom in prilogami",
+    "Pomembno sporočilo shranite kot PDF, s pošiljateljem, datumom in prilogami. Prav pride pri računih, rezervacijah in sporih."
+   ],
+   "cv": [
+    "Pošljite življenjepis v PDF-ju",
+    "Urejen, majhen, pripravljen za pošiljanje",
+    "Iz življenjepisa naredite PDF, dodajte potrdila, ga zmanjšajte, da ga obrazec sprejme, in ga pošljite. Vse v eni aplikaciji."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "slike",
+    "jpg"
+   ],
+   "word": [
+    "word"
+   ],
+   "merge": [
+    "združi"
+   ],
+   "compress": [
+    "stisni"
+   ],
+   "forms": [
+    "obrazec"
+   ],
+   "copytext": [
+    "besedilo"
+   ]
+  }
+ }
+}

@@ -1,0 +1,280 @@
+{
+ "id": {
+  "name": "PDF 100: Scan & Edit Dokumen",
+  "subtitle": "100 alat dalam satu aplikasi",
+  "keywords": "scanner,editor,foto,gambar,ubah,gabung,kompres,tanda tangan,word,jpg,file,pemindai,pembaca,formulir",
+  "promo": "Scan dokumen, tanda tangan, ubah foto ke PDF, gabung, dan kompres. 100 alat PDF dalam satu aplikasi, dan file Anda tetap di iPhone. Tanpa akun.",
+  "description": "100 alat PDF dalam satu aplikasi. File Anda tidak pernah keluar dari iPhone.\n\nUbah foto jadi PDF, atau PDF jadi Word. Scan surat. Tanda tangani kontrak sewa. Ambil satu halaman, gabungkan dua file, kecilkan file yang terlalu besar. Semuanya dikerjakan di ponsel Anda, jadi tetap bisa dipakai di pesawat.\n\nKENAPA PILIH YANG INI?\n• Satu aplikasi, bukan sepuluh. Alat yang Anda perlukan bulan depan sudah ada di sini.\n• Tidak ada yang diunggah. Tanpa akun, tanpa login, tanpa cloud.\n• Semua 100 alat bisa dipakai sejak hari pertama, dengan iklan. Cukup bayar sekali, iklannya hilang. Tidak ada langganan.\n\nAPA SAJA ISINYA\n• Atur (16): gabung, pisah, urutkan ulang, putar, ekstrak, bandingkan dua versi\n• Tata letak & warna (14): potong, nomor halaman, header, buklet, poster, halaman gelap\n• Ekspor (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, teks, CSV\n• Buat PDF (20): foto, Word, Excel, PowerPoint, email, halaman web, ebook\n• Scan & OCR (8): cari teks di hasil scan, luruskan, bersihkan, salin teksnya\n• Edit & tanda tangan (12): ganti kata dan gambar, tanda tangan, isi formulir, stempel, sorot teks\n• Lindungi (8): kata sandi, sensor permanen, hapus data tersembunyi, tanda tangan bersertifikat\n• Optimalkan (3): kompres, perbaiki, lampiran\n\nPERLU DIKETAHUI\n• Sensor benar-benar menghapus teksnya, bukan sekadar menutupinya.\n• File asli tetap seperti semula. Setiap hasil disimpan sebagai file baru.\n• Hanya tiga hal yang butuh koneksi internet: iklan, pembayaran satu kali, dan memuat halaman atau file dari alamat web. Selain itu, semuanya bisa dipakai offline.\n• Aplikasi ini berjalan di iPhone dan tampilannya berbahasa Inggris.",
+  "groups": [
+   "Atur",
+   "Tata letak & warna",
+   "Ekspor",
+   "Buat PDF",
+   "Scan & OCR",
+   "Edit & tanda tangan",
+   "Lindungi",
+   "Optimalkan"
+  ],
+  "shots": {
+   "1": [
+    "100 alat PDF dalam satu aplikasi",
+    ""
+   ],
+   "2": [
+    "Satu aplikasi, bukan sepuluh",
+    "Scan, tanda tangan, edit, ubah, gabung, kompres"
+   ],
+   "3": [
+    "File tetap di iPhone Anda",
+    "Tidak ada yang diunggah. Tanpa akun."
+   ],
+   "4": [
+    "Tanda tangani, lalu kirim",
+    "Gambar tanda tangan Anda, taruh di tempatnya"
+   ],
+   "5": [
+    "Foto miring jadi halaman rapi",
+    "Diluruskan, dicerahkan, teksnya terbaca"
+   ],
+   "6": [
+    "Ganti kata di dalam PDF",
+    "Ketuk satu baris, lalu ketik"
+   ],
+   "7": [
+    "PDF ke Word, foto, atau ebook",
+    "Dan 20 cara kembali ke PDF"
+   ],
+   "8": [
+    "Disensor, hilang selamanya",
+    "Teks di baliknya benar-benar terhapus"
+   ],
+   "9": [
+    "Semua 100 alat, tertata rapi",
+    ""
+   ],
+   "10": [
+    "Tanpa langganan",
+    "Sekali bayar, iklan hilang"
+   ]
+  },
+  "search": "100 alat PDF dalam satu aplikasi",
+  "header": "Apa pun kebutuhan PDF Anda",
+  "why": "Indonesia suggests \"scan dokumen\", \"edit pdf\" and many phrases such as \"foto ke pdf\", \"gabung pdf\" and \"kompres pdf\", so the name says scan and edit dokumen, while the Malay listing leans on the English words typed in Malaysia.",
+  "terms": [
+   [
+    "scan dokumen",
+    "name",
+    "suggested"
+   ],
+   [
+    "edit pdf",
+    "name",
+    "suggested"
+   ],
+   [
+    "pdf scanner",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "foto ke pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "gabung pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "kompres pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "tanda tangan pdf",
+    "keywords",
+    "suggested"
+   ],
+   [
+    "pdf ke word",
+    "keywords",
+    "suggested"
+   ]
+  ],
+  "pages": {
+   "sign": [
+    "Tanda tangani PDF di iPhone",
+    "Gambar sekali, pakai lagi kapan saja",
+    "Gambar tanda tangan Anda sekali, lalu taruh di garisnya. Tanda tangani kontrak sewa, kirim balik, selesai. Semuanya di iPhone Anda."
+   ],
+   "forms": [
+    "Isi formulir PDF",
+    "Ketik di kotaknya, centang, selesai",
+    "Ketik di kotak isian, centang yang sesuai, lalu tanda tangan di bawah. Bisa juga untuk formulir yang aslinya dibuat untuk dicetak."
+   ],
+   "photos": [
+    "Ubah foto jadi PDF",
+    "Pilih, urutkan, selesai",
+    "Pilih gambar, atur urutannya, dan dapatkan satu PDF yang rapi. JPG, PNG, HEIC, WebP, dan lainnya, semua di iPhone Anda."
+   ],
+   "scan": [
+    "Scan dokumen pakai iPhone",
+    "Lurus, bersih, mudah dibaca",
+    "Arahkan iPhone ke kertasnya. PDF 100 menemukan tepinya, meluruskan halaman, dan menghapus bayangan. Tidak ada yang diunggah."
+   ],
+   "word": [
+    "Ubah PDF ke Word",
+    "Teks dan tabel yang bisa diedit",
+    "Ambil teks, judul, dan tabel dari PDF ke file Word yang bisa Anda edit. Prosesnya di iPhone Anda, bukan di server."
+   ],
+   "docx": [
+    "Ubah Word ke PDF",
+    "Siap dikirim dalam hitungan detik",
+    "Ubah file Word, lama maupun baru, jadi PDF yang rapi. Setelah itu tanda tangani, kunci, atau kecilkan di aplikasi yang sama."
+   ],
+   "compress": [
+    "Kompres file PDF",
+    "Cukup kecil untuk dikirim lewat email",
+    "Terlalu besar untuk dikirim? Pilih seberapa kecil hasilnya atau tentukan batas pastinya. Ukurannya terlihat sebelum disimpan."
+   ],
+   "merge": [
+    "Gabungkan PDF jadi satu",
+    "Banyak file masuk, satu file keluar",
+    "Satukan kontrak, hasil scan, dan foto dalam satu PDF, lalu geser sampai urutannya pas. 100 alat PDF dalam satu aplikasi."
+   ],
+   "split": [
+    "Pisahkan halaman PDF",
+    "Simpan halaman yang Anda perlukan saja",
+    "Simpan beberapa halaman, bagi file yang panjang, atau pisahkan per bab atau menurut ukuran. File asli tetap seperti semula."
+   ],
+   "edit": [
+    "Edit teks di dalam PDF",
+    "Salah ketik, tanggal, atau harga",
+    "Ketuk satu baris, lalu ketik. Betulkan salah ketik, ganti tanggal, atau tukar gambar di PDF yang sudah jadi."
+   ],
+   "redact": [
+    "Sensor data pribadi",
+    "Dihapus, bukan cuma ditutup",
+    "Hitamkan nama, nomor, dan alamat. Teks di baliknya benar-benar dihapus, jadi tidak ada yang bisa menyalinnya lagi."
+   ],
+   "lock": [
+    "Kunci PDF pakai kata sandi",
+    "Hanya terbuka dengan kata sandi Anda",
+    "Lindungi slip gaji, kontrak, atau surat dokter dengan kata sandi sebelum dikirim. Enkripsi kuat, langsung di iPhone Anda."
+   ],
+   "unlock": [
+    "Hapus kata sandi PDF",
+    "Untuk file yang memang bisa Anda buka",
+    "Ketik kata sandinya untuk terakhir kali, lalu simpan salinan yang terbuka tanpa kata sandi. Khusus file yang kata sandinya Anda ketahui."
+   ],
+   "copytext": [
+    "Salin teks dari foto",
+    "Surat, buku, struk",
+    "Ambil tulisan dari foto atau hasil scan, lalu tempel di mana saja. Anda juga bisa mencari kata di seluruh hasil scan. Tanpa internet."
+   ],
+   "jpg": [
+    "Ubah PDF ke JPG",
+    "Bisa juga ke PNG, HEIC, atau WebP",
+    "Simpan halaman PDF sebagai gambar untuk diposting, dikirim, atau disimpan di Foto. Ukuran dan formatnya Anda yang pilih."
+   ],
+   "ebook": [
+    "Baca PDF seperti ebook",
+    "Teksnya pas di layar Anda",
+    "Ubah PDF jadi EPUB dengan teks yang menyesuaikan layar, atau ubah ebook dan komik jadi PDF."
+   ],
+   "excel": [
+    "Ubah Excel ke PDF",
+    "Dan tabel PDF ke CSV",
+    "Ubah spreadsheet jadi PDF yang rapi, atau ambil tabel dari PDF ke file CSV untuk spreadsheet Anda."
+   ],
+   "slides": [
+    "Ubah slide jadi PDF",
+    "Dan PDF jadi slide",
+    "Ubah PowerPoint jadi PDF yang bisa dibuka siapa saja, atau ubah PDF jadi slide untuk presentasi Anda berikutnya."
+   ],
+   "heic": [
+    "Foto iPhone jadi PDF",
+    "Dari HEIC ke PDF yang mudah dibuka",
+    "Foto iPhone tidak bisa dibuka di semua perangkat. Satukan foto HEIC dalam PDF yang bisa dibuka, tanpa mengirimnya ke siapa pun."
+   ],
+   "study": [
+    "Tandai dan beri catatan",
+    "Sorotan, catatan, panah, gambar",
+    "Sorot baris yang penting, tulis catatan di sampingnya, dan beri tanda panah. Catatan Anda tersimpan di dalam PDF."
+   ],
+   "order": [
+    "Urutkan halaman PDF",
+    "Geser, putar, salin, hapus",
+    "Geser halaman ke urutan yang benar, putar yang posisinya menyamping, dan buang yang tidak Anda perlukan."
+   ],
+   "mark": [
+    "Beri watermark di PDF",
+    "Teks atau logo Anda di setiap halaman",
+    "Taruh nama Anda, tulisan RAHASIA, atau logo di setiap halaman. Atur ukuran, kemiringan, dan tebal tipisnya."
+   ],
+   "crop": [
+    "Potong tepi halaman",
+    "Buang tepi putih, ganti ukuran kertas",
+    "Buang tepi putih, ubah Letter ke A4, atau beri ruang untuk jilid. Satu halaman atau semuanya sekaligus."
+   ],
+   "print": [
+    "Cetak jadi buklet",
+    "Atau beberapa halaman per lembar",
+    "Jadikan PDF buklet yang tinggal dilipat dan distaples, atau taruh beberapa halaman di satu lembar. Hemat kertas juga."
+   ],
+   "compare": [
+    "Lihat apa yang berubah",
+    "Dua versi, berdampingan",
+    "Buka dua versi kontrak dan lihat kata mana yang ditambah, diganti, atau dihapus. Tidak ada yang keluar dari iPhone Anda."
+   ],
+   "repair": [
+    "Perbaiki PDF yang rusak",
+    "Selamatkan semua yang masih terbaca",
+    "PDF yang tidak mau terbuka belum tentu hilang. PDF 100 menyusun ulang filenya dan menyimpan setiap halaman yang masih terbaca."
+   ],
+   "private": [
+    "Olah PDF tanpa cloud",
+    "Tanpa unggah, tanpa akun, tanpa internet",
+    "Tidak ada file yang diunggah dan tidak perlu akun. Semua alat bekerja di iPhone Anda sendiri. Alat-alat ini hanya butuh internet kalau Anda memasukkan alamat web."
+   ],
+   "markdown": [
+    "Ubah Markdown ke PDF",
+    "Dan PDF ke Markdown",
+    "Ubah catatan Anda jadi PDF yang rapi, atau PDF jadi Markdown lengkap dengan judul, daftar, dan tabelnya."
+   ],
+   "email": [
+    "Simpan email jadi PDF",
+    "Dengan pengirim, tanggal, dan lampiran",
+    "Simpan pesan penting sebagai PDF, lengkap dengan pengirim, tanggal, dan lampiran. Berguna untuk struk, pemesanan, dan komplain."
+   ],
+   "cv": [
+    "Kirim CV dalam PDF",
+    "Rapi, ringan, siap dikirim",
+    "Ubah CV jadi PDF, tambahkan sertifikat, kecilkan sesuai batas formulir, lalu kirim. Semua dalam satu aplikasi."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "foto",
+    "gambar",
+    "jpg"
+   ],
+   "merge": [
+    "gabung"
+   ],
+   "compress": [
+    "kompres"
+   ],
+   "sign": [
+    "tanda tangan"
+   ],
+   "word": [
+    "word"
+   ],
+   "forms": [
+    "formulir"
+   ]
+  }
+ }
+}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PDF 100 store preview</title>
+<meta name="claude:search" content="A preview of how the iPhone app PDF 100 would look in the App Store in 50 languages. Pick a language to see its search result, its ten product page pictures, its 30 custom product pages and every text with its length. Crimson on off-white with large serif signs, like a magazine.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wght@600;700&family=Noto+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBFAF8,#171618);--ink:light-dark(#1B1A1C,#F6F3EF);--soft:light-dark(#625F65,#B5B0B8);--blush:light-dark(#FCEDF0,#33191F);--line:light-dark(#E2DDD7,#3B383D);--red:light-dark(#C2183C,#F0708A);--card:light-dark(#fff,#232125)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Noto Serif Display",Georgia,serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.6vw,36px)}
+h3{font-size:16px;font-weight:600;margin:0}p{margin:0;max-width:68ch}
+.band{padding:clamp(28px,4.5vw,60px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+.blush{background:var(--blush)}.soft{color:var(--soft)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.bar>div{max-width:1240px;margin:auto;display:flex;gap:8px;align-items:center}
+select,button{font:500 16px "Noto Sans",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px}
+select{flex:1;max-width:420px}button{cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:center}
+.top p{margin-top:16px}
+.result{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px}
+.who{display:flex;gap:14px;align-items:center;margin-bottom:16px}.who svg{width:60px;height:60px;border-radius:14px;border:1px solid var(--line);flex:none;background:#fff;padding:7px}
+.who b{display:block;font-size:17px;line-height:1.25}.who span{color:var(--soft);font-size:14px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pic{aspect-ratio:1320/2868;border-radius:16px;background-color:var(--line);background-repeat:no-repeat;border:1px solid var(--line)}
+.wide{width:100%;height:auto;border-radius:18px;display:block;border:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;margin-top:22px;align-items:end}.two p{font-size:14px;margin-top:8px}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:22px;padding-bottom:12px}.rail .pic{flex:0 0 min(232px,62vw);scroll-snap-align:start}
+.head{display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap}.head p{margin-top:8px}
+.arrows{display:flex;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px;margin-top:24px}
+.grid button{padding:0;border:0;background:none;text-align:start;display:block;border-radius:16px}.grid .pic{width:100%}.grid button[aria-pressed=true] .pic{outline:4px solid var(--red);outline-offset:2px}
+.detail{margin-top:26px;padding:22px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+.detail dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px 28px;margin:16px 0 0}dt{font-size:14px;color:var(--soft)}dd{margin:2px 0 0;overflow-wrap:anywhere}
+.texts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px clamp(24px,5vw,72px);margin-top:24px}
+.texts article{border-top:1px solid var(--line);padding-top:14px}.texts p{margin-top:6px;white-space:pre-line;overflow-wrap:anywhere}.texts small{font-size:13px;color:var(--soft)}
+@media(max-width:800px){.top,.two,.texts{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="bar"><div><button id="prev" aria-label="Previous language">‹</button><select id="lang" aria-label="Language"></select><button id="next" aria-label="Next language">›</button></div></div>
+<section class="band blush"><div class="top">
+  <div><h1>PDF 100 in the App Store</h1><p>Fifty languages, ten pictures each, and 30 extra product pages for people who search for one exact job. Nothing here has been sent to Apple.</p><p class="soft" id="native"></p></div>
+  <div class="result"><div class="who"><!--icon--><div><b id="name" dir="auto"></b><span id="sub" dir="auto"></span></div></div><div class="three" id="three"></div></div>
+</div></section>
+<section class="band"><div class="head"><div><h2>The product page</h2><p class="soft">Ten pictures, in order. The first three read as one giant 100.</p></div><div class="arrows"><button data-go="-1" data-rail="main" aria-label="Back">‹</button><button data-go="1" data-rail="main" aria-label="Forward">›</button></div></div>
+  <div class="rail" id="main" tabindex="0"></div>
+  <div class="two"><div><img class="wide" id="search" alt="Search picture"><p class="soft">Search picture, shown on newer iPhones</p></div><div><img class="wide" id="header" alt="Header picture"><p class="soft">Header above the product page</p></div></div>
+</section>
+<section class="band blush"><h2>30 custom product pages</h2><p class="soft" style="margin-top:8px">Each one opens with its own sign. Tap a page to see its ten pictures and its words.</p>
+  <div class="grid" id="grid"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+</section>
+<section class="band"><h2>Every word, counted</h2><div class="texts" id="texts"></div></section>
+<script type="module">
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const { languages, pages } = await (await fetch('listing.json')).json()
+// Every language has one sheet with its ten pictures in a row and one with the 30 opening pictures, ten to a row.
+const pic = (l, key, label) => { const own = key.startsWith('page:'), n = own ? pages.findIndex(p => p.id === key.slice(5)) : key - 1, x = n % 10 / 9 * 100, y = own ? Math.floor(n / 10) / 2 * 100 : 0
+  return `<div class="pic" role="img" aria-label="${esc(label)}" style="background-image:url(img/${l}-${own ? 'pages' : 'main'}.jpg);background-size:1000% ${own ? 300 : 100}%;background-position:${x}% ${y}%"></div>` }
+let at = 0, open = 0
+const label = (m, key) => key.startsWith('page:') ? m.pages[key.slice(5)]?.[0] : m.shots[key].filter(Boolean).join('. ')
+function detail() {
+  const m = languages[at], p = pages[open], [h, s, promo] = m.pages[p.id] ?? ['', '', ''], words = m.page_keywords[p.id] ?? []
+  document.querySelectorAll('#grid button').forEach((b, i) => b.setAttribute('aria-pressed', i === open))
+  $('detail').innerHTML = `<h3 dir="auto">${esc(h)}</h3><div class="rail" tabindex="0" ${m.rtl ? 'dir="rtl"' : ''}>${p.pictures.map(k => pic(m.code, k, label(m, k))).join('')}</div><dl><div><dt>For</dt><dd>${esc(p.who)}</dd></div><div><dt>Line above the description</dt><dd dir="auto">${esc(promo)}</dd></div><div><dt>Search words that lead here</dt><dd dir="auto">${words.length ? esc(words.join(', ')) : 'None. Reached through its own link, in ads and posts.'}</dd></div><div><dt>Opens in the app</dt><dd>${esc(p.link)}</dd></div></dl>`
+}
+function show() {
+  const m = languages[at], l = m.code, r = m.rtl ? 'rtl' : 'ltr'
+  $('lang').value = l; $('name').textContent = m.name; $('sub').textContent = m.subtitle; $('native').textContent = m.note
+  $('three').dir = $('main').dir = $('grid').dir = r
+  $('three').innerHTML = ['1', '2', '3'].map(k => pic(l, k, label(m, k))).join(''); $('main').innerHTML = Object.keys(m.shots).map(k => pic(l, k, label(m, k))).join('')
+  $('search').src = `img/${l}-search.jpg`; $('header').src = `img/${l}-header.jpg`
+  $('grid').innerHTML = pages.map((p, i) => `<button data-i="${i}" aria-pressed="false">${pic(l, 'page:' + p.id, m.pages[p.id]?.[0] ?? p.id)}</button>`).join('')
+  const count = (s, max) => `<small>${[...s].length} of ${max} letters</small>`
+  $('texts').innerHTML = [['Name', m.name, 30], ['Subtitle', m.subtitle, 30], ['Search words (hidden)', m.keywords.replaceAll(',', ', '), 100, m.keywords], ['Line above the description', m.promo, 170], ['Description', m.description, 4000], ['Why these words', m.why]].map(([t, s, max, raw]) => `<article><h3>${t}</h3>${max ? count(raw ?? s, max) : ''}<p dir="auto">${esc(s)}</p></article>`).join('')
+  detail(); try { localStorage.setItem('lang', l) } catch {}
+  if (location.hash.slice(1) !== l) history.replaceState(null, '', '#' + l)
+}
+$('lang').innerHTML = languages.map(m => `<option value="${m.code}">${esc(m.label)}</option>`).join('')
+const go = l => { const i = languages.findIndex(m => m.code === l); if (i >= 0) { at = i; show() } return i >= 0 }
+$('lang').onchange = e => go(e.target.value)
+$('prev').onclick = () => { at = (at + languages.length - 1) % languages.length; show() }
+$('next').onclick = () => { at = (at + 1) % languages.length; show() }
+$('grid').onclick = e => { const b = e.target.closest('button'); if (b) { open = +b.dataset.i; detail(); $('detail').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) } }
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const r = $(b.dataset.rail); r.scrollBy({ left: b.dataset.go * r.clientWidth * .7 * (r.dir === 'rtl' ? -1 : 1), behavior: 'smooth' }) })
+addEventListener('hashchange', () => go(location.hash.slice(1)))
+let last = null; try { last = localStorage.getItem('lang') } catch {}
+go(location.hash.slice(1)) || go(last) || show()
+</script>
+</body>
+</html>

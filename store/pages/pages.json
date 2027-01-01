@@ -1,0 +1,703 @@
+[
+ {
+  "id": "sign",
+  "who": "Someone with a contract waiting",
+  "link": "pdf100://tool/sign",
+  "screen": "sign",
+  "sign": "×",
+  "pictures": [
+   "page:sign",
+   "page:forms",
+   "page:lock",
+   "1",
+   "2",
+   "3",
+   "4",
+   "8",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Sign a PDF on your iPhone",
+   "Draw it once, use it again",
+   "Draw your signature once and put it on the line. Sign the lease, send it back, done. The contract never leaves your iPhone."
+  ]
+ },
+ {
+  "id": "forms",
+  "who": "Someone who has to fill in a form",
+  "link": "pdf100://tool/fill-form",
+  "screen": "form",
+  "sign": "✓",
+  "pictures": [
+   "page:forms",
+   "page:sign",
+   "page:scan",
+   "1",
+   "2",
+   "3",
+   "4",
+   "6",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Fill in a PDF form",
+   "Type in the boxes, tick, done",
+   "Type into the boxes, tick what applies, sign at the bottom. Works for forms that were only made for paper, too."
+  ]
+ },
+ {
+  "id": "photos",
+  "who": "Pictures that should be one file",
+  "link": "pdf100://tool/from-jpg",
+  "screen": "photos",
+  "sign": "JPG",
+  "pictures": [
+   "page:photos",
+   "page:heic",
+   "page:compress",
+   "1",
+   "2",
+   "3",
+   "5",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Put photos into one PDF",
+   "Pick them, sort them, done",
+   "Pick your pictures, put them in order and get one tidy PDF. JPG, PNG, HEIC, WebP and more, all on your iPhone."
+  ]
+ },
+ {
+  "id": "scan",
+  "who": "Paper that should be a file",
+  "link": "pdf100://tool/from-camera",
+  "screen": "clean",
+  "sign": "[ ]",
+  "pictures": [
+   "page:scan",
+   "page:copytext",
+   "page:photos",
+   "1",
+   "2",
+   "3",
+   "5",
+   "4",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Scan paper with your iPhone",
+   "Straight, clean, easy to read",
+   "Hold your iPhone over the page. PDF 100 finds the edges, straightens the sheet and takes the shadows away. Nothing is uploaded."
+  ]
+ },
+ {
+  "id": "word",
+  "who": "Someone who needs to edit a PDF in Word",
+  "link": "pdf100://tool/to-word",
+  "screen": "word",
+  "sign": "W",
+  "pictures": [
+   "page:word",
+   "page:docx",
+   "page:edit",
+   "1",
+   "2",
+   "3",
+   "7",
+   "6",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Turn a PDF into Word",
+   "Text and tables you can edit",
+   "Get the text, headings and tables out of a PDF and into a Word file you can edit. It happens on your iPhone, not on a server."
+  ]
+ },
+ {
+  "id": "docx",
+  "who": "A Word file that should look finished",
+  "link": "pdf100://tool/from-word",
+  "screen": "docx",
+  "sign": "¶",
+  "pictures": [
+   "page:docx",
+   "page:word",
+   "page:sign",
+   "1",
+   "2",
+   "3",
+   "7",
+   "4",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Turn Word into a PDF",
+   "Ready to send in seconds",
+   "Turn Word files, old and new, into a PDF that looks finished. Then sign it, lock it or make it smaller in the same app."
+  ]
+ },
+ {
+  "id": "compress",
+  "who": "A file that's too big to send",
+  "link": "pdf100://tool/compress",
+  "screen": "compress",
+  "sign": "kB",
+  "pictures": [
+   "page:compress",
+   "page:merge",
+   "page:split",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Make a PDF smaller",
+   "Small enough to email",
+   "Too big to send? Choose how small it should be, or set an exact limit. You see the size before you save."
+  ]
+ },
+ {
+  "id": "merge",
+  "who": "Several files that belong together",
+  "link": "pdf100://tool/merge",
+  "screen": "merge",
+  "sign": "1+1",
+  "pictures": [
+   "page:merge",
+   "page:order",
+   "page:split",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Put PDFs together",
+   "Many files in, one file out",
+   "Put contracts, scans and photos into one PDF and drag them into the right order. 100 PDF tools in one app."
+  ]
+ },
+ {
+  "id": "split",
+  "who": "Someone who needs only some pages",
+  "link": "pdf100://tool/split-ranges",
+  "screen": "split",
+  "sign": "÷",
+  "pictures": [
+   "page:split",
+   "page:merge",
+   "page:order",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Take a PDF apart",
+   "Keep only the pages you need",
+   "Save a few pages, cut a long file into parts, or split it by chapter or size. Your original stays as it was."
+  ]
+ },
+ {
+  "id": "edit",
+  "who": "A typo in a finished PDF",
+  "link": "pdf100://tool/edit-content",
+  "screen": "edit",
+  "sign": "Aa",
+  "pictures": [
+   "page:edit",
+   "page:sign",
+   "page:word",
+   "1",
+   "2",
+   "3",
+   "6",
+   "4",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Change text in a PDF",
+   "Fix a typo, a date or a price",
+   "Tap a line and type. Fix a typo, change a date or swap a picture in a PDF that was already finished."
+  ]
+ },
+ {
+  "id": "redact",
+  "who": "Private details in a file to share",
+  "link": "pdf100://tool/redact",
+  "screen": "redact",
+  "sign": "■",
+  "pictures": [
+   "page:redact",
+   "page:lock",
+   "page:private",
+   "1",
+   "2",
+   "3",
+   "8",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Black out private details",
+   "Removed, not just covered",
+   "Black out names, numbers and addresses. The text underneath is really removed, so nobody can copy it back out."
+  ]
+ },
+ {
+  "id": "lock",
+  "who": "A file nobody else should open",
+  "link": "pdf100://tool/encrypt",
+  "screen": "password",
+  "sign": "***",
+  "pictures": [
+   "page:lock",
+   "page:redact",
+   "page:unlock",
+   "1",
+   "2",
+   "3",
+   "8",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Lock a PDF with a password",
+   "Opens only with your password",
+   "Protect a payslip, a contract or a medical letter with a password before you send it. Strong encryption, right on your iPhone."
+  ]
+ },
+ {
+  "id": "unlock",
+  "who": "Tired of typing the password",
+  "link": "pdf100://tool/unlock",
+  "screen": "unlock",
+  "sign": "*",
+  "pictures": [
+   "page:unlock",
+   "page:lock",
+   "page:compress",
+   "1",
+   "2",
+   "3",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Remove a PDF password",
+   "For files you can already open",
+   "Type the password one last time and save a copy that opens without it. For files whose password you know."
+  ]
+ },
+ {
+  "id": "copytext",
+  "who": "Words stuck in a photo",
+  "link": "pdf100://tool/ocr-text",
+  "screen": "text",
+  "sign": "“",
+  "pictures": [
+   "page:copytext",
+   "page:scan",
+   "page:word",
+   "1",
+   "2",
+   "3",
+   "5",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Copy text from a photo",
+   "Letters, books, receipts",
+   "Take the words out of a photo or a scan and copy them anywhere. Or make a whole scan searchable. It works offline."
+  ]
+ },
+ {
+  "id": "jpg",
+  "who": "A page that should be a picture",
+  "link": "pdf100://tool/to-jpg",
+  "screen": "jpg",
+  "sign": "PNG",
+  "pictures": [
+   "page:jpg",
+   "page:photos",
+   "page:compress",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Turn PDF pages into photos",
+   "JPG, PNG, HEIC or WebP",
+   "Save PDF pages as pictures you can post, message or keep in Photos. Choose the size and the format yourself."
+  ]
+ },
+ {
+  "id": "ebook",
+  "who": "A PDF that's hard to read on a phone",
+  "link": "pdf100://tool/to-epub",
+  "screen": "ebook",
+  "sign": "e",
+  "pictures": [
+   "page:ebook",
+   "page:study",
+   "page:markdown",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Read a PDF as an ebook",
+   "Text that fits your screen",
+   "Turn a PDF into an EPUB with text that fits your screen, or turn an ebook or a comic into a PDF."
+  ]
+ },
+ {
+  "id": "excel",
+  "who": "A table that has to be a PDF",
+  "link": "pdf100://tool/from-excel",
+  "screen": "excel",
+  "sign": "Σ",
+  "pictures": [
+   "page:excel",
+   "page:docx",
+   "page:slides",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Turn Excel into a PDF",
+   "And PDF tables into CSV",
+   "Turn a spreadsheet into a clean PDF, or get the tables out of a PDF and into a CSV file for your spreadsheet."
+  ]
+ },
+ {
+  "id": "slides",
+  "who": "A talk to hand out",
+  "link": "pdf100://tool/from-powerpoint",
+  "screen": "slides",
+  "sign": "16:9",
+  "pictures": [
+   "page:slides",
+   "page:excel",
+   "page:print",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Turn slides into a PDF",
+   "And a PDF back into slides",
+   "Turn a PowerPoint into a PDF that anyone can open, or turn a PDF into slides for your next talk."
+  ]
+ },
+ {
+  "id": "heic",
+  "who": "iPhone photos that won't open elsewhere",
+  "link": "pdf100://tool/from-heic",
+  "screen": "heic",
+  "sign": "HEIC",
+  "pictures": [
+   "page:heic",
+   "page:photos",
+   "page:jpg",
+   "1",
+   "2",
+   "3",
+   "5",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Turn iPhone photos into a PDF",
+   "HEIC in, a PDF anyone can open",
+   "iPhone photos don't open everywhere. Turn HEIC pictures into one PDF that does, without sending them to anyone."
+  ]
+ },
+ {
+  "id": "study",
+  "who": "Students with a long text",
+  "link": "pdf100://tool/annotate",
+  "screen": "highlight",
+  "sign": "N.B.",
+  "pictures": [
+   "page:study",
+   "page:ebook",
+   "page:copytext",
+   "1",
+   "2",
+   "3",
+   "6",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Highlight and take notes",
+   "Marks, notes, arrows, drawings",
+   "Highlight the line that matters, write a note beside it and draw an arrow to it. Your notes stay in the PDF."
+  ]
+ },
+ {
+  "id": "order",
+  "who": "Pages in the wrong order",
+  "link": "pdf100://tool/reorder",
+  "screen": "pages",
+  "sign": "312",
+  "pictures": [
+   "page:order",
+   "page:merge",
+   "page:split",
+   "1",
+   "2",
+   "3",
+   "5",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Put pages in the right order",
+   "Drag, turn, copy, delete",
+   "Drag pages into the right order, turn the sideways ones and take out the ones you don't need."
+  ]
+ },
+ {
+  "id": "mark",
+  "who": "Work that shouldn't be copied",
+  "link": "pdf100://tool/watermark-text",
+  "screen": "watermark",
+  "sign": "©",
+  "pictures": [
+   "page:mark",
+   "page:lock",
+   "page:redact",
+   "1",
+   "2",
+   "3",
+   "8",
+   "4",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Put your mark on a PDF",
+   "Your words or logo on every page",
+   "Put your name, CONFIDENTIAL or your logo on every page. Choose the size, the angle and how strong it looks."
+  ]
+ },
+ {
+  "id": "crop",
+  "who": "Pages with the wrong size or edges",
+  "link": "pdf100://tool/crop",
+  "screen": "crop",
+  "sign": "%",
+  "pictures": [
+   "page:crop",
+   "page:order",
+   "page:print",
+   "1",
+   "2",
+   "3",
+   "6",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Crop and resize pages",
+   "Cut white edges, change paper size",
+   "Cut off white edges, change A4 to Letter or add room for a binding. One page or all of them at once."
+  ]
+ },
+ {
+  "id": "print",
+  "who": "Someone who wants to print less paper",
+  "link": "pdf100://tool/booklet",
+  "screen": "booklet",
+  "sign": "2×4",
+  "pictures": [
+   "page:print",
+   "page:crop",
+   "page:slides",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Print it as a booklet",
+   "Or several pages on one sheet",
+   "Turn any PDF into a booklet to fold and staple, or put several pages on one sheet. Saves paper, too."
+  ]
+ },
+ {
+  "id": "compare",
+  "who": "Two versions of a contract",
+  "link": "pdf100://tool/compare",
+  "screen": "compare",
+  "sign": "≠",
+  "pictures": [
+   "page:compare",
+   "page:sign",
+   "page:redact",
+   "1",
+   "2",
+   "3",
+   "4",
+   "8",
+   "9",
+   "10"
+  ],
+  "words": [
+   "See what changed",
+   "Two versions, side by side",
+   "Open two versions of a contract and see which words were added, changed or taken out. Nothing leaves your iPhone."
+  ]
+ },
+ {
+  "id": "repair",
+  "who": "A file that won't open",
+  "link": "pdf100://tool/repair",
+  "screen": "repair",
+  "sign": "!",
+  "pictures": [
+   "page:repair",
+   "page:compress",
+   "page:merge",
+   "1",
+   "2",
+   "3",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Repair a broken PDF",
+   "Saves everything it can read",
+   "A PDF that won't open isn't always lost. PDF 100 rebuilds the file and keeps every page it can still read."
+  ]
+ },
+ {
+  "id": "private",
+  "who": "People who don't want the cloud",
+  "link": "pdf100://",
+  "screen": "files",
+  "sign": "0",
+  "pictures": [
+   "page:private",
+   "page:lock",
+   "page:redact",
+   "1",
+   "2",
+   "3",
+   "8",
+   "9",
+   "10"
+  ],
+  "words": [
+   "PDF work without the cloud",
+   "No uploads, no account, offline",
+   "Zero uploads. All 100 tools run on your iPhone itself, without an account and without internet."
+  ]
+ },
+ {
+  "id": "markdown",
+  "who": "People who write in Markdown",
+  "link": "pdf100://tool/from-markdown",
+  "screen": "markdown",
+  "sign": "#",
+  "pictures": [
+   "page:markdown",
+   "page:ebook",
+   "page:word",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Turn Markdown into a PDF",
+   "And a PDF back into Markdown",
+   "Turn your notes into a clean PDF, or turn a PDF into Markdown with its headings, lists and tables."
+  ]
+ },
+ {
+  "id": "email",
+  "who": "A message worth keeping",
+  "link": "pdf100://tool/from-email",
+  "screen": "email",
+  "sign": "@",
+  "pictures": [
+   "page:email",
+   "page:merge",
+   "page:print",
+   "1",
+   "2",
+   "3",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Save an email as a PDF",
+   "With sender, date and attachments",
+   "Keep an important message as a PDF, with sender, date and attachments. Good for receipts, bookings and disputes."
+  ]
+ },
+ {
+  "id": "cv",
+  "who": "Someone applying for a job",
+  "link": "pdf100://tool/from-word",
+  "screen": "cv",
+  "sign": "CV",
+  "pictures": [
+   "page:cv",
+   "page:docx",
+   "page:compress",
+   "1",
+   "2",
+   "3",
+   "4",
+   "7",
+   "9",
+   "10"
+  ],
+  "words": [
+   "Send your CV as a PDF",
+   "Clean, small and ready to send",
+   "Turn your CV into a PDF, add the certificates, make it small enough for the form and send it. All in one app."
+  ]
+ }
+]

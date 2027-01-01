@@ -2,7 +2,7 @@ name: iOS
 on:
   push:
     branches: ["claude/**"]
-    paths-ignore: ["design/**", "brand/**", "docs/**", "**.md", "scripts/**", ".github/workflows/demo.yml", "Tests/UITests/DemoTour.swift", "Tests/UITests/EveryToolTour.swift", "store/**", ".github/workflows/every-tool.yml", ".github/workflows/store.yml"]
+    paths-ignore: ["design/**", "brand/**", "docs/**", "**.md", "scripts/**", ".github/workflows/demo.yml", "Tests/UITests/DemoTour.swift", "Tests/UITests/EveryToolTour.swift", "Tests/UITests/StoreShots.swift", "store/**", ".github/workflows/every-tool.yml", ".github/workflows/store.yml"]
   workflow_dispatch:
 concurrency:
   group: ios-${{ github.ref }}

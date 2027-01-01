@@ -1,0 +1,993 @@
+{
+ "en-US": {
+  "name": "PDF 100: Converter & Scanner",
+  "subtitle": "100 Tools in One: Edit & Sign",
+  "keywords": "editor,maker,reader,document,merger,compressor,photo,jpg,word,heic,filler,signature,ocr,epub,image",
+  "promo": "Scan, sign, edit, convert, merge and compress. 100 PDF tools in one app, and your files never leave your iPhone. No account, nothing uploaded.",
+  "description": "100 PDF tools in one app. Your files never leave your iPhone.\n\nScan a letter. Sign a lease. Turn photos into a PDF, or a PDF into Word. Take a page out, put two files together, make a big file small. It all happens on the phone itself, so it works on a plane too.\n\nWHY THIS ONE?\n• One app instead of ten. The tool you need next month is already here.\n• Nothing is uploaded. No account, no sign-in, no cloud.\n• All 100 tools work from the first day, with ads. One payment removes the ads. There is no subscription.\n\nWHAT'S INSIDE\n• Organize (16): merge, split, reorder, rotate, extract, compare two versions\n• Layout and color (14): crop, page numbers, headers, booklets, posters, dark pages\n• Export (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, text, CSV\n• Create PDF (20): photos, Word, Excel, PowerPoint, email, web pages, ebooks\n• Scan and OCR (8): make scans searchable, straighten them, clean them up, copy the text\n• Edit and sign (12): change words and pictures, sign, fill in forms, stamp, highlight\n• Protect (8): passwords, real redaction, hidden data removal, certificate signatures\n• Optimize (3): compress, repair, attachments\n\nGOOD TO KNOW\n• Redaction really removes the text. It doesn't just cover it.\n• Your original always stays as it was. Every result is a new file.\n• Ads and the one-time unlock need a connection. The tools don't.\n• The app works on iPhone.",
+  "groups": [
+   "Organize",
+   "Layout and color",
+   "Export",
+   "Create PDF",
+   "Scan and OCR",
+   "Edit and sign",
+   "Protect",
+   "Optimize"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF tools in one app",
+    ""
+   ],
+   "2": [
+    "One app instead of ten",
+    "Scan, sign, edit, convert, merge, compress"
+   ],
+   "3": [
+    "Your files stay on your iPhone",
+    "Nothing is uploaded. No account."
+   ],
+   "4": [
+    "Sign it and send it",
+    "Draw your signature, put it on the line"
+   ],
+   "5": [
+    "Crooked photo in, clean page out",
+    "Straightens, brightens, reads the text"
+   ],
+   "6": [
+    "Change words in a finished PDF",
+    "Tap a line and type"
+   ],
+   "7": [
+    "PDF to Word, photos or ebook",
+    "And 20 ways back to PDF"
+   ],
+   "8": [
+    "Black it out for good",
+    "The text underneath is really gone"
+   ],
+   "9": [
+    "All 100, sorted",
+    ""
+   ],
+   "10": [
+    "No subscription",
+    "One payment removes the ads"
+   ]
+  },
+  "search": "100 PDF tools in one app",
+  "header": "Whatever your PDF needs",
+  "why": "Leads with converter and scanner, the first two things the US store suggests after \"pdf\".",
+  "pages": {
+   "sign": [
+    "Sign a PDF on your iPhone",
+    "Draw it once, use it again",
+    "Draw your signature once and put it on the line. Sign the lease, send it back, done. The contract never leaves your iPhone."
+   ],
+   "forms": [
+    "Fill in a PDF form",
+    "Type in the boxes, tick, done",
+    "Type into the boxes, tick what applies, sign at the bottom. Works for forms that were only made for paper, too."
+   ],
+   "photos": [
+    "Put photos into one PDF",
+    "Pick them, sort them, done",
+    "Pick your pictures, put them in order and get one tidy PDF. JPG, PNG, HEIC, WebP and more, all on your iPhone."
+   ],
+   "scan": [
+    "Scan paper with your iPhone",
+    "Straight, clean, easy to read",
+    "Hold your iPhone over the page. PDF 100 finds the edges, straightens the sheet and takes the shadows away. Nothing is uploaded."
+   ],
+   "word": [
+    "Turn a PDF into Word",
+    "Text and tables you can edit",
+    "Get the text, headings and tables out of a PDF and into a Word file you can edit. It happens on your iPhone, not on a server."
+   ],
+   "docx": [
+    "Turn Word into a PDF",
+    "Ready to send in seconds",
+    "Turn Word files, old and new, into a PDF that looks finished. Then sign it, lock it or make it smaller in the same app."
+   ],
+   "compress": [
+    "Make a PDF smaller",
+    "Small enough to email",
+    "Too big to send? Choose how small it should be, or set an exact limit. You see the size before you save."
+   ],
+   "merge": [
+    "Put PDFs together",
+    "Many files in, one file out",
+    "Put contracts, scans and photos into one PDF and drag them into the right order. 100 PDF tools in one app."
+   ],
+   "split": [
+    "Take a PDF apart",
+    "Keep only the pages you need",
+    "Save a few pages, cut a long file into parts, or split it by chapter or size. Your original stays as it was."
+   ],
+   "edit": [
+    "Change text in a PDF",
+    "Fix a typo, a date or a price",
+    "Tap a line and type. Fix a typo, change a date or swap a picture in a PDF that was already finished."
+   ],
+   "redact": [
+    "Black out private details",
+    "Removed, not just covered",
+    "Black out names, numbers and addresses. The text underneath is really removed, so nobody can copy it back out."
+   ],
+   "lock": [
+    "Lock a PDF with a password",
+    "Opens only with your password",
+    "Protect a payslip, a contract or a medical letter with a password before you send it. Strong encryption, right on your iPhone."
+   ],
+   "unlock": [
+    "Remove a PDF password",
+    "For files you can already open",
+    "Type the password one last time and save a copy that opens without it. For files whose password you know."
+   ],
+   "copytext": [
+    "Copy text from a photo",
+    "Letters, books, receipts",
+    "Take the words out of a photo or a scan and copy them anywhere. Or make a whole scan searchable. It works offline."
+   ],
+   "jpg": [
+    "Turn PDF pages into photos",
+    "JPG, PNG, HEIC or WebP",
+    "Save PDF pages as pictures you can post, message or keep in Photos. Choose the size and the format yourself."
+   ],
+   "ebook": [
+    "Read a PDF as an ebook",
+    "Text that fits your screen",
+    "Turn a PDF into an EPUB with text that fits your screen, or turn an ebook or a comic into a PDF."
+   ],
+   "excel": [
+    "Turn Excel into a PDF",
+    "And PDF tables into CSV",
+    "Turn a spreadsheet into a clean PDF, or get the tables out of a PDF and into a CSV file for your spreadsheet."
+   ],
+   "slides": [
+    "Turn slides into a PDF",
+    "And a PDF back into slides",
+    "Turn a PowerPoint into a PDF that anyone can open, or turn a PDF into slides for your next talk."
+   ],
+   "heic": [
+    "Turn iPhone photos into a PDF",
+    "HEIC in, a PDF anyone can open",
+    "iPhone photos don't open everywhere. Turn HEIC pictures into one PDF that does, without sending them to anyone."
+   ],
+   "study": [
+    "Highlight and take notes",
+    "Marks, notes, arrows, drawings",
+    "Highlight the line that matters, write a note beside it and draw an arrow to it. Your notes stay in the PDF."
+   ],
+   "order": [
+    "Put pages in the right order",
+    "Drag, turn, copy, delete",
+    "Drag pages into the right order, turn the sideways ones and take out the ones you don't need."
+   ],
+   "mark": [
+    "Put your mark on a PDF",
+    "Your words or logo on every page",
+    "Put your name, CONFIDENTIAL or your logo on every page. Choose the size, the angle and how strong it looks."
+   ],
+   "crop": [
+    "Crop and resize pages",
+    "Cut white edges, change paper size",
+    "Cut off white edges, change A4 to Letter or add room for a binding. One page or all of them at once."
+   ],
+   "print": [
+    "Print it as a booklet",
+    "Or several pages on one sheet",
+    "Turn any PDF into a booklet to fold and staple, or put several pages on one sheet. Saves paper, too."
+   ],
+   "compare": [
+    "See what changed",
+    "Two versions, side by side",
+    "Open two versions of a contract and see which words were added, changed or taken out. Nothing leaves your iPhone."
+   ],
+   "repair": [
+    "Repair a broken PDF",
+    "Saves everything it can read",
+    "A PDF that won't open isn't always lost. PDF 100 rebuilds the file and keeps every page it can still read."
+   ],
+   "private": [
+    "PDF work without the cloud",
+    "No uploads, no account, offline",
+    "Zero uploads. All 100 tools run on your iPhone itself, without an account and without internet."
+   ],
+   "markdown": [
+    "Turn Markdown into a PDF",
+    "And a PDF back into Markdown",
+    "Turn your notes into a clean PDF, or turn a PDF into Markdown with its headings, lists and tables."
+   ],
+   "email": [
+    "Save an email as a PDF",
+    "With sender, date and attachments",
+    "Keep an important message as a PDF, with sender, date and attachments. Good for receipts, bookings and disputes."
+   ],
+   "cv": [
+    "Send your resume as a PDF",
+    "Clean, small and ready to send",
+    "Turn your resume into a PDF, add the cover letter, make it small enough for the form and send it. All in one app."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "photo",
+    "image"
+   ],
+   "jpg": [
+    "jpg"
+   ],
+   "merge": [
+    "merger"
+   ],
+   "compress": [
+    "compressor"
+   ],
+   "word": [
+    "word"
+   ],
+   "heic": [
+    "heic"
+   ],
+   "forms": [
+    "filler"
+   ],
+   "sign": [
+    "signature"
+   ],
+   "copytext": [
+    "ocr"
+   ],
+   "ebook": [
+    "epub"
+   ]
+  }
+ },
+ "en-GB": {
+  "name": "PDF 100: Editor & Scanner",
+  "subtitle": "100 Tools in One: Fill & Sign",
+  "keywords": "converter,document,jpg,maker,merger,reader,compress,signature,splitter,creator,ocr,redact,forms,cv",
+  "promo": "Fill in a form, sign it, scan a letter, put files together. 100 PDF tools in one app, and your files never leave your iPhone. No account needed.",
+  "description": "100 PDF tools in one app. Your files never leave your iPhone.\n\nScan a letter. Sign a tenancy agreement. Turn photos into a PDF, or a PDF into Word. Take a page out, put two files together, shrink a big file. It all happens on the phone itself, so it works on a plane too.\n\nWHY THIS ONE?\n• One app instead of ten. The tool you need next month is already here.\n• Nothing is uploaded. No account, no sign-in, no cloud.\n• All 100 tools work from the first day, with ads. One payment removes the ads. There is no subscription.\n\nWHAT'S INSIDE\n• Organise (16): merge, split, reorder, rotate, extract, compare two versions\n• Layout and colour (14): crop, page numbers, headers, booklets, posters, dark pages\n• Export (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, text, CSV\n• Create PDF (20): photos, Word, Excel, PowerPoint, email, web pages, ebooks\n• Scan and OCR (8): make scans searchable, straighten them, clean them up, copy the text\n• Edit and sign (12): change words and pictures, sign, fill in forms, stamp, highlight\n• Protect (8): passwords, real redaction, hidden data removal, certificate signatures\n• Optimize (3): compress, repair, attachments\n\nGOOD TO KNOW\n• Redaction really removes the text. It doesn't just cover it.\n• Your original always stays as it was. Every result is a new file.\n• Ads and the one-time unlock need a connection. The tools don't.\n• The app works on iPhone.",
+  "groups": [
+   "Organise",
+   "Layout and colour",
+   "Export",
+   "Create PDF",
+   "Scan and OCR",
+   "Edit and sign",
+   "Protect",
+   "Optimize"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF tools in one app",
+    ""
+   ],
+   "2": [
+    "One app instead of ten",
+    "Scan, sign, edit, convert, merge, compress"
+   ],
+   "3": [
+    "Your files stay on your iPhone",
+    "Nothing is uploaded. No account."
+   ],
+   "4": [
+    "Fill it in, sign it, done",
+    "No printer, no pen"
+   ],
+   "5": [
+    "Crooked photo in, clean page out",
+    "Straightens, brightens, reads the text"
+   ],
+   "6": [
+    "Change words in a finished PDF",
+    "Tap a line and type"
+   ],
+   "7": [
+    "PDF to Word, photos or ebook",
+    "And 20 ways back to PDF"
+   ],
+   "8": [
+    "Black it out for good",
+    "The text underneath is really gone"
+   ],
+   "9": [
+    "All 100, organised",
+    ""
+   ],
+   "10": [
+    "No subscription",
+    "One payment removes the ads"
+   ]
+  },
+  "search": "100 PDF tools in one app",
+  "header": "Whatever your PDF needs",
+  "why": "Editor moves into the name and \"fill and sign\" into the subtitle, both suggested in the UK. The keywords add CV, splitter and redact. Default listing in 135 countries, so the wording stays plain.",
+  "pages": {
+   "sign": [
+    "Sign a PDF on your iPhone",
+    "Draw it once, use it again",
+    "Draw your signature once and put it on the line. Sign the tenancy agreement, send it back, done. It never leaves your iPhone."
+   ],
+   "forms": [
+    "Fill in a PDF form",
+    "Type in the boxes, tick, done",
+    "Type into the boxes, tick what applies, sign at the bottom. Works for forms that were only made for paper, too."
+   ],
+   "photos": [
+    "Put photos into one PDF",
+    "Pick them, sort them, done",
+    "Pick your pictures, put them in order and get one tidy PDF. JPG, PNG, HEIC, WebP and more, all on your iPhone."
+   ],
+   "scan": [
+    "Scan paper with your iPhone",
+    "Straight, clean, easy to read",
+    "Hold your iPhone over the page. PDF 100 finds the edges, straightens the sheet and takes the shadows away. Nothing is uploaded."
+   ],
+   "word": [
+    "Turn a PDF into Word",
+    "Text and tables you can edit",
+    "Get the text, headings and tables out of a PDF and into a Word file you can edit. It happens on your iPhone, not on a server."
+   ],
+   "docx": [
+    "Turn Word into a PDF",
+    "Ready to send in seconds",
+    "Turn Word files, old and new, into a PDF that looks finished. Then sign it, lock it or make it smaller in the same app."
+   ],
+   "compress": [
+    "Make a PDF smaller",
+    "Small enough to email",
+    "Too big to send? Choose how small it should be, or set an exact limit. You see the size before you save."
+   ],
+   "merge": [
+    "Put PDFs together",
+    "Many files in, one file out",
+    "Put contracts, scans and photos into one PDF and drag them into the right order. 100 PDF tools in one app."
+   ],
+   "split": [
+    "Take a PDF apart",
+    "Keep only the pages you need",
+    "Save a few pages, cut a long file into parts, or split it by chapter or size. Your original stays as it was."
+   ],
+   "edit": [
+    "Change text in a PDF",
+    "Fix a typo, a date or a price",
+    "Tap a line and type. Fix a typo, change a date or swap a picture in a PDF that was already finished."
+   ],
+   "redact": [
+    "Black out private details",
+    "Removed, not just covered",
+    "Black out names, numbers and addresses. The text underneath is really removed, so nobody can copy it back out."
+   ],
+   "lock": [
+    "Lock a PDF with a password",
+    "Opens only with your password",
+    "Protect a payslip, a contract or a medical letter with a password before you send it. Strong encryption, right on your iPhone."
+   ],
+   "unlock": [
+    "Remove a PDF password",
+    "For files you can already open",
+    "Type the password one last time and save a copy that opens without it. For files whose password you know."
+   ],
+   "copytext": [
+    "Copy text from a photo",
+    "Letters, books, receipts",
+    "Take the words out of a photo or a scan and copy them anywhere. Or make a whole scan searchable. It works offline."
+   ],
+   "jpg": [
+    "Turn PDF pages into photos",
+    "JPG, PNG, HEIC or WebP",
+    "Save PDF pages as pictures you can post, message or keep in Photos. Choose the size and the format yourself."
+   ],
+   "ebook": [
+    "Read a PDF as an ebook",
+    "Text that fits your screen",
+    "Turn a PDF into an EPUB with text that fits your screen, or turn an ebook or a comic into a PDF."
+   ],
+   "excel": [
+    "Turn Excel into a PDF",
+    "And PDF tables into CSV",
+    "Turn a spreadsheet into a clean PDF, or get the tables out of a PDF and into a CSV file for your spreadsheet."
+   ],
+   "slides": [
+    "Turn slides into a PDF",
+    "And a PDF back into slides",
+    "Turn a PowerPoint into a PDF that anyone can open, or turn a PDF into slides for your next talk."
+   ],
+   "heic": [
+    "Turn iPhone photos into a PDF",
+    "HEIC in, a PDF anyone can open",
+    "iPhone photos don't open everywhere. Turn HEIC pictures into one PDF that does, without sending them to anyone."
+   ],
+   "study": [
+    "Highlight and take notes",
+    "Marks, notes, arrows, drawings",
+    "Highlight the line that matters, write a note beside it and draw an arrow to it. Your notes stay in the PDF."
+   ],
+   "order": [
+    "Put pages in the right order",
+    "Drag, turn, copy, delete",
+    "Drag pages into the right order, turn the sideways ones and take out the ones you don't need."
+   ],
+   "mark": [
+    "Put your mark on a PDF",
+    "Your words or logo on every page",
+    "Put your name, CONFIDENTIAL or your logo on every page. Choose the size, the angle and how strong it looks."
+   ],
+   "crop": [
+    "Crop and resize pages",
+    "Cut white edges, change paper size",
+    "Trim white edges, change Letter to A4 or add room for a binding. One page or all of them at once."
+   ],
+   "print": [
+    "Print it as a booklet",
+    "Or several pages on one sheet",
+    "Turn any PDF into a booklet to fold and staple, or put several pages on one sheet. Saves paper, too."
+   ],
+   "compare": [
+    "See what changed",
+    "Two versions, side by side",
+    "Open two versions of a contract and see which words were added, changed or taken out. Nothing leaves your iPhone."
+   ],
+   "repair": [
+    "Repair a broken PDF",
+    "Saves everything it can read",
+    "A PDF that won't open isn't always lost. PDF 100 rebuilds the file and keeps every page it can still read."
+   ],
+   "private": [
+    "PDF work without the cloud",
+    "No uploads, no account, offline",
+    "Zero uploads. All 100 tools run on your iPhone itself, without an account and without internet."
+   ],
+   "markdown": [
+    "Turn Markdown into a PDF",
+    "And a PDF back into Markdown",
+    "Turn your notes into a clean PDF, or turn a PDF into Markdown with its headings, lists and tables."
+   ],
+   "email": [
+    "Save an email as a PDF",
+    "With sender, date and attachments",
+    "Keep an important message as a PDF, with sender, date and attachments. Good for receipts, bookings and disputes."
+   ],
+   "cv": [
+    "Send your CV as a PDF",
+    "Clean, small and ready to send",
+    "Turn your CV into a PDF, add the certificates, make it small enough for the form and send it. All in one app."
+   ]
+  },
+  "page_keywords": {
+   "jpg": [
+    "jpg"
+   ],
+   "merge": [
+    "merger"
+   ],
+   "compress": [
+    "compress"
+   ],
+   "sign": [
+    "signature"
+   ],
+   "split": [
+    "splitter"
+   ],
+   "copytext": [
+    "ocr"
+   ],
+   "redact": [
+    "redact"
+   ],
+   "forms": [
+    "forms"
+   ],
+   "cv": [
+    "cv"
+   ]
+  }
+ },
+ "en-CA": {
+  "name": "PDF 100: Scanner & Maker",
+  "subtitle": "100 Tools in One: Edit & Merge",
+  "keywords": "converter,compressor,document,signer,reader,filler,picture,jpg,word,creator,ocr,combine,print,resize",
+  "promo": "Scan a document, make a PDF from pictures, merge, edit and sign. 100 PDF tools in one app, and your files never leave your iPhone.",
+  "description": "100 PDF tools in one app. Your files never leave your iPhone.\n\nScan a receipt. Sign a lease. Turn photos into a PDF, or a PDF into Word. Take a page out, put two files together, make a big file small. It all happens on the phone itself, so it works on a plane too.\n\nWHY THIS ONE?\n• One app instead of ten. The tool you need next month is already here.\n• Nothing is uploaded. No account, no sign-in, no cloud.\n• All 100 tools work from the first day, with ads. One payment removes the ads. There is no subscription.\n\nWHAT'S INSIDE\n• Organize (16): merge, split, reorder, rotate, extract, compare two versions\n• Layout and color (14): crop, page numbers, headers, booklets, posters, dark pages\n• Export (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, text, CSV\n• Create PDF (20): photos, Word, Excel, PowerPoint, email, web pages, ebooks\n• Scan and OCR (8): make scans searchable, straighten them, clean them up, copy the text\n• Edit and sign (12): change words and pictures, sign, fill in forms, stamp, highlight\n• Protect (8): passwords, real redaction, hidden data removal, certificate signatures\n• Optimize (3): compress, repair, attachments\n\nGOOD TO KNOW\n• Redaction really removes the text. It doesn't just cover it.\n• Your original always stays as it was. Every result is a new file.\n• Ads and the one-time unlock need a connection. The tools don't.\n• The app works on iPhone.",
+  "groups": [
+   "Organize",
+   "Layout and color",
+   "Export",
+   "Create PDF",
+   "Scan and OCR",
+   "Edit and sign",
+   "Protect",
+   "Optimize"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF tools in one app",
+    ""
+   ],
+   "2": [
+    "One app instead of ten",
+    "Scan, merge, compress, sign, edit, convert"
+   ],
+   "3": [
+    "Your files stay on your iPhone",
+    "Nothing is uploaded. No account."
+   ],
+   "4": [
+    "Sign it and send it",
+    "Draw your signature, put it on the line"
+   ],
+   "5": [
+    "Pictures in, clean PDF out",
+    "Straightens, brightens, reads the text"
+   ],
+   "6": [
+    "Change words in a finished PDF",
+    "Tap a line and type"
+   ],
+   "7": [
+    "PDF to Word, photos or ebook",
+    "And 20 ways back to PDF"
+   ],
+   "8": [
+    "Black it out for good",
+    "The text underneath is really gone"
+   ],
+   "9": [
+    "All 100, sorted",
+    ""
+   ],
+   "10": [
+    "No subscription",
+    "One payment removes the ads"
+   ]
+  },
+  "search": "100 PDF tools in one app",
+  "header": "Whatever your PDF needs",
+  "why": "Canada suggests \"pdf scanner\" first and \"pdf compressor\" high up, so scanner and maker lead. The keywords add compressor, picture and combine.",
+  "pages": {
+   "sign": [
+    "Sign a PDF on your iPhone",
+    "Draw it once, use it again",
+    "Draw your signature once and put it on the line. Sign the lease, send it back, done. The contract never leaves your iPhone."
+   ],
+   "forms": [
+    "Fill in a PDF form",
+    "Type in the boxes, tick, done",
+    "Type into the boxes, tick what applies, sign at the bottom. Works for forms that were only made for paper, too."
+   ],
+   "photos": [
+    "Put pictures into one PDF",
+    "Pick them, sort them, done",
+    "Pick your pictures, put them in order and get one tidy PDF. JPG, PNG, HEIC, WebP and more, all on your iPhone."
+   ],
+   "scan": [
+    "Scan paper with your iPhone",
+    "Straight, clean, easy to read",
+    "Hold your iPhone over the page. PDF 100 finds the edges, straightens the sheet and takes the shadows away. Nothing is uploaded."
+   ],
+   "word": [
+    "Turn a PDF into Word",
+    "Text and tables you can edit",
+    "Get the text, headings and tables out of a PDF and into a Word file you can edit. It happens on your iPhone, not on a server."
+   ],
+   "docx": [
+    "Turn Word into a PDF",
+    "Ready to send in seconds",
+    "Turn Word files, old and new, into a PDF that looks finished. Then sign it, lock it or make it smaller in the same app."
+   ],
+   "compress": [
+    "Make a PDF smaller",
+    "Small enough to email",
+    "Too big to send? Choose how small it should be, or set an exact limit. You see the size before you save."
+   ],
+   "merge": [
+    "Put PDFs together",
+    "Many files in, one file out",
+    "Put contracts, scans and photos into one PDF and drag them into the right order. 100 PDF tools in one app."
+   ],
+   "split": [
+    "Take a PDF apart",
+    "Keep only the pages you need",
+    "Save a few pages, cut a long file into parts, or split it by chapter or size. Your original stays as it was."
+   ],
+   "edit": [
+    "Change text in a PDF",
+    "Fix a typo, a date or a price",
+    "Tap a line and type. Fix a typo, change a date or swap a picture in a PDF that was already finished."
+   ],
+   "redact": [
+    "Black out private details",
+    "Removed, not just covered",
+    "Black out names, numbers and addresses. The text underneath is really removed, so nobody can copy it back out."
+   ],
+   "lock": [
+    "Lock a PDF with a password",
+    "Opens only with your password",
+    "Protect a payslip, a contract or a medical letter with a password before you send it. Strong encryption, right on your iPhone."
+   ],
+   "unlock": [
+    "Remove a PDF password",
+    "For files you can already open",
+    "Type the password one last time and save a copy that opens without it. For files whose password you know."
+   ],
+   "copytext": [
+    "Copy text from a photo",
+    "Letters, books, receipts",
+    "Take the words out of a photo or a scan and copy them anywhere. Or make a whole scan searchable. It works offline."
+   ],
+   "jpg": [
+    "Turn PDF pages into pictures",
+    "JPG, PNG, HEIC or WebP",
+    "Save PDF pages as pictures you can post, message or keep in Photos. Choose the size and the format yourself."
+   ],
+   "ebook": [
+    "Read a PDF as an ebook",
+    "Text that fits your screen",
+    "Turn a PDF into an EPUB with text that fits your screen, or turn an ebook or a comic into a PDF."
+   ],
+   "excel": [
+    "Turn Excel into a PDF",
+    "And PDF tables into CSV",
+    "Turn a spreadsheet into a clean PDF, or get the tables out of a PDF and into a CSV file for your spreadsheet."
+   ],
+   "slides": [
+    "Turn slides into a PDF",
+    "And a PDF back into slides",
+    "Turn a PowerPoint into a PDF that anyone can open, or turn a PDF into slides for your next talk."
+   ],
+   "heic": [
+    "Turn iPhone photos into a PDF",
+    "HEIC in, a PDF anyone can open",
+    "iPhone photos don't open everywhere. Turn HEIC pictures into one PDF that does, without sending them to anyone."
+   ],
+   "study": [
+    "Highlight and take notes",
+    "Marks, notes, arrows, drawings",
+    "Highlight the line that matters, write a note beside it and draw an arrow to it. Your notes stay in the PDF."
+   ],
+   "order": [
+    "Put pages in the right order",
+    "Drag, turn, copy, delete",
+    "Drag pages into the right order, turn the sideways ones and take out the ones you don't need."
+   ],
+   "mark": [
+    "Put your mark on a PDF",
+    "Your words or logo on every page",
+    "Put your name, CONFIDENTIAL or your logo on every page. Choose the size, the angle and how strong it looks."
+   ],
+   "crop": [
+    "Crop and resize pages",
+    "Cut white edges, change paper size",
+    "Cut off white edges, change A4 to Letter or add room for a binding. One page or all of them at once."
+   ],
+   "print": [
+    "Print it as a booklet",
+    "Or several pages on one sheet",
+    "Turn any PDF into a booklet to fold and staple, or put several pages on one sheet. Saves paper, too."
+   ],
+   "compare": [
+    "See what changed",
+    "Two versions, side by side",
+    "Open two versions of a contract and see which words were added, changed or taken out. Nothing leaves your iPhone."
+   ],
+   "repair": [
+    "Repair a broken PDF",
+    "Saves everything it can read",
+    "A PDF that won't open isn't always lost. PDF 100 rebuilds the file and keeps every page it can still read."
+   ],
+   "private": [
+    "PDF work without the cloud",
+    "No uploads, no account, offline",
+    "Zero uploads. All 100 tools run on your iPhone itself, without an account and without internet."
+   ],
+   "markdown": [
+    "Turn Markdown into a PDF",
+    "And a PDF back into Markdown",
+    "Turn your notes into a clean PDF, or turn a PDF into Markdown with its headings, lists and tables."
+   ],
+   "email": [
+    "Save an email as a PDF",
+    "With sender, date and attachments",
+    "Keep an important message as a PDF, with sender, date and attachments. Good for receipts, bookings and disputes."
+   ],
+   "cv": [
+    "Send your resume as a PDF",
+    "Clean, small and ready to send",
+    "Turn your resume into a PDF, add the cover letter, make it small enough for the form and send it. All in one app."
+   ]
+  },
+  "page_keywords": {
+   "compress": [
+    "compressor"
+   ],
+   "sign": [
+    "signer"
+   ],
+   "forms": [
+    "filler"
+   ],
+   "photos": [
+    "picture"
+   ],
+   "jpg": [
+    "jpg"
+   ],
+   "word": [
+    "word"
+   ],
+   "copytext": [
+    "ocr"
+   ],
+   "merge": [
+    "combine"
+   ],
+   "print": [
+    "print"
+   ],
+   "crop": [
+    "resize"
+   ]
+  }
+ },
+ "en-AU": {
+  "name": "PDF 100: Scanner & Converter",
+  "subtitle": "100 Tools in One: Make & Merge",
+  "keywords": "image,picture,signer,filler,compressor,photo,excel,text,crop,watermark,offline,epub,heic,rotate,page",
+  "promo": "Scan documents, turn pictures into a PDF, merge and sign. 100 PDF tools in one app. It works offline and your files never leave your iPhone.",
+  "description": "100 PDF tools in one app. Your files never leave your iPhone.\n\nScan a letter. Sign a rental agreement. Turn photos into a PDF, or a PDF into Word. Take a page out, put two files together, make a big file small. It all happens on the phone itself, so it works with no reception too.\n\nWHY THIS ONE?\n• One app instead of ten. The tool you need next month is already here.\n• Nothing is uploaded. No account, no sign-in, no cloud.\n• All 100 tools work from the first day, with ads. One payment removes the ads. There is no subscription.\n\nWHAT'S INSIDE\n• Organise (16): merge, split, reorder, rotate, extract, compare two versions\n• Layout and colour (14): crop, page numbers, headers, booklets, posters, dark pages\n• Export (19): Word, PowerPoint, JPG, PNG, HEIC, EPUB, text, CSV\n• Create PDF (20): photos, Word, Excel, PowerPoint, email, web pages, ebooks\n• Scan and OCR (8): make scans searchable, straighten them, clean them up, copy the text\n• Edit and sign (12): change words and pictures, sign, fill in forms, stamp, highlight\n• Protect (8): passwords, real redaction, hidden data removal, certificate signatures\n• Optimize (3): compress, repair, attachments\n\nGOOD TO KNOW\n• Redaction really removes the text. It doesn't just cover it.\n• Your original always stays as it was. Every result is a new file.\n• Ads and the one-time unlock need a connection. The tools don't.\n• The app works on iPhone.",
+  "groups": [
+   "Organise",
+   "Layout and colour",
+   "Export",
+   "Create PDF",
+   "Scan and OCR",
+   "Edit and sign",
+   "Protect",
+   "Optimize"
+  ],
+  "shots": {
+   "1": [
+    "100 PDF tools in one app",
+    ""
+   ],
+   "2": [
+    "One app instead of ten",
+    "Scan, sign, edit, convert, merge, compress"
+   ],
+   "3": [
+    "Your files stay on your iPhone",
+    "Works with no reception"
+   ],
+   "4": [
+    "Sign it, send it, sorted",
+    "Draw your signature, put it on the line"
+   ],
+   "5": [
+    "Crooked photo in, clean page out",
+    "Straightens, brightens, reads the text"
+   ],
+   "6": [
+    "Change words in a finished PDF",
+    "Tap a line and type"
+   ],
+   "7": [
+    "PDF to Word, photos or ebook",
+    "And 20 ways back to PDF"
+   ],
+   "8": [
+    "Black it out for good",
+    "The text underneath is really gone"
+   ],
+   "9": [
+    "All 100, organised",
+    ""
+   ],
+   "10": [
+    "No subscription",
+    "One payment removes the ads"
+   ]
+  },
+  "search": "100 PDF tools in one app",
+  "header": "Whatever your PDF needs",
+  "why": "Australia also reads the UK listing, so this one adds new words: image, picture, Excel, crop, watermark. \"Picture to PDF offline\" is a suggestion there, so offline moves forward.",
+  "pages": {
+   "sign": [
+    "Sign a PDF on your iPhone",
+    "Draw it once, use it again",
+    "Draw your signature once and put it on the line. Sign the rental agreement, send it back, done. It never leaves your iPhone."
+   ],
+   "forms": [
+    "Fill in a PDF form",
+    "Type in the boxes, tick, done",
+    "Type into the boxes, tick what applies, sign at the bottom. Works for forms that were only made for paper, too."
+   ],
+   "photos": [
+    "Put pictures into one PDF",
+    "Pick them, sort them, done",
+    "Pick your pictures, put them in order and get one tidy PDF. JPG, PNG, HEIC, WebP and more, all on your iPhone."
+   ],
+   "scan": [
+    "Scan paper with your iPhone",
+    "Straight, clean, easy to read",
+    "Hold your iPhone over the page. PDF 100 finds the edges, straightens the sheet and takes the shadows away. Nothing is uploaded."
+   ],
+   "word": [
+    "Turn a PDF into Word",
+    "Text and tables you can edit",
+    "Get the text, headings and tables out of a PDF and into a Word file you can edit. It happens on your iPhone, not on a server."
+   ],
+   "docx": [
+    "Turn Word into a PDF",
+    "Ready to send in seconds",
+    "Turn Word files, old and new, into a PDF that looks finished. Then sign it, lock it or make it smaller in the same app."
+   ],
+   "compress": [
+    "Make a PDF smaller",
+    "Small enough to email",
+    "Too big to send? Choose how small it should be, or set an exact limit. You see the size before you save."
+   ],
+   "merge": [
+    "Put PDFs together",
+    "Many files in, one file out",
+    "Put contracts, scans and photos into one PDF and drag them into the right order. 100 PDF tools in one app."
+   ],
+   "split": [
+    "Take a PDF apart",
+    "Keep only the pages you need",
+    "Save a few pages, cut a long file into parts, or split it by chapter or size. Your original stays as it was."
+   ],
+   "edit": [
+    "Change text in a PDF",
+    "Fix a typo, a date or a price",
+    "Tap a line and type. Fix a typo, change a date or swap a picture in a PDF that was already finished."
+   ],
+   "redact": [
+    "Black out private details",
+    "Removed, not just covered",
+    "Black out names, numbers and addresses. The text underneath is really removed, so nobody can copy it back out."
+   ],
+   "lock": [
+    "Lock a PDF with a password",
+    "Opens only with your password",
+    "Protect a payslip, a contract or a medical letter with a password before you send it. Strong encryption, right on your iPhone."
+   ],
+   "unlock": [
+    "Remove a PDF password",
+    "For files you can already open",
+    "Type the password one last time and save a copy that opens without it. For files whose password you know."
+   ],
+   "copytext": [
+    "Copy text from a photo",
+    "Letters, books, receipts",
+    "Take the words out of a photo or a scan and copy them anywhere. Or make a whole scan searchable. It works offline."
+   ],
+   "jpg": [
+    "Turn PDF pages into photos",
+    "JPG, PNG, HEIC or WebP",
+    "Save PDF pages as pictures you can post, message or keep in Photos. Choose the size and the format yourself."
+   ],
+   "ebook": [
+    "Read a PDF as an ebook",
+    "Text that fits your screen",
+    "Turn a PDF into an EPUB with text that fits your screen, or turn an ebook or a comic into a PDF."
+   ],
+   "excel": [
+    "Turn Excel into a PDF",
+    "And PDF tables into CSV",
+    "Turn a spreadsheet into a clean PDF, or get the tables out of a PDF and into a CSV file for your spreadsheet."
+   ],
+   "slides": [
+    "Turn slides into a PDF",
+    "And a PDF back into slides",
+    "Turn a PowerPoint into a PDF that anyone can open, or turn a PDF into slides for your next talk."
+   ],
+   "heic": [
+    "Turn iPhone photos into a PDF",
+    "HEIC in, a PDF anyone can open",
+    "iPhone photos don't open everywhere. Turn HEIC pictures into one PDF that does, without sending them to anyone."
+   ],
+   "study": [
+    "Highlight and take notes",
+    "Marks, notes, arrows, drawings",
+    "Highlight the line that matters, write a note beside it and draw an arrow to it. Your notes stay in the PDF."
+   ],
+   "order": [
+    "Put pages in the right order",
+    "Drag, turn, copy, delete",
+    "Drag pages into the right order, turn the sideways ones and take out the ones you don't need."
+   ],
+   "mark": [
+    "Put your mark on a PDF",
+    "Your words or logo on every page",
+    "Put your name, CONFIDENTIAL or your logo on every page. Choose the size, the angle and how strong it looks."
+   ],
+   "crop": [
+    "Crop and resize pages",
+    "Cut white edges, change paper size",
+    "Trim white edges, change Letter to A4 or add room for a binding. One page or all of them at once."
+   ],
+   "print": [
+    "Print it as a booklet",
+    "Or several pages on one sheet",
+    "Turn any PDF into a booklet to fold and staple, or put several pages on one sheet. Saves paper, too."
+   ],
+   "compare": [
+    "See what changed",
+    "Two versions, side by side",
+    "Open two versions of a contract and see which words were added, changed or taken out. Nothing leaves your iPhone."
+   ],
+   "repair": [
+    "Repair a broken PDF",
+    "Saves everything it can read",
+    "A PDF that won't open isn't always lost. PDF 100 rebuilds the file and keeps every page it can still read."
+   ],
+   "private": [
+    "PDF work without the cloud",
+    "No uploads, no account, offline",
+    "Zero uploads. All 100 tools run on your iPhone itself, without an account and with no reception."
+   ],
+   "markdown": [
+    "Turn Markdown into a PDF",
+    "And a PDF back into Markdown",
+    "Turn your notes into a clean PDF, or turn a PDF into Markdown with its headings, lists and tables."
+   ],
+   "email": [
+    "Save an email as a PDF",
+    "With sender, date and attachments",
+    "Keep an important message as a PDF, with sender, date and attachments. Good for receipts, bookings and disputes."
+   ],
+   "cv": [
+    "Send your CV as a PDF",
+    "Clean, small and ready to send",
+    "Turn your CV into a PDF, add the certificates, make it small enough for the form and send it. All in one app."
+   ]
+  },
+  "page_keywords": {
+   "photos": [
+    "image",
+    "picture",
+    "photo"
+   ],
+   "sign": [
+    "signer"
+   ],
+   "forms": [
+    "filler"
+   ],
+   "compress": [
+    "compressor"
+   ],
+   "excel": [
+    "excel"
+   ],
+   "copytext": [
+    "text"
+   ],
+   "crop": [
+    "crop"
+   ],
+   "mark": [
+    "watermark"
+   ],
+   "private": [
+    "offline"
+   ],
+   "ebook": [
+    "epub"
+   ],
+   "heic": [
+    "heic"
+   ],
+   "order": [
+    "rotate",
+    "page"
+   ]
+  }
+ }
+}

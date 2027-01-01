@@ -97,4 +97,23 @@ with zipfile.ZipFile(P("Comic.cbz"), "w") as z:
         im = Image.new("RGB", (700, 1000), h); g = ImageDraw.Draw(im); [g.rounded_rectangle((40, 40 + k * 310, 660, 320 + k * 310), 12, outline=(40, 38, 42), width=6, fill=(255, 255, 255)) for k in range(3)]; g.ellipse((280, 120, 420, 260), fill=h, outline=(40, 38, 42), width=6)
         b = io.BytesIO(); im.save(b, "JPEG"); z.writestr(f"page{i}.jpg", b.getvalue())
 subprocess.run(f'openssl req -x509 -newkey rsa:2048 -keyout /tmp/k.pem -out /tmp/c.pem -days 3650 -nodes -subj "/CN=Rosa Whitlock/O=Garden club" 2>/dev/null && openssl pkcs12 -export -inkey /tmp/k.pem -in /tmp/c.pem -out "{P("Rosa.p12")}" -passout pass:garden -name Rosa', shell=True, check=True)
+# A CV, more iPhone photos, and a contract with notes on it. Run photos.mjs first.
+def para(d, t, size=11, bold=False, color=None, after=4):
+    x = d.add_paragraph(); r = x.add_run(t); r.font.size = Pt(size); r.bold = bold; x.paragraph_format.space_after = Pt(after)
+    if color: r.font.color.rgb = docx.shared.RGBColor.from_string(color)
+d = docx.Document(); s = d.sections[0]; s.left_margin = s.right_margin = docx.shared.Cm(2.2); s.top_margin = docx.shared.Cm(2); d.styles["Normal"].font.name = "Georgia"
+para(d, "Ines Calder", 32, True, "1D1C1F", 0); para(d, "Landscape architect", 15, False, "8A4B39", 6); para(d, "Portland, Oregon  |  ines.calder@example.org  |  (503) 555-0118", 10, False, "6F6C72", 16); para(d, "Work", 16, True, "1D1C1F")
+for a, b, c1 in [("Senior landscape architect, Fern & Field Studio", "2022 to today", "Led eleven public gardens from first sketch to opening day. The Mill Lane park won the 2025 city prize."), ("Landscape architect, Harbor Row Partners", "2018 to 2022", "Planned schoolyards, courtyards and a riverside path of four kilometers."), ("Junior designer, Juniper Property", "2016 to 2018", "Drew planting plans and looked after two hundred street trees.")]:
+    para(d, a, 12, True, None, 0); para(d, b, 10, False, "6F6C72", 2); para(d, c1, 11, False, None, 10)
+para(d, "Education", 16, True, "1D1C1F"); para(d, "Master of Landscape Architecture, Cascade University", 12, True, None, 0); para(d, "2014 to 2016", 10, False, "6F6C72", 10); para(d, "Languages", 16, True, "1D1C1F"); para(d, "English, Spanish, and enough Danish to order coffee"); d.save(P("Ines Calder CV.docx"))
+if os.path.exists(P("Lake.jpg")):
+    for n in ["Lake", "Bridge", "Market"]: Image.open(P(n + ".jpg")).save(P(n + ".heic"), quality=72)
+with pikepdf.open(f"{src}/Lease agreement.pdf") as d:
+    def note(page, **k):
+        p = d.pages[page].obj
+        if "/Annots" not in p: p.Annots = pikepdf.Array()
+        p.Annots.append(d.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Annot, **k)))
+    note(0, Subtype=pikepdf.Name.Highlight, Rect=[72, 420, 300, 436], QuadPoints=[72, 436, 300, 436, 72, 420, 300, 420], C=[1, .85, .3], F=4, Contents="Is this the old rent?")
+    note(0, Subtype=pikepdf.Name.Text, Rect=[540, 420, 560, 440], C=[1, .85, .3], F=4, Name=pikepdf.Name.Comment, Contents="Ask about the garden")
+    d.save(P("Lease with notes.pdf"))
 print(sum(os.path.getsize(P(f)) for f in os.listdir(out)) // 1024, "KB in", len(os.listdir(out)), "files")

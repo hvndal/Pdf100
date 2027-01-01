@@ -97,7 +97,7 @@ private struct Case {
             Case(id: "detect-fields", files: ["Paper form.pdf"], pages: 1), Case(id: "flatten", files: ["Membership form.pdf"], pages: 1), Case(id: "watermark-text", files: [quote], pages: 1, words: ["CONFIDENTIAL"]),
             Case(id: "watermark-image", files: [quote], options: ["image": .file(samples.appending(path: "Logo.png"))], pages: 1), Case(id: "stamp", files: [invoice], payload: .marks([mark(.shape(.rectangle, lineWidth: 3, filled: false), 360, 120, 160, 50, color: "#1F8A5B"), mark(.text("PAID", size: 28, bold: true, font: "Helvetica"), 390, 128, 120, 36, color: "#1F8A5B")]), pages: 1),
             Case(id: "annotate", files: [lease], payload: .marks([mark(.highlight([PageMark.Rect(x: 72, y: 300, width: 300, height: 16)]), 72, 300, 300, 16, color: "#FFD84D"), mark(.note("Ask about the garden"), 480, 300, 24, 24)]), pages: 3),
-            Case(id: "remove-annotations", files: ["Membership form.pdf"]), Case(id: "bookmarks", files: [lease], payload: .bookmarks([Bookmark(title: "The home", page: 0), Bookmark(title: "Signatures", page: 2)]), pages: 3),
+            Case(id: "remove-annotations", files: ["Lease with notes.pdf"], pages: 3), Case(id: "bookmarks", files: [lease], payload: .bookmarks([Bookmark(title: "The home", page: 0), Bookmark(title: "Signatures", page: 2)]), pages: 3),
     ] }
     private static var protect: [Case] { [
             Case(id: "redact", files: ["Contact list.pdf"], payload: .marks([mark(.redact, 60, 200, 490, 40)]), pages: 1), Case(id: "auto-redact", files: ["Contact list.pdf"], pages: 1),

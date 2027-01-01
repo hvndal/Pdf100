@@ -14,11 +14,11 @@ import XCTest
         compare=Lease agreement.pdf|Lease agreement, new version.pdf;crop=Kitchen quote.pdf;trim-margins=Kitchen quote.pdf;resize=Lease agreement.pdf;margins=Invoice 2048.pdf;n-up=The Quiet City.pdf;booklet=The Quiet City.pdf;poster=Lemon cake.pdf;scale=Invoice 2048.pdf
         grayscale=Lemon cake.pdf;dark-mode=The Quiet City.pdf;adjust-colors=Old letter scan.pdf;page-numbers=The Quiet City.pdf;bates=Lease agreement.pdf|Invoice 2048.pdf;header-footer=Lease agreement.pdf;to-epub=The Quiet City.pdf;to-markdown=The Quiet City.pdf
         to-text=Lease agreement.pdf;to-rtf=Lease agreement.pdf;to-html=The Quiet City.pdf;to-xml=Invoice 2048.pdf;to-word=Lease agreement.pdf;to-powerpoint=The Quiet City.pdf;to-csv=Kitchen quote.pdf;to-cbz=The Quiet City.pdf;to-png=Lease agreement.pdf;to-jpg=Lease agreement.pdf
-        to-webp=Lemon cake.pdf;to-heic=Lemon cake.pdf;to-tiff=Lease agreement.pdf;to-bmp-gif=Lemon cake.pdf;to-archive=Lease agreement.pdf;to-long-image=Lease agreement.pdf;extract-images=Old letter scan.pdf;from-jpg=House.jpg;from-png=House.png|Logo.png;from-heic=House.heic
-        from-webp=House.webp;from-tiff=House.tiff;from-bmp=House.bmp;from-gif=House.gif;from-svg=Logo.svg;from-epub=Trip plan.epub;from-comic=Comic.cbz;from-markdown=Notes.md;from-html=Web page.html;from-text=Notes.txt;from-rtf=Trip plan.rtf;from-word=Trip plan.docx
+        to-webp=Lemon cake.pdf;to-heic=Lemon cake.pdf;to-tiff=Lease agreement.pdf;to-bmp-gif=Lemon cake.pdf;to-archive=Lease agreement.pdf;to-long-image=Lease agreement.pdf;extract-images=Old letter scan.pdf;from-jpg=Lake.jpg|Market.jpg|Bridge.jpg|Garden.jpg;from-png=House.png|Logo.png;from-heic=House.heic
+        from-webp=House.webp;from-tiff=House.tiff;from-bmp=House.bmp;from-gif=House.gif;from-svg=Logo.svg;from-epub=Trip plan.epub;from-comic=Comic.cbz;from-markdown=Notes.md;from-html=Web page.html;from-text=Notes.txt;from-rtf=Trip plan.rtf;from-word=Ines Calder CV.docx
         from-excel=Budget.xlsx;from-powerpoint=Talk.pptx;from-office=Trip plan.odt;from-email=Message.eml;from-camera=;ocr=Old letter scan.pdf;ocr-text=Old letter scan.pdf;auto-rotate=Sideways scan.pdf;deskew=Old letter scan.pdf;clean-scan=Old letter scan.pdf
         split-spreads=Book spreads scan.pdf;auto-rename=Invoice 2048.pdf;split-blank=Mixed stack scan.pdf;edit-content=Invoice 2048.pdf;add-content=Invoice 2048.pdf;sign=Lease agreement.pdf;fill-form=Membership form.pdf;detect-fields=Paper form.pdf;flatten=Membership form.pdf
-        watermark-text=Kitchen quote.pdf;watermark-image=Kitchen quote.pdf;stamp=Invoice 2048.pdf;annotate=Lease agreement.pdf;remove-annotations=Membership form.pdf;bookmarks=The Quiet City.pdf;redact=Contact list.pdf;auto-redact=Contact list.pdf;encrypt=Lease agreement.pdf
+        watermark-text=Kitchen quote.pdf;watermark-image=Kitchen quote.pdf;stamp=Invoice 2048.pdf;annotate=Lease agreement.pdf;remove-annotations=Lease with notes.pdf;bookmarks=The Quiet City.pdf;redact=Contact list.pdf;auto-redact=Contact list.pdf;encrypt=Lease agreement.pdf
         unlock=Locked payslip.pdf;permissions=Lease agreement.pdf;scrub=Draft with blank pages.pdf;metadata=Lease agreement.pdf;certificate=Lease agreement.pdf;compress=Mixed stack scan.pdf;repair=Damaged invoice.pdf;inspect=Lease agreement.pdf
         """.split(whereSeparator: { $0 == ";" || $0 == "\n" }).map { part in
             let two = part.trimmingCharacters(in: .whitespaces).split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
@@ -42,7 +42,7 @@ import XCTest
         guard id != "from-camera" else { hold(3); shot(name + " 1"); say(name, "opened"); return }
         let opened = run.waitForExistence(timeout: 25) || broken.exists
         XCTAssertTrue(opened, "\(name) didn't open")
-        hold(1.2); shot(name + " 1")
+        hold(1.8); shot(name + " 1")
         guard opened, !broken.exists else { say(name, "didn't open"); return }
         prepare(id)
         guard run.exists, run.identifier == "run", run.isEnabled else { say(name, "waits for input"); return }
@@ -57,7 +57,7 @@ import XCTest
         say(name, title.label, rows.count > 0 ? rows.firstMatch.label : "")
         guard rows.count > 0, rows.firstMatch.isHittable else { return }
         rows.firstMatch.tap()
-        hold(2); shot(name + " 3 open")
+        hold(6); shot(name + " 3 open")
     }
     /// Gives a tool what it can't guess.
     private func prepare(_ id: String) {

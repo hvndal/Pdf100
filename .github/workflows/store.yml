@@ -1,0 +1,47 @@
+name: Store screens
+# Photographs the real app on the largest iPhone, for the App Store pictures.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["Tests/UITests/StoreShots.swift", ".github/workflows/store.yml"]
+  workflow_dispatch:
+concurrency:
+  group: store-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  screens:
+    strategy:
+      fail-fast: false
+      matrix: { part: [Main, Pages, MorePages] }
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose an iPhone
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          best=None
+          for r,ds in json.load(sys.stdin)['devices'].items():
+              m=re.search(r'iOS-(\d+)-(\d+)$',r)
+              if not m: continue
+              for d in ds:
+                  if re.fullmatch(r'iPhone \d+ Pro Max',d['name']): best=max(best or ((0,),),((int(m[1]),int(m[2])),d['name'],d['udid']))
+          print(best[2]); print(best[:2],file=sys.stderr)")
+          echo "ID=$ID" >> "$GITHUB_ENV"
+      - name: Build the app
+        run: |
+          xcodebuild build-for-testing -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.txt 2>&1 || { grep -A2 "error:" build.txt | sort -u | head -300; exit 1; }; echo TEST BUILD SUCCEEDED
+      - name: Photograph
+        run: |
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl status_bar "$ID" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularMode active --cellularBars 4 --wifiBars 3 --operatorName ""
+          xcodebuild test-without-building -project PDF100.xcodeproj -scheme PDF100 -destination "id=$ID" -derivedDataPath dd -only-testing:UITests/StoreShots/test${{ matrix.part }} -resultBundlePath r.xcresult CODE_SIGNING_ALLOWED=NO > run.txt 2>&1 || true
+          grep -E "error:|DEBUGLAUNCH|Test Case .*(passed|failed)|crash" run.txt | grep -vE "commcenter|IDELaunch|CoreData" | awk '!s[$0]++' | cut -c1-300 | head -40 || true
+          mkdir -p shots; xcrun xcresulttool export attachments --path r.xcresult --output-path shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "store-screens-${{ matrix.part }}", path: shots, retention-days: 14 }

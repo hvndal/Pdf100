@@ -32,6 +32,7 @@ jobs:
             for p in $(pgrep -f "swiftpm-testing-helper|xctest"); do sample $p 2 -mayDie -file s$p.txt > /dev/null 2>&1 || true; grep -vE "^ *$" s$p.txt | head -150 | cut -c1-200 || true; done
             pkill -f "swiftpm-testing-helper|xctest" || true; exit 1
           fi
+          grep -h "^READS" test.txt || true
           exit $(cat code.txt)
       - name: Tool test results
         if: always()

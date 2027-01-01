@@ -180,7 +180,9 @@ import ToolModel
         #expect(show(SheetPlan.booklet(4, rightToLeft: true)) == ["1|4", "3|2"])
         let r = try await Fixture.run("booklet", [H.file(5)])
         let d = try H.open(r.files[0])
-        #expect(d.pageCount == 4 && close(d.page(0)["/MediaBox"]?.numbers, [0, 0, 841.89, 595.28]) && r.message == "5 pages on 2 sheets of paper." && r.notes.contains { $0.contains("3 empty pages") })
+        #expect(d.pageCount == 4 && close(d.page(0)["/MediaBox"]?.numbers, [0, 0, 841.89, 595.28]) && r.message == "5 pages on 2 sheets of paper.")
+        // How to print it is good to know, but nothing to check.
+        #expect(r.tips.contains { $0.contains("3 empty pages") } && r.notes.isEmpty)
     }
     @Test func posterTilesMeetExactly() async throws {
         let p = SheetPlan.poster(page: (width: 500, height: 700), columns: 2, rows: 2, paper: (width: 595, height: 842), overlap: 20)

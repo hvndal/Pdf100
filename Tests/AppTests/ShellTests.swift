@@ -233,7 +233,8 @@ import UIKit
         #expect(FileManager.default.fileExists(atPath: second.path) && !library.bringBack(gone))
         for u in [renamed, second] { try FileManager.default.removeItem(at: u) }
     }
-    private func item(_ url: URL) -> LibraryItem { LibraryItem(url: url, size: 1, date: Date()) }
+    // SwiftUI brings a LibraryItem of its own, so this names ours in full.
+    private func item(_ url: URL) -> PDF100.LibraryItem { .init(url: url, size: 1, date: Date()) }
     private func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
     private var binned: Set<String> { Set((try? FileManager.default.contentsOfDirectory(atPath: Library.bin.path)) ?? []) }
 

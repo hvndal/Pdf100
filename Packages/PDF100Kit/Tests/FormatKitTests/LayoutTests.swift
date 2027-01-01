@@ -495,7 +495,10 @@ private let words = "alpha beta gamma delta epsilon zeta eta theta iota kappa la
         let r = LayoutAnalyzer.analyze([s.page])
         #expect(outline(r.document()).suffix(2) == ["p Maya Ellison, tenant", "p For Juniper Property Co."])
         // Word and RTF also get the lines to sign on.
-        #expect(outline(r.document(detail: .init(styled: true, pageBreaks: true))).suffix(4) == ["p " + String(repeating: "_", count: 35), "p Maya Ellison, tenant", "p " + String(repeating: "_", count: 42), "p For Juniper Property Co."])
+        func line(_ length: Int) -> String { "p " + String(repeating: "_", count: length) }
+        let signed: [String] = [line(35), "p Maya Ellison, tenant", line(42), "p For Juniper Property Co."]
+        let end = Array(outline(r.document(detail: .init(styled: true, pageBreaks: true))).suffix(4))
+        #expect(end == signed)
         #expect(LayoutSlides(r).boxes(r.pages[0]).boxes.suffix(2).map { $0.x.rounded() } == [50, 310])
     }
 
